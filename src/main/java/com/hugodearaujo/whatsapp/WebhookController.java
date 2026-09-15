@@ -88,8 +88,8 @@ public class WebhookController {
                     // Só "messages" interessa. "statuses" (entregue/lido das mensagens que
                     // nós enviamos) chega no mesmo formato e é ignorado, senão vira loop.
                     for (JsonNode message : change.path("value").path("messages")) {
-                        String from = message.path("from").asText();
-                        String type = message.path("type").asText();
+                        String from = message.path("from").asString();
+                        String type = message.path("type").asString();
                         log.info("Mensagem de {} (tipo={}), respondendo", from, type);
                         whatsappClient.enviarTexto(from, RESPOSTA);
                     }
