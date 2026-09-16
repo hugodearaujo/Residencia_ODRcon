@@ -59,7 +59,7 @@ Deixe vazio enquanto testa, ou gere o header:
 
 ```bash
 docker compose logs -f              # acompanhar
-docker compose restart              # após editar o .env
+docker compose up -d                # após editar o .env (recria o container; "restart" NÃO relê o .env)
 docker compose up -d --build        # após editar o código
 docker compose down                 # parar
 ```
