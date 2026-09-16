@@ -19,10 +19,22 @@ docker-compose.yml            ports 8090:8080, env_file .env, restart unless-sto
 .env.example                  modelo das variáveis (copie para .env, que fica fora do git)
 src/main/resources/application.properties
 src/main/java/com/hugodearaujo/whatsapp/
-  WhatsappWebhookApplication.java   main
-  WebhookController.java            GET (verificação) e POST (eventos) em /webhook
-  WhatsappClient.java               POST https://graph.facebook.com/v24.0/{PHONE_NUMBER_ID}/messages
+  WhatsappWebhookApplication.java
+  webhook/                    porta de entrada da Meta
+    WebhookController.java    GET (verificação) e POST (assinatura HMAC, parse, sempre 200) -> router
+    WebhookPayload.java       records do JSON da Meta; mensagens() achata em IncomingMessage
+  bot/                        o comportamento
+    IncomingMessage.java      mensagem recebida achatada (id, from, nome, tipo, texto, opcaoId)
+    MessageHandler.java       interface: aceita(msg) / tratar(msg)
+    MessageRouter.java        marca lida + "digitando..." e entrega ao 1º handler que aceitar (@Order)
+    ManutencaoHandler.java    fallback: responde "Aplicativo em manutenção..."
+  client/
+    WhatsappClient.java       Graph API: texto(), botoes(), lista(), marcarLida(), marcarLidaEDigitando()
 ```
+
+Fluxo: Meta -> `POST /webhook` -> `WebhookPayload.mensagens()` -> `MessageRouter.rotear()` -> handler -> `WhatsappClient`.
+Pra criar um comportamento novo: uma classe `@Component` que implementa `MessageHandler`, com `@Order`
+menor que o do fallback. Botão e lista voltam no webhook como `tipo=interactive` com `opcaoId` preenchido.
 
 ## Subir
 

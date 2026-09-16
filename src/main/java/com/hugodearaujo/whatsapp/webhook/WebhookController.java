@@ -1,9 +1,10 @@
-package com.hugodearaujo.whatsapp;
+package com.hugodearaujo.whatsapp.webhook;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.List;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -21,30 +22,31 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import tools.jackson.databind.JsonNode;
+import com.hugodearaujo.whatsapp.bot.IncomingMessage;
+import com.hugodearaujo.whatsapp.bot.MessageRouter;
+
 import tools.jackson.databind.ObjectMapper;
 
+/** Porta de entrada da Meta: verificação (GET) e eventos (POST). Não sabe nada do bot, só entrega ao router. */
 @RestController
 @RequestMapping("/webhook")
 public class WebhookController {
 
     private static final Logger log = LoggerFactory.getLogger(WebhookController.class);
 
-    private static final String RESPOSTA = "Aplicativo em manutenção, mande mensagem mais tarde";
-
     private final String verifyToken;
     private final String appSecret;
     private final ObjectMapper objectMapper;
-    private final WhatsappClient whatsappClient;
+    private final MessageRouter router;
 
     public WebhookController(@Value("${whatsapp.verify-token}") String verifyToken,
                              @Value("${whatsapp.app-secret}") String appSecret,
                              ObjectMapper objectMapper,
-                             WhatsappClient whatsappClient) {
+                             MessageRouter router) {
         this.verifyToken = verifyToken;
         this.appSecret = appSecret;
         this.objectMapper = objectMapper;
-        this.whatsappClient = whatsappClient;
+        this.router = router;
     }
 
     /**
@@ -71,8 +73,7 @@ public class WebhookController {
     @PostMapping
     public ResponseEntity<Void> receber(@RequestBody byte[] body,
                                         @RequestHeader(name = "X-Hub-Signature-256", required = false) String signature) {
-        String json = new String(body, StandardCharsets.UTF_8);
-        log.info("Evento recebido: {}", json);
+        log.info("Evento recebido: {}", new String(body, StandardCharsets.UTF_8));
 
         if (!appSecret.isBlank() && !assinaturaValida(body, signature)) {
             log.warn("X-Hub-Signature-256 inválida, evento descartado");
@@ -82,21 +83,11 @@ public class WebhookController {
         // Qualquer erro daqui pra baixo é só logado: a Meta sempre recebe 200,
         // senão ela reenvia o mesmo evento por dias.
         try {
-            JsonNode root = objectMapper.readTree(json);
-            for (JsonNode entry : root.path("entry")) {
-                for (JsonNode change : entry.path("changes")) {
-                    // Só "messages" interessa. "statuses" (entregue/lido das mensagens que
-                    // nós enviamos) chega no mesmo formato e é ignorado, senão vira loop.
-                    for (JsonNode message : change.path("value").path("messages")) {
-                        String from = message.path("from").asString();
-                        String type = message.path("type").asString();
-                        String id = message.path("id").asString();
-                        log.info("Mensagem de {} (tipo={}), respondendo", from, type);
-                        whatsappClient.marcarLidaEDigitando(id);
-                        whatsappClient.enviarTexto(from, RESPOSTA);
-                    }
-                }
+            List<IncomingMessage> mensagens = objectMapper.readValue(body, WebhookPayload.class).mensagens();
+            if (mensagens.isEmpty()) {
+                log.info("Evento sem mensagens (status de entrega/leitura, por exemplo), ignorado");
             }
+            mensagens.forEach(router::rotear);
         } catch (Exception e) {
             log.error("Erro ao processar evento", e);
         }
