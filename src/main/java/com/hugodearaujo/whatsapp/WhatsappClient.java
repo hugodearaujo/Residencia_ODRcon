@@ -37,17 +37,34 @@ public class WhatsappClient {
                 "to", para,
                 "type", "text",
                 "text", Map.of("body", texto));
+        post(payload, "texto para " + para);
+    }
+
+    /**
+     * Marca a mensagem recebida como lida (tique azul) e mostra "digitando..." pro usuário.
+     * O indicador some quando enviamos a próxima mensagem ou após 25 s, o que vier primeiro.
+     */
+    public void marcarLidaEDigitando(String messageId) {
+        Map<String, Object> payload = Map.of(
+                "messaging_product", "whatsapp",
+                "status", "read",
+                "message_id", messageId,
+                "typing_indicator", Map.of("type", "text"));
+        post(payload, "lida+digitando " + messageId);
+    }
+
+    private void post(Map<String, Object> payload, String descricao) {
         try {
             ResponseEntity<String> resposta = restClient.post()
                     .body(payload)
                     .retrieve()
                     .toEntity(String.class);
-            log.info("Enviado para {}: HTTP {} {}", para, resposta.getStatusCode().value(), resposta.getBody());
+            log.info("Graph API [{}]: HTTP {} {}", descricao, resposta.getStatusCode().value(), resposta.getBody());
         } catch (RestClientResponseException e) {
             // 4xx/5xx da Meta (token expirado, número inválido, fora da janela de 24h...)
-            log.error("Graph API recusou envio para {}: HTTP {} {}", para, e.getStatusCode().value(), e.getResponseBodyAsString());
+            log.error("Graph API recusou [{}]: HTTP {} {}", descricao, e.getStatusCode().value(), e.getResponseBodyAsString());
         } catch (Exception e) {
-            log.error("Falha ao chamar a Graph API para {}", para, e);
+            log.error("Falha ao chamar a Graph API [{}]", descricao, e);
         }
     }
 }

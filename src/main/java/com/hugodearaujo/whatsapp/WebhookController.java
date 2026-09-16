@@ -90,7 +90,9 @@ public class WebhookController {
                     for (JsonNode message : change.path("value").path("messages")) {
                         String from = message.path("from").asString();
                         String type = message.path("type").asString();
+                        String id = message.path("id").asString();
                         log.info("Mensagem de {} (tipo={}), respondendo", from, type);
+                        whatsappClient.marcarLidaEDigitando(id);
                         whatsappClient.enviarTexto(from, RESPOSTA);
                     }
                 }
