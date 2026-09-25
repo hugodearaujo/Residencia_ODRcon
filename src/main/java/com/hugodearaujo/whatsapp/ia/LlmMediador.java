@@ -1,0 +1,241 @@
+package com.hugodearaujo.whatsapp.ia;
+
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+import com.hugodearaujo.whatsapp.odr.Documento;
+
+import tools.jackson.databind.JsonNode;
+
+/** Mediador via qualquer endpoint compatível com OpenAI /v1/chat/completions. */
+@Component
+public class LlmMediador implements Mediador {
+
+    private static final Logger log = LoggerFactory.getLogger(LlmMediador.class);
+    private static final ZoneId BRASIL = ZoneId.of("America/Sao_Paulo");
+
+    // Prompts copiados das Edge Functions da ODRcom (supabase/functions/*/index.ts)
+    private static final String PROMPT_FILTRO = "Você é uma IA mediadora chamada SophIA. Sua função é reescrever "
+            + "reclamações de moradores de forma neutra, respeitosa e clara. Remova palavrões, insultos e linguagem "
+            + "agressiva. Mantenha o sentido da reclamação, mas torne-a adequada para um diálogo construtivo. Seja "
+            + "conciso, use no máximo 3-4 frases. Quando relevante, faça referência às normas do condomínio "
+            + "(estatuto, regimento) para fundamentar a reclamação de forma objetiva.";
+
+    private static final String PROMPT_PROPOSTA_SISTEMA = "Você é SophIA, uma IA de mediação de conflitos. "
+            + "Responda sempre em português brasileiro, de forma clara e conciliadora.";
+
+    private final RestClient http;
+    private final String modelo;
+    private final boolean desligarRaciocinio;
+
+    public LlmMediador(@Value("${ia.url}") String url,
+                       @Value("${ia.modelo}") String modelo,
+                       @Value("${ia.api-key}") String apiKey,
+                       @Value("${ia.desligar-raciocinio}") boolean desligarRaciocinio,
+                       @Value("${ia.timeout}") Duration timeout) {
+        // HTTP/1.1 explícito: o JDK tenta upgrade h2c em http://, e o llama.cpp não gosta
+        HttpClient cliente = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
+        JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(cliente);
+        fabrica.setReadTimeout(timeout);
+        RestClient.Builder builder = RestClient.builder()
+                .requestFactory(fabrica)
+                .baseUrl(url)
+                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
+        if (!apiKey.isBlank()) {
+            builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey);
+        }
+        this.http = builder.build();
+        this.modelo = modelo;
+        this.desligarRaciocinio = desligarRaciocinio;
+    }
+
+    @Override
+    public String reescrever(String texto, List<Documento> documentos) {
+        String normas = documentos.isEmpty() ? "" : "\n\nConsidere as seguintes normas do condomínio ao reescrever "
+                + "a reclamação, referenciando artigos relevantes quando aplicável:\n" + documentosCompletos(documentos);
+        return chat(PROMPT_FILTRO + normas,
+                "Reescreva esta reclamação de forma respeitosa e neutra: \"" + texto + "\"", 0.3, 800);
+    }
+
+    @Override
+    public String proporSolucao(String descricao, List<String> historico, List<Documento> documentos) {
+        String conversas = historico.isEmpty() ? "Sem conversas registradas" : String.join("\n", historico);
+        String normas = documentos.isEmpty() ? "Sem documentos disponíveis" : documentos.stream()
+                .map(d -> d.titulo() + " (" + d.tipo() + "): " + corta(d.conteudo(), 500))
+                .collect(Collectors.joining("\n\n"));
+        String prompt = """
+                Você é SophIA, uma inteligência artificial especializada em mediação de conflitos condominiais.
+
+                Com base no diálogo abaixo e nas normas do condomínio, elabore uma proposta de solução que seja um MEIO TERMO entre o que o requerente deseja e o que o requerido propôs como solução.
+
+                ## Descrição do Problema (Requerente):
+                %s
+
+                ## Histórico do Diálogo (inclui resposta do Requerido):
+                %s
+
+                ## Normas do Condomínio:
+                %s
+
+                ## Instruções:
+                1. Analise o conflito de forma imparcial
+                2. Considere as normas do condomínio quando aplicável
+                3. Proponha um MEIO TERMO que agrade tanto o requerente quanto o requerido
+                4. Seja específico e prático na proposta
+                5. Mantenha um tom respeitoso e conciliador
+                6. IMPORTANTE: A proposta deve ter no MÁXIMO 500 caracteres (incluindo espaços)
+                7. Seja direto e objetivo, sem rodeios
+
+                Proposta de Solução:""".formatted(descricao == null ? "Sem descrição" : descricao, conversas, normas);
+        return chat(PROMPT_PROPOSTA_SISTEMA, prompt, 0.7, 600);
+    }
+
+    @Override
+    public String redigirTermo(DadosTermo d, List<Documento> documentos) {
+        String agora = ZonedDateTime.now(BRASIL).format(DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm:ss"));
+        String normas = documentos.isEmpty() ? "" : "\n\nDOCUMENTOS DO CONDOMÍNIO (referencie artigos e cláusulas "
+                + "relevantes no termo de acordo):\n" + documentosCompletos(documentos);
+        String sistema = """
+                Você é SofIA, uma IA especializada em documentos jurídicos condominiais.
+                Crie um documento formal de acordo/termo de compromisso baseado no resumo da mediação.
+                Considere os documentos do condomínio (estatuto, regimento) para fundamentar o acordo com referências a artigos e cláusulas relevantes.%s
+
+                O documento deve seguir este formato:
+
+                TERMO DE ACORDO E COMPROMISSO
+                =============================
+
+                Pelo presente instrumento particular, as partes abaixo qualificadas:
+
+                REQUERENTE: [Nome completo], CPF: [CPF], residente no condomínio [Nome do condomínio];
+                REQUERIDO: [Nome completo], CPF: [CPF], residente no condomínio [Nome do condomínio];
+
+                DADOS DO CONDOMÍNIO:
+                Nome: [Nome]
+                Endereço: [Endereço]
+                CNPJ: [CNPJ]
+
+                CONSIDERANDO:
+                - O requerimento protocolado em [data] com o título: "[título]";
+                - As tratativas realizadas através da plataforma ODRCon;
+                - O processo de mediação conduzido pela IA SofIA;
+
+                ACORDAM E COMPROMETEM-SE:
+
+                CLÁUSULA 1ª - DO OBJETO
+                [Descrever o objeto do acordo baseado no resumo]
+
+                CLÁUSULA 2ª - DAS OBRIGAÇÕES
+                [Listar as obrigações de cada parte]
+
+                CLÁUSULA 3ª - DOS PRAZOS
+                [Estabelecer prazos se aplicável]
+
+                CLÁUSULA 4ª - DAS CONDIÇÕES FINANCEIRAS
+                [Se houver valores envolvidos]
+
+                CLÁUSULA 5ª - DAS DISPOSIÇÕES GERAIS
+                As partes declaram que este acordo foi celebrado de forma livre e espontânea, mediado pela plataforma ODRCon, comprometendo-se ao seu fiel cumprimento.
+
+                [Cidade], [data]
+
+                ________________________
+                [Nome do Requerente]
+                CPF: [CPF]
+
+                ________________________
+                [Nome do Requerido]
+                CPF: [CPF]
+
+                ---
+                Documento gerado automaticamente pela plataforma ODRCon
+                Sistema de mediação SofIA em %s""".formatted(normas, agora);
+        // Única diferença para o original: a descrição do problema entra nos dados. No portal ela
+        // fica de fora e, sem proposta, o termo só enxerga a resposta do requerido.
+        String usuario = """
+                Dados para o acordo:
+
+                REQUERIMENTO:
+                - Título: %s
+                - Tipo: %s
+                - Data: %s
+                - Descrição do problema: %s
+                - Valor da dívida: N/A
+
+                PARTES:
+                - Requerente: %s, CPF: N/I
+                - Requerido: %s, CPF: N/I
+
+                CONDOMÍNIO:
+                - Nome: %s
+                - Endereço: %s
+                - CNPJ: %s
+
+                %s
+                %s
+
+                NEGOCIAÇÕES:
+                Nenhuma negociação financeira registrada
+
+                Baseado nessas informações, gere um documento de acordo formal e juridicamente adequado.
+                """.formatted(d.titulo(), d.tipo(), d.dataAbertura(), d.descricao(), d.requerente(), d.requerido(),
+                d.condominio(), d.endereco(), d.cnpj(),
+                d.temResumo() ? "RESUMO DA MEDIAÇÃO:" : "CONVERSAS DA MEDIAÇÃO:", d.contexto());
+        return chat(sistema, usuario, 0.2, 2000);
+    }
+
+    private String chat(String sistema, String usuario, double temperatura, int maxTokens) {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("model", modelo);
+        corpo.put("temperature", temperatura);
+        corpo.put("max_tokens", maxTokens);
+        corpo.put("messages", List.of(
+                Map.of("role", "system", "content", sistema),
+                Map.of("role", "user", "content", usuario)));
+        if (desligarRaciocinio) {
+            corpo.put("chat_template_kwargs", Map.of("enable_thinking", false));
+            corpo.put("reasoning_effort", "low");
+        }
+        long inicio = System.currentTimeMillis();
+        JsonNode resposta = http.post().uri("/chat/completions").body(corpo).retrieve().body(JsonNode.class);
+        String conteudo = resposta.path("choices").path(0).path("message").path("content").asString("")
+                .replaceAll("(?s)<think>.*?</think>", "").trim();
+        log.info("IA respondeu em {} ms ({} caracteres)", System.currentTimeMillis() - inicio, conteudo.length());
+        if (conteudo.isBlank()) {
+            throw new IllegalStateException("IA devolveu resposta vazia");
+        }
+        return conteudo;
+    }
+
+    private static String documentosCompletos(List<Documento> documentos) {
+        return documentos.stream()
+                .map(d -> (d.tipo() == null ? "" : d.tipo().toUpperCase()) + ": " + d.titulo() + "\n" + corta(d.conteudo(), 3000))
+                .collect(Collectors.joining("\n\n---\n\n"));
+    }
+
+    private static String corta(String texto, int max) {
+        if (texto == null) {
+            return "";
+        }
+        return texto.length() <= max ? texto : texto.substring(0, max);
+    }
+}
