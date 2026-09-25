@@ -31,6 +31,28 @@ A Sofia atua como uma mediadora neutra, ajudando a diminuir o tom de brigas, con
 
 ---
 
+## 🌿 Padrão de Branches e Contribuição
+
+### Nomenclatura de Branches
+* **Feature:** `feature/RF01-criar-chamado`
+* **Bugfix:** `bugfix/RF04-corrigir-status`
+* **Documentação:** `doc/atualizar-readme`
+
+### Fluxo de Desenvolvimento
+1. Criar branch a partir da `main`
+2. Desenvolver a demanda
+3. Abrir Pull Request (PR)
+4. Code Review pela equipe
+5. Merge na `main`
+
+### Critérios Obrigatórios para o PR
+* [ ] Código compilando
+* [ ] Testes passando
+* [ ] Sem conflitos com a branch principal
+* [ ] Descrição clara do que foi alterado
+
+---
+
 ## 👨‍💻 Equipe
 
 * **Hugo de Araújo** — Desenvolvedor
