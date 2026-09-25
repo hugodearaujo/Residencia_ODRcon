@@ -55,20 +55,20 @@ public class OdrRepository {
                  order by c.nome, cr.unidade
                 """)
                 .param("fim", Telefones.final8(telefone))
-                .query(this::morador).list()
+                .query(this::mapearMorador).list()
                 .stream().filter(m -> Telefones.canonico(m.telefone()).equals(canonico)).toList();
     }
 
     public List<Morador> moradoresDaUnidade(UUID condominioId, String unidade) {
         return jdbc.sql(MORADOR_SQL + " where cr.condominio_id = :c and cr.unidade = :u order by cr.created_at")
                 .param("c", condominioId).param("u", unidade)
-                .query(this::morador).list();
+                .query(this::mapearMorador).list();
     }
 
     public List<Morador> residenciasDoUsuario(UUID userId, UUID condominioId) {
         return jdbc.sql(MORADOR_SQL + " where cr.user_id = :u and cr.condominio_id = :c order by cr.created_at")
                 .param("u", userId).param("c", condominioId)
-                .query(this::morador).list();
+                .query(this::mapearMorador).list();
     }
 
     public List<Unidade> unidades(UUID condominioId) {
@@ -105,7 +105,7 @@ public class OdrRepository {
 
     public Optional<Requerimento> requerimento(UUID id) {
         return jdbc.sql("select * from public.requerimentos where id = :id")
-                .param("id", id).query(this::requerimento).optional();
+                .param("id", id).query(this::mapearRequerimento).optional();
     }
 
     public List<ConversaCaso> conversas(UUID requerimentoId) {
@@ -129,7 +129,7 @@ public class OdrRepository {
                  order by created_at desc limit 10
                 """)
                 .param("c", m.condominioId()).param("u", m.userId()).param("unid", m.unidade())
-                .query(this::requerimento).list();
+                .query(this::mapearRequerimento).list();
     }
 
     /** Tela [5] do portal: cria o requerimento exatamente com os campos do SophiaIntroDialog. */
@@ -207,13 +207,13 @@ public class OdrRepository {
         });
     }
 
-    private Morador morador(ResultSet rs, int n) throws SQLException {
+    private Morador mapearMorador(ResultSet rs, int n) throws SQLException {
         return new Morador(rs.getObject("residencia_id", UUID.class), rs.getObject("user_id", UUID.class),
                 rs.getString("full_name"), rs.getString("phone"), rs.getObject("condominio_id", UUID.class),
                 rs.getString("condominio_nome"), rs.getString("unidade"), rs.getString("tipo_unidade"));
     }
 
-    private Requerimento requerimento(ResultSet rs, int n) throws SQLException {
+    private Requerimento mapearRequerimento(ResultSet rs, int n) throws SQLException {
         return new Requerimento(rs.getObject("id", UUID.class), rs.getObject("condominio_id", UUID.class),
                 rs.getObject("requerente_id", UUID.class), rs.getObject("requerido_id", UUID.class),
                 rs.getString("unidade_requerida"), rs.getString("titulo"), rs.getString("tipo"),
