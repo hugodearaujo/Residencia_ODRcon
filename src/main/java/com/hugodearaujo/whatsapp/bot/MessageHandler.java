@@ -6,7 +6,7 @@ package com.hugodearaujo.whatsapp.bot;
  */
 public interface MessageHandler {
 
-    boolean aceita(IncomingMessage mensagem);
+    boolean aceita(Contexto ctx);
 
-    void tratar(IncomingMessage mensagem);
+    void tratar(Contexto ctx);
 }
