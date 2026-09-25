@@ -1,40 +1,39 @@
 # whatsapp-webhook
 
-Webhook da **WhatsApp Cloud API (Meta)** em Spring Boot. Para toda mensagem recebida,
-responde ao remetente com *"Aplicativo em manutenção, mande mensagem mais tarde"*.
+Bot de WhatsApp da **SophIA** (ODRcom): mediação de conflitos entre condôminos pela
+**WhatsApp Cloud API**. Faz pelo WhatsApp o mesmo fluxo do portal da ODRcom e grava no mesmo
+banco (Supabase/Postgres), então um caso pode começar no WhatsApp e continuar no portal.
 
-- `GET /webhook` — verificação da Meta (`hub.mode`, `hub.verify_token`, `hub.challenge`)
-- `POST /webhook` — eventos; sempre devolve 200, ignora `statuses`, responde cada item de `messages`
-- Se `APP_SECRET` estiver preenchido, valida o header `X-Hub-Signature-256`
+Roda em Docker na porta **8090** do Mac (Spring na 8080 dentro do container), que é onde a rota
+`https://whatsapp-webhook.hugodearaujo.com` do Cloudflare Tunnel entrega.
 
-Roda em Docker na porta **8090** do Mac (Spring na 8080 dentro do container),
-que é onde a rota `https://whatsapp-webhook.hugodearaujo.com` do Cloudflare Tunnel entrega.
+## Fluxo (as "Telas" são as do portal)
+
+1. **Requerente** abre diálogo → intro [1] → escolhe a unidade do vizinho [3] → conta o incômodo [4]
+   → IA reescreve → "Posso confirmar?" [5] → grava `requerimentos` (status `aberto`) [6]
+2. **Requerido** recebe o convite [7] → aceita → lê a reclamação e responde → IA reescreve → confirma
+   → grava em `conversas`
+3. **Requerente** avalia a resposta [10]: satisfeito → encerrado com acordo; não → a SophIA propõe um
+   meio-termo [13]
+4. Requerente concorda → proposta vai para o **requerido** [15] → aceita = acordo (RPC
+   `registrar_concordancia_proposta_requerido`), recusa = encerrado sem acordo
+5. Com acordo, a IA redige o **termo** (`documento_final`) e ele é enviado às duas partes
+
+Regras: número fora do cadastro (`profiles.phone`) é ignorado em silêncio; número com várias
+residências escolhe "com qual unidade está falando"; botões de caso carregam o id do caso, então
+funcionam mesmo depois de um reinício; `menu` / `cancelar` recomeçam a qualquer momento.
 
 ## Estrutura
 
 ```
-pom.xml                       Spring Boot 4.1.1, Java 25 (starter-webmvc + starter-restclient)
-Dockerfile                    multi-stage: maven:3.9-eclipse-temurin-25 -> eclipse-temurin:25-jre
-docker-compose.yml            ports 8090:8080, env_file .env, restart unless-stopped
-.env.example                  modelo das variáveis (copie para .env, que fica fora do git)
-src/main/resources/application.properties
-src/main/java/com/hugodearaujo/whatsapp/
-  WhatsappWebhookApplication.java
-  webhook/                    porta de entrada da Meta
-    WebhookController.java    GET (verificação) e POST (assinatura HMAC, parse, sempre 200) -> router
-    WebhookPayload.java       records do JSON da Meta; mensagens() achata em IncomingMessage
-  bot/                        o comportamento
-    IncomingMessage.java      mensagem recebida achatada (id, from, nome, tipo, texto, opcaoId)
-    MessageHandler.java       interface: aceita(msg) / tratar(msg)
-    MessageRouter.java        marca lida + "digitando..." e entrega ao 1º handler que aceitar (@Order)
-    ManutencaoHandler.java    fallback: responde "Aplicativo em manutenção..."
-  client/
-    WhatsappClient.java       Graph API: texto(), botoes(), lista(), marcarLida(), marcarLidaEDigitando()
+webhook/   WebhookController (GET verificação, POST HMAC + parse + 200), WebhookPayload
+bot/       MessageRouter (dedupe, fila por número em virtual threads, identifica, lida+digitando),
+           Contexto, Sessao/SessaoStore (rascunho em memória), Menu, handlers/ (um por etapa)
+mediacao/  MediacaoService (cada tela do portal: escrita no banco + aviso à outra parte), Textos
+odr/       OdrRepository (JdbcClient nas tabelas da ODRcom, escrevendo "como o usuário"), records
+ia/        Mediador + LlmMediador (prompts das Edge Functions da ODRcom, endpoint OpenAI-compatível)
+client/    WhatsappClient: texto(), botoes(), lista(), marcarLidaEDigitando()
 ```
-
-Fluxo: Meta -> `POST /webhook` -> `WebhookPayload.mensagens()` -> `MessageRouter.rotear()` -> handler -> `WhatsappClient`.
-Pra criar um comportamento novo: uma classe `@Component` que implementa `MessageHandler`, com `@Order`
-menor que o do fallback. Botão e lista voltam no webhook como `tipo=interactive` com `opcaoId` preenchido.
 
 ## Subir
 
