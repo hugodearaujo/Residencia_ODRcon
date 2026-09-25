@@ -45,35 +45,43 @@ public class WhatsappClient {
                 .build();
     }
 
-    public void texto(String para, String corpo) {
-        post(mensagem(para, "text", Map.of("body", corpo)), "texto para " + para);
+    public boolean texto(String para, String corpo) {
+        boolean ok = true;
+        for (String parte : partes(corpo, 4000)) {
+            ok &= post(mensagem(para, "text", Map.of("body", parte)), "texto para " + para);
+        }
+        return ok;
     }
 
     /** Texto com até 3 botões embaixo. O toque volta no webhook como interactive/button_reply com o id do botão. */
-    public void botoes(String para, String corpo, List<Botao> botoes) {
+    public boolean botoes(String para, String corpo, List<Botao> botoes) {
+        if (corpo.length() > 1024) {
+            texto(para, corpo);
+            corpo = "Escolha uma opção:";
+        }
         List<Map<String, Object>> buttons = botoes.stream()
-                .map(b -> Map.<String, Object>of("type", "reply", "reply", Map.of("id", b.id(), "title", b.titulo())))
+                .map(b -> Map.<String, Object>of("type", "reply", "reply", Map.of("id", b.id(), "title", corta(b.titulo(), 20))))
                 .toList();
         Map<String, Object> interactive = Map.of(
                 "type", "button",
                 "body", Map.of("text", corpo),
                 "action", Map.of("buttons", buttons));
-        post(mensagem(para, "interactive", interactive), "botões para " + para);
+        return post(mensagem(para, "interactive", interactive), "botões para " + para);
     }
 
     /** Texto com um botão que abre uma lista de opções. A escolha volta como interactive/list_reply com o id da opção. */
-    public void lista(String para, String corpo, String textoBotao, List<Secao> secoes) {
+    public boolean lista(String para, String corpo, String textoBotao, List<Secao> secoes) {
         List<Map<String, Object>> sections = secoes.stream().map(s -> {
             Map<String, Object> section = new LinkedHashMap<>();
             if (s.titulo() != null) {
-                section.put("title", s.titulo());
+                section.put("title", corta(s.titulo(), 24));
             }
             section.put("rows", s.opcoes().stream().map(o -> {
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("id", o.id());
-                row.put("title", o.titulo());
+                row.put("title", corta(o.titulo(), 24));
                 if (o.descricao() != null) {
-                    row.put("description", o.descricao());
+                    row.put("description", corta(o.descricao(), 72));
                 }
                 return row;
             }).toList());
@@ -82,8 +90,8 @@ public class WhatsappClient {
         Map<String, Object> interactive = Map.of(
                 "type", "list",
                 "body", Map.of("text", corpo),
-                "action", Map.of("button", textoBotao, "sections", sections));
-        post(mensagem(para, "interactive", interactive), "lista para " + para);
+                "action", Map.of("button", corta(textoBotao, 20), "sections", sections));
+        return post(mensagem(para, "interactive", interactive), "lista para " + para);
     }
 
     /** Marca a mensagem recebida como lida (tique azul). */
@@ -115,18 +123,43 @@ public class WhatsappClient {
                 tipo, conteudo);
     }
 
-    private void post(Map<String, Object> payload, String descricao) {
+    private boolean post(Map<String, Object> payload, String descricao) {
         try {
             ResponseEntity<String> resposta = restClient.post()
                     .body(payload)
                     .retrieve()
                     .toEntity(String.class);
             log.info("Graph API [{}]: HTTP {} {}", descricao, resposta.getStatusCode().value(), resposta.getBody());
+            return true;
         } catch (RestClientResponseException e) {
             // 4xx/5xx da Meta (token expirado, número inválido, fora da janela de 24h...)
             log.error("Graph API recusou [{}]: HTTP {} {}", descricao, e.getStatusCode().value(), e.getResponseBodyAsString());
         } catch (Exception e) {
             log.error("Falha ao chamar a Graph API [{}]", descricao, e);
         }
+        return false;
+    }
+
+    private static String corta(String texto, int max) {
+        return texto == null || texto.length() <= max ? texto : texto.substring(0, max - 1) + "…";
+    }
+
+    /** Quebra texto longo em pedaços, preferindo quebras de parágrafo/linha. */
+    private static List<String> partes(String texto, int max) {
+        List<String> partes = new java.util.ArrayList<>();
+        String resto = texto;
+        while (resto.length() > max) {
+            int corte = resto.lastIndexOf("\n\n", max);
+            if (corte < max / 2) {
+                corte = resto.lastIndexOf('\n', max);
+            }
+            if (corte < max / 2) {
+                corte = max;
+            }
+            partes.add(resto.substring(0, corte).strip());
+            resto = resto.substring(corte).strip();
+        }
+        partes.add(resto);
+        return partes;
     }
 }
