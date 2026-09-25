@@ -1,0 +1,410 @@
+package com.hugodearaujo.whatsapp.mediacao;
+
+import static com.hugodearaujo.whatsapp.mediacao.Textos.citacao;
+
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import com.hugodearaujo.whatsapp.bot.Contexto;
+import com.hugodearaujo.whatsapp.bot.Etapa;
+import com.hugodearaujo.whatsapp.bot.SessaoStore;
+import com.hugodearaujo.whatsapp.client.WhatsappClient;
+import com.hugodearaujo.whatsapp.client.WhatsappClient.Botao;
+import com.hugodearaujo.whatsapp.client.WhatsappClient.Opcao;
+import com.hugodearaujo.whatsapp.ia.Mediador;
+import com.hugodearaujo.whatsapp.odr.ConversaCaso;
+import com.hugodearaujo.whatsapp.odr.Morador;
+import com.hugodearaujo.whatsapp.odr.OdrRepository;
+import com.hugodearaujo.whatsapp.odr.Requerimento;
+
+/**
+ * As regras da mediação: cada método é uma tela do portal da ODRcom, com a mesma escrita no
+ * banco e o aviso à outra parte pelo WhatsApp. Botões de caso carregam "C|AÇÃO|id do caso".
+ */
+@Service
+public class MediacaoService {
+
+    private static final Logger log = LoggerFactory.getLogger(MediacaoService.class);
+    private static final ZoneId BRASIL = ZoneId.of("America/Sao_Paulo");
+    private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
+
+    private final OdrRepository odr;
+    private final Mediador ia;
+    private final WhatsappClient wa;
+    private final SessaoStore sessoes;
+    private final ExecutorService executor;
+
+    /** Tela [13]: proposta mostrada ao requerente e ainda não respondida (o portal só grava no "Sim"). */
+    private final Map<UUID, String> propostasPendentes = new ConcurrentHashMap<>();
+
+    public MediacaoService(OdrRepository odr, Mediador ia, WhatsappClient wa, SessaoStore sessoes,
+                           ExecutorService botExecutor) {
+        this.odr = odr;
+        this.ia = ia;
+        this.wa = wa;
+        this.sessoes = sessoes;
+        this.executor = botExecutor;
+    }
+
+    // ================= estado =================
+
+    public EstadoCaso estado(Requerimento r) {
+        return estado(r, odr.conversas(r.id()));
+    }
+
+    /** Mesmas condições que o RequerimentoView usa para decidir qual tela mostrar. */
+    public EstadoCaso estado(Requerimento r, List<ConversaCaso> conversas) {
+        if ("encerrado".equals(r.status())) {
+            boolean acordo = r.documentoFinal() != null || r.requerenteConcordouEm() != null
+                    || r.resumoConversa() != null;
+            return acordo ? EstadoCaso.ENCERRADO_COM_ACORDO : EstadoCaso.ENCERRADO_SEM_ACORDO;
+        }
+        boolean requeridoRespondeu = conversas.stream()
+                .anyMatch(c -> !c.userId().equals(r.requerenteId()) && "usuario".equals(c.tipo()));
+        if (!requeridoRespondeu) {
+            return EstadoCaso.AGUARDANDO_REQUERIDO_ACEITAR;
+        }
+        return r.resumoConversa() != null ? EstadoCaso.AGUARDANDO_REQUERIDO_PROPOSTA
+                : EstadoCaso.AGUARDANDO_REQUERENTE_AVALIAR;
+    }
+
+    public boolean ehRequerente(Morador m, Requerimento r) {
+        return m.userId().equals(r.requerenteId()) && m.condominioId().equals(r.condominioId());
+    }
+
+    public boolean ehRequerido(Morador m, Requerimento r) {
+        return m.condominioId().equals(r.condominioId())
+                && (m.userId().equals(r.requeridoId()) || m.unidade().equals(r.unidadeRequerida()));
+    }
+
+    public boolean vezDe(Morador m, Requerimento r, EstadoCaso e) {
+        return switch (e) {
+            case AGUARDANDO_REQUERIDO_ACEITAR, AGUARDANDO_REQUERIDO_PROPOSTA -> ehRequerido(m, r);
+            case AGUARDANDO_REQUERENTE_AVALIAR -> ehRequerente(m, r);
+            default -> false;
+        };
+    }
+
+    // ================= Bloco A: requerente abre o diálogo =================
+
+    /** Tela [5]-Sim: grava o requerimento e chama o vizinho (Tela [7]). */
+    public void abrir(Contexto ctx, Morador requerente, String unidade, String descricao) {
+        UUID id = odr.criarRequerimento(requerente, unidade, descricao);
+        log.info("Requerimento {} aberto por {} contra a unidade {}", id, requerente.rotulo(), unidade);
+        wa.texto(ctx.para(), Textos.CONFIRMACAO_FINAL);
+
+        Requerimento r = odr.requerimento(id).orElseThrow();
+        Optional<Morador> requerido = requerido(r);
+        if (requerido.isEmpty() || destino(requerido.get()) == null) {
+            wa.texto(ctx.para(), "ℹ️ O " + rotuloUnidade(r) + " ainda não tem WhatsApp cadastrado na ODRCon. "
+                    + "Ele verá sua mensagem pelo portal.");
+            return;
+        }
+        apresentar(r, requerido.get());
+    }
+
+    // ================= Bloco B: requerido =================
+
+    /** Tela [7]-Sim: mostra a reclamação e pede a proposta de solução. */
+    public void requeridoAceita(Contexto ctx, Requerimento r, Morador requerido) {
+        if (estado(r) != EstadoCaso.AGUARDANDO_REQUERIDO_ACEITAR) {
+            estadoMudou(ctx, r, requerido);
+            return;
+        }
+        String quem = requerente(r).map(Morador::rotulo).orElse("seu vizinho");
+        wa.texto(ctx.para(), cabecalho(requerido, r) + "Seu vizinho do *" + quem + "* enviou a seguinte mensagem:\n\n"
+                + citacao(r.descricao()) + "\n\n" + Textos.COMO_RESOLVER);
+        ctx.sessao().casoId(r.id());
+        ctx.sessao().etapa(Etapa.ESCREVENDO_RESPOSTA);
+    }
+
+    /** Tela [7]-Não: encerra sem acordo e avisa o requerente. */
+    public void requeridoRecusa(Contexto ctx, Requerimento r, Morador requerido) {
+        if (estado(r) != EstadoCaso.AGUARDANDO_REQUERIDO_ACEITAR) {
+            estadoMudou(ctx, r, requerido);
+            return;
+        }
+        odr.encerrarSemAcordo(r.id(), requerido.userId(), false);
+        wa.texto(ctx.para(), cabecalho(requerido, r) + Textos.SAIDA);
+        requerente(r).ifPresent(a -> enviar(a, r, "O vizinho preferiu não dialogar desta vez.\n\n" + Textos.SEM_ACORDO));
+    }
+
+    /** Resposta do requerido confirmada: vira a 1ª conversa e vai para o requerente avaliar (Tela [10]). */
+    public void registrarResposta(Contexto ctx, UUID casoId, Morador requerido, String resposta) {
+        Requerimento r = odr.requerimento(casoId).orElseThrow();
+        if (estado(r) != EstadoCaso.AGUARDANDO_REQUERIDO_ACEITAR || !ehRequerido(requerido, r)) {
+            estadoMudou(ctx, r, requerido);
+            return;
+        }
+        odr.inserirResposta(casoId, requerido.userId(), resposta);
+        wa.texto(ctx.para(), Textos.CONFIRMACAO_RESPOSTA);
+        requerente(r).ifPresent(a -> apresentar(r, a));
+    }
+
+    // ================= Bloco C: requerente avalia a resposta =================
+
+    /** Tela [10]-Sim: consenso direto. */
+    public void satisfeito(Contexto ctx, Requerimento r, Morador requerente) {
+        if (estado(r) != EstadoCaso.AGUARDANDO_REQUERENTE_AVALIAR) {
+            estadoMudou(ctx, r, requerente);
+            return;
+        }
+        odr.requerenteSatisfeito(r.id(), requerente.userId());
+        propostasPendentes.remove(r.id());
+        wa.texto(ctx.para(), cabecalho(requerente, r) + Textos.SUCESSO_REQUERENTE);
+        requerido(r).ifPresent(b -> enviar(b, r, Textos.SUCESSO_REQUERIDO));
+        gerarTermoEmSegundoPlano(r.id());
+    }
+
+    /** Tela [10]-Não: a SophIA gera uma proposta de meio-termo (Tela [13]). */
+    public void insatisfeito(Contexto ctx, Requerimento r, Morador requerente) {
+        if (estado(r) != EstadoCaso.AGUARDANDO_REQUERENTE_AVALIAR) {
+            estadoMudou(ctx, r, requerente);
+            return;
+        }
+        List<String> historico = odr.conversas(r.id()).stream()
+                .map(c -> "[" + c.tipo() + "]: " + c.mensagem()).toList();
+        String proposta;
+        try {
+            proposta = ia.proporSolucao(r.descricao(), historico, odr.documentos(r.condominioId()));
+        } catch (Exception e) {
+            log.error("IA falhou ao gerar proposta do caso {}", r.id(), e);
+            wa.texto(ctx.para(), "Não consegui preparar a proposta agora. 😕 Toque em *Não* de novo em instantes.");
+            return;
+        }
+        propostasPendentes.put(r.id(), proposta);
+        apresentar(r, requerente);
+    }
+
+    // ================= Bloco D: proposta da SophIA =================
+
+    /** Tela [13]: requerente concorda (vai para o requerido, Tela [15]) ou não (encerra). */
+    public void propostaPeloRequerente(Contexto ctx, Requerimento r, Morador requerente, boolean concorda) {
+        if (estado(r) != EstadoCaso.AGUARDANDO_REQUERENTE_AVALIAR) {
+            estadoMudou(ctx, r, requerente);
+            return;
+        }
+        String proposta = propostasPendentes.remove(r.id());
+        if (!concorda) {
+            odr.encerrarSemAcordo(r.id(), requerente.userId(), false);
+            wa.texto(ctx.para(), cabecalho(requerente, r) + Textos.SEM_ACORDO);
+            requerido(r).ifPresent(b -> enviar(b, r, Textos.SEM_ACORDO));
+            return;
+        }
+        if (proposta == null) {
+            // proposta se perdeu (ex.: reinício): gera outra e mostra de novo
+            insatisfeito(ctx, r, requerente);
+            return;
+        }
+        odr.salvarProposta(r.id(), requerente.userId(), proposta);
+        wa.texto(ctx.para(), cabecalho(requerente, r) + Textos.AGUARDANDO);
+        Requerimento atualizado = odr.requerimento(r.id()).orElseThrow();
+        requerido(atualizado).ifPresent(b -> apresentar(atualizado, b));
+    }
+
+    /** Tela [15]: requerido aceita (acordo, Telas [16]/[17]) ou recusa (Telas [98]/[99]). */
+    public void propostaPeloRequerido(Contexto ctx, Requerimento r, Morador requerido, boolean aceita) {
+        if (estado(r) != EstadoCaso.AGUARDANDO_REQUERIDO_PROPOSTA) {
+            estadoMudou(ctx, r, requerido);
+            return;
+        }
+        if (aceita) {
+            odr.concordarComProposta(r.id(), requerido.userId());
+            wa.texto(ctx.para(), cabecalho(requerido, r) + Textos.PROPOSTA_SUCESSO_REQUERIDO);
+            requerente(r).ifPresent(a -> enviar(a, r, Textos.PROPOSTA_SUCESSO_REQUERENTE));
+            gerarTermoEmSegundoPlano(r.id());
+        } else {
+            odr.encerrarSemAcordo(r.id(), requerido.userId(), true);
+            wa.texto(ctx.para(), cabecalho(requerido, r) + Textos.SEM_ACORDO);
+            requerente(r).ifPresent(a -> enviar(a, r, "Seu vizinho não aceitou a proposta da SophIA.\n\n"
+                    + Textos.SEM_ACORDO));
+        }
+    }
+
+    // ================= apresentar / consultar =================
+
+    /** Manda para `dest` a pergunta da vez dele neste caso — ou a situação, se não for a vez dele. */
+    public void apresentar(Requerimento r, Morador dest) {
+        String para = destino(dest);
+        if (para == null) {
+            return;
+        }
+        EstadoCaso e = estado(r);
+        String cab = cabecalho(dest, r);
+        String id = r.id().toString();
+        if (e == EstadoCaso.AGUARDANDO_REQUERIDO_ACEITAR && ehRequerido(dest, r)) {
+            wa.botoes(para, cab + Textos.CONVITE, List.of(
+                    new Botao("C|ACEITA|" + id, "Sim, aceito"), new Botao("C|RECUSA|" + id, "Não")));
+        } else if (e == EstadoCaso.AGUARDANDO_REQUERENTE_AVALIAR && ehRequerente(dest, r)) {
+            String proposta = propostasPendentes.get(r.id());
+            if (proposta != null) {
+                wa.botoes(para, cab + Textos.PROPOSTA_INTRO_REQUERENTE + "\n\n" + citacao(proposta) + "\n\n"
+                        + Textos.PROPOSTA_PERGUNTA_REQUERENTE, List.of(
+                        new Botao("C|PROPA_OK|" + id, "Concordo"), new Botao("C|PROPA_NAO|" + id, "Não concordo")));
+            } else {
+                wa.botoes(para, cab + Textos.NOTICIAS + "\n\n" + citacao(ultimaResposta(r)) + "\n\n"
+                        + Textos.FICOU_SATISFEITO, List.of(
+                        new Botao("C|SATISF|" + id, "Sim"), new Botao("C|INSATISF|" + id, "Não")));
+            }
+        } else if (e == EstadoCaso.AGUARDANDO_REQUERIDO_PROPOSTA && ehRequerido(dest, r)) {
+            wa.botoes(para, cab + Textos.PROPOSTA_INTRO_REQUERIDO + "\n\n" + citacao(r.resumoConversa()) + "\n\n"
+                    + Textos.PROPOSTA_PERGUNTA_REQUERIDO, List.of(
+                    new Botao("C|PROPB_OK|" + id, "Aceito"), new Botao("C|PROPB_NAO|" + id, "Não aceito")));
+        } else {
+            wa.texto(para, cab + situacao(r, dest, e));
+        }
+    }
+
+    /** "Meus diálogos" -> um caso: se é a vez da pessoa, repete a pergunta; senão, mostra a situação. */
+    public void ver(Contexto ctx, Requerimento r, Morador m) {
+        EstadoCaso e = estado(r);
+        if (vezDe(m, r, e)) {
+            apresentar(r, m);
+            return;
+        }
+        wa.texto(ctx.para(), cabecalho(m, r) + situacao(r, m, e));
+        if (e == EstadoCaso.ENCERRADO_COM_ACORDO && r.documentoFinal() != null) {
+            wa.texto(ctx.para(), "📄 *Termo de acordo*\n\n" + r.documentoFinal());
+        }
+    }
+
+    /** Linha do "Meus diálogos". */
+    public Opcao itemDaLista(Requerimento r, Morador m) {
+        EstadoCaso e = estado(r);
+        boolean abriu = ehRequerente(m, r);
+        String outro = abriu ? rotuloUnidade(r) : requerente(r).map(Morador::rotulo).orElse("vizinho");
+        String quando = r.createdAt() == null ? "" : " · " + r.createdAt().atZoneSameInstant(BRASIL).format(DIA);
+        String situacao = vezDe(m, r, e) ? "⏳ aguardando você" : switch (e) {
+            case ENCERRADO_COM_ACORDO -> "✅ encerrado com acordo";
+            case ENCERRADO_SEM_ACORDO -> "encerrado sem acordo";
+            default -> "aguardando o vizinho";
+        };
+        return new Opcao("C|VER|" + r.id(), "Com " + outro + quando,
+                (abriu ? "Você abriu" : "Você recebeu") + " · " + situacao);
+    }
+
+    public long pendentes(Morador m) {
+        return odr.casosDo(m).stream().filter(r -> vezDe(m, r, estado(r))).count();
+    }
+
+    private String situacao(Requerimento r, Morador m, EstadoCaso e) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(ehRequerente(m, r) ? "*Sua mensagem:*\n" : "*Mensagem do vizinho:*\n")
+                .append(citacao(r.descricao() == null ? "" : r.descricao())).append("\n\n*Situação:* ");
+        sb.append(switch (e) {
+            case AGUARDANDO_REQUERIDO_ACEITAR -> "aguardando o vizinho aceitar o diálogo.";
+            case AGUARDANDO_REQUERENTE_AVALIAR -> "aguardando o vizinho avaliar a resposta.";
+            case AGUARDANDO_REQUERIDO_PROPOSTA -> "aguardando o vizinho responder à proposta da SophIA.";
+            case ENCERRADO_COM_ACORDO -> "encerrado com acordo ✅";
+            case ENCERRADO_SEM_ACORDO -> "encerrado sem acordo.";
+        });
+        return sb.toString();
+    }
+
+    private void estadoMudou(Contexto ctx, Requerimento r, Morador m) {
+        wa.texto(ctx.para(), "Esse diálogo já avançou desde aquela mensagem. Veja como ele está agora:");
+        ver(ctx, odr.requerimento(r.id()).orElse(r), m);
+    }
+
+    // ================= termo de acordo =================
+
+    /** O que o generate-agreement faz: redige o termo, grava em documento_final e (aqui) manda às partes. */
+    private void gerarTermoEmSegundoPlano(UUID casoId) {
+        executor.submit(() -> {
+            try {
+                Requerimento r = odr.requerimento(casoId).orElseThrow();
+                String termo = redigirTermo(r);
+                odr.salvarTermo(casoId, termo);
+                log.info("Termo de acordo do caso {} gravado", casoId);
+                String msg = "📄 *Termo de acordo*\n\n" + termo;
+                requerente(r).ifPresent(a -> enviar(a, r, msg));
+                requerido(r).ifPresent(b -> enviar(b, r, msg));
+            } catch (Exception e) {
+                log.error("Falha ao gerar o termo do caso {}", casoId, e);
+            }
+        });
+    }
+
+    private String redigirTermo(Requerimento r) {
+        var cond = odr.condominio(r.condominioId());
+        String requerente = odr.nomeDoUsuario(r.requerenteId());
+        String requerido = Optional.ofNullable(odr.nomeDoUsuario(r.requeridoId()))
+                .orElseGet(() -> requerido(r).map(Morador::nome).orElse("N/I"));
+        String contexto = r.resumoConversa();
+        if (contexto == null) {
+            DateTimeFormatter f = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm:ss");
+            contexto = String.join("\n", odr.conversas(r.id()).stream()
+                    .map(c -> Optional.ofNullable(odr.nomeDoUsuario(c.userId())).orElse("Usuário")
+                            + " (" + c.createdAt().atZoneSameInstant(BRASIL).format(f) + "): " + c.mensagem())
+                    .toList());
+        }
+        String data = r.createdAt().atZoneSameInstant(BRASIL).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        var dados = new Mediador.DadosTermo(r.titulo(), r.tipo(), data, r.descricao(), requerente, requerido,
+                cond.nome(), cond.endereco(), cond.cnpj() == null ? "N/I" : cond.cnpj(),
+                r.resumoConversa() != null, contexto);
+        try {
+            return ia.redigirTermo(dados, odr.documentos(r.condominioId()));
+        } catch (Exception e) {
+            log.error("IA falhou ao redigir o termo do caso {}, usando termo simples", r.id(), e);
+            return "TERMO DE ACORDO\n\nRequerente: " + requerente + "\nRequerido: " + requerido
+                    + "\nCondomínio: " + cond.nome() + "\n\nObjeto: " + r.descricao()
+                    + "\n\nSolução acordada: " + contexto
+                    + "\n\nAcordo celebrado por meio da plataforma ODRCon, com mediação da SophIA.";
+        }
+    }
+
+    // ================= partes e destinos =================
+
+    public Optional<Morador> requerente(Requerimento r) {
+        return odr.residenciasDoUsuario(r.requerenteId(), r.condominioId()).stream().findFirst();
+    }
+
+    public Optional<Morador> requerido(Requerimento r) {
+        if (r.requeridoId() != null) {
+            List<Morador> dele = odr.residenciasDoUsuario(r.requeridoId(), r.condominioId());
+            return dele.stream().filter(m -> m.unidade().equals(r.unidadeRequerida())).findFirst()
+                    .or(() -> dele.stream().findFirst());
+        }
+        return odr.moradoresDaUnidade(r.condominioId(), r.unidadeRequerida()).stream()
+                .filter(m -> m.telefone() != null && !m.telefone().isBlank()).findFirst();
+    }
+
+    private void enviar(Morador dest, Requerimento r, String texto) {
+        String para = destino(dest);
+        if (para != null) {
+            wa.texto(para, cabecalho(dest, r) + texto);
+        }
+    }
+
+    private String destino(Morador m) {
+        return sessoes.destinoPara(m.telefone());
+    }
+
+    /** Diz de qual residência e de qual diálogo é a mensagem (um número pode ter várias). */
+    private String cabecalho(Morador dest, Requerimento r) {
+        String outro = ehRequerente(dest, r) ? rotuloUnidade(r) : requerente(r).map(Morador::rotulo).orElse("vizinho");
+        return "🏠 *" + dest.rotulo() + "* · diálogo com o " + outro + "\n\n";
+    }
+
+    private String rotuloUnidade(Requerimento r) {
+        return odr.unidades(r.condominioId()).stream()
+                .filter(u -> u.nome().equals(r.unidadeRequerida())).findFirst()
+                .map(u -> u.rotulo()).orElse("Unidade " + r.unidadeRequerida());
+    }
+
+    private String ultimaResposta(Requerimento r) {
+        List<ConversaCaso> doRequerido = odr.conversas(r.id()).stream()
+                .filter(c -> !c.userId().equals(r.requerenteId()) && "usuario".equals(c.tipo())).toList();
+        return doRequerido.isEmpty() ? "" : doRequerido.getLast().mensagem();
+    }
+}
