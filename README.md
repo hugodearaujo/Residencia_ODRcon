@@ -55,6 +55,7 @@ A Sofia atua como uma mediadora neutra, ajudando a diminuir o tom de brigas, con
 
 ## 👨‍💻 Equipe
 
+* **Carlos Eduardo** — Desenvolvedor
 * **Hugo de Araújo** — Desenvolvedor
 * **Igor Merten** - Desenvolvedor
 * **Thiago Vinicius do Nascimento Marques** — Documentação & Gestão
