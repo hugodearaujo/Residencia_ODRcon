@@ -55,8 +55,12 @@ A Sofia atua como uma mediadora neutra, ajudando a diminuir o tom de brigas, con
 
 ## 👨‍💻 Equipe
 
-* **Carlos Eduardo** — Desenvolvedor
-* **Hugo de Araújo** — Desenvolvedor
-* **Igor Merten** - Desenvolvedor
-* **Thiago Vinicius do Nascimento Marques** — Documentação & Gestão
+
+
+
+* **Artur Nalbert** — Documentação ([@ArturNalbert](https://github.com/ArturNalbert))
+* **Carlos Eduardo** — Desenvolvedor ([@ocadudev](https://github.com/ocadudev))
+* **Hugo de Araújo** — Desenvolvedor ([@hugodearaujo](https://github.com/hugodearaujo))
+* **Igor Merten** — Desenvolvedor ([@igor-merten](https://github.com/igor-merten))
+* **Thiago Vinicius do Nascimento Marques** — Documentação & Gestão ([@ThiagoBwZ](https://github.com/ThiagoBwZ))
 * *(Adicione aqui o nome dos outros colegas da equipe)*
