@@ -158,6 +158,7 @@ public class NovoDialogoHandler implements MessageHandler {
             listarUnidades(ctx);
             return;
         }
+        ctx.sessao().paraSindico(false);
         ctx.sessao().unidadeAlvo(escolhida.nome());
         ctx.sessao().etapa(Etapa.ESCREVENDO_RECLAMACAO);
         wa.texto(ctx.para(), Textos.CONTE_INCOMODO);
