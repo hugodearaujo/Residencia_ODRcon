@@ -63,4 +63,5 @@ A Sofia atua como uma mediadora neutra, ajudando a diminuir o tom de brigas, con
 * **Hugo de Araújo** — Desenvolvedor ([@hugodearaujo](https://github.com/hugodearaujo))
 * **Igor Merten** — Desenvolvedor ([@igor-merten](https://github.com/igor-merten))
 * **Thiago Vinicius do Nascimento Marques** — Documentação & Gestão ([@ThiagoBwZ](https://github.com/ThiagoBwZ))
+* **Michel Gabriel Cyprien Van Geem Filho** — Documentação & Gestão ([@gabrielzzzzzzzzxxx](https://github.com/gabrielzzzzzzzzxxx))
 * *(Adicione aqui o nome dos outros colegas da equipe)*
