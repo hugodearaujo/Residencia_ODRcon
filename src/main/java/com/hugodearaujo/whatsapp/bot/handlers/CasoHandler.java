@@ -25,7 +25,8 @@ import com.hugodearaujo.whatsapp.odr.Requerimento;
 public class CasoHandler implements MessageHandler {
 
     private static final Set<String> DO_REQUERIDO = Set.of("ACEITA", "RECUSA", "PROPB_OK", "PROPB_NAO");
-    private static final Set<String> DO_REQUERENTE = Set.of("SATISF", "INSATISF", "PROPA_OK", "PROPA_NAO");
+    private static final Set<String> DO_REQUERENTE = Set.of("SATISF", "INSATISF", "PROPA_OK", "PROPA_NAO",
+            "SINDICO", "NAOSIND");
 
     private final MediacaoService mediacao;
     private final OdrRepository odr;
@@ -70,6 +71,8 @@ public class CasoHandler implements MessageHandler {
             case "PROPA_NAO" -> mediacao.propostaPeloRequerente(ctx, r, quem, false);
             case "PROPB_OK" -> mediacao.propostaPeloRequerido(ctx, r, quem, true);
             case "PROPB_NAO" -> mediacao.propostaPeloRequerido(ctx, r, quem, false);
+            case "SINDICO" -> mediacao.levarAoSindico(ctx, r, quem, true);
+            case "NAOSIND" -> mediacao.levarAoSindico(ctx, r, quem, false);
             default -> menu.inicial(ctx);
         }
     }

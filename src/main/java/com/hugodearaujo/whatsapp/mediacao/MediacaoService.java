@@ -3,7 +3,9 @@ package com.hugodearaujo.whatsapp.mediacao;
 import static com.hugodearaujo.whatsapp.mediacao.Textos.citacao;
 
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Objects;
+import java.util.Set;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +49,10 @@ public class MediacaoService {
 
     /** Tela [13]: proposta mostrada ao requerente e ainda não respondida (o portal só grava no "Sim"). */
     private final Map<UUID, String> propostasPendentes = new ConcurrentHashMap<>();
+    /** Última proposta recusada de cada caso, para o resumo levado ao síndico. */
+    private final Map<UUID, String> propostasRecusadas = new ConcurrentHashMap<>();
+    /** Casos já levados ao síndico (evita dois toques criarem dois casos). */
+    private final Set<UUID> levadosAoSindico = ConcurrentHashMap.newKeySet();
 
     public MediacaoService(OdrRepository odr, Mediador ia, WhatsappClient wa, SessaoStore sessoes,
                            ExecutorService botExecutor) {
@@ -156,7 +162,10 @@ public class MediacaoService {
         }
         odr.encerrarSemAcordo(r.id(), requerido.userId(), false);
         wa.texto(ctx.para(), cabecalho(requerido, r) + Textos.SAIDA);
-        requerente(r).ifPresent(a -> enviar(a, r, "O vizinho preferiu não dialogar desta vez.\n\n" + Textos.SEM_ACORDO));
+        requerente(r).ifPresent(a -> {
+            enviar(a, r, "O vizinho preferiu não dialogar desta vez.\n\n" + Textos.SEM_ACORDO);
+            oferecerSindico(r, a);
+        });
     }
 
     /** Resposta do requerido confirmada: vira a 1ª conversa e vai para o requerente avaliar (Tela [10]). */
@@ -216,9 +225,13 @@ public class MediacaoService {
         }
         String proposta = propostasPendentes.remove(r.id());
         if (!concorda) {
+            if (proposta != null) {
+                propostasRecusadas.put(r.id(), proposta);
+            }
             odr.encerrarSemAcordo(r.id(), requerente.userId(), false);
             wa.texto(ctx.para(), cabecalho(requerente, r) + Textos.SEM_ACORDO);
             requerido(r).ifPresent(b -> enviar(b, r, Textos.SEM_ACORDO));
+            oferecerSindico(r, requerente);
             return;
         }
         if (proposta == null) {
@@ -244,10 +257,89 @@ public class MediacaoService {
             requerente(r).ifPresent(a -> enviar(a, r, Textos.PROPOSTA_SUCESSO_REQUERENTE));
             gerarTermoEmSegundoPlano(r.id());
         } else {
+            if (r.resumoConversa() != null) {
+                propostasRecusadas.put(r.id(), r.resumoConversa());
+            }
             odr.encerrarSemAcordo(r.id(), requerido.userId(), true);
             wa.texto(ctx.para(), cabecalho(requerido, r) + Textos.SEM_ACORDO);
-            requerente(r).ifPresent(a -> enviar(a, r, "Seu vizinho não aceitou a proposta da SophIA.\n\n"
-                    + Textos.SEM_ACORDO));
+            requerente(r).ifPresent(a -> {
+                enviar(a, r, "Seu vizinho não aceitou a proposta da SophIA.\n\n" + Textos.SEM_ACORDO);
+                oferecerSindico(r, a);
+            });
+        }
+    }
+
+    // ================= Bloco E: levar ao síndico (não existe no portal) =================
+
+    private boolean podeLevarAoSindico(Requerimento r) {
+        return !casoComSindico(r) && odr.sindicoDe(r.condominioId())
+                .filter(s -> !s.equals(r.requerenteId()) && !s.equals(r.requeridoId())).isPresent();
+    }
+
+    private void oferecerSindico(Requerimento r, Morador requerente) {
+        String para = destino(requerente);
+        if (para == null || !podeLevarAoSindico(r)) {
+            return;
+        }
+        wa.botoes(para, cabecalho(requerente, r) + Textos.OFERTA_SINDICO, List.of(
+                new Botao("C|SINDICO|" + r.id(), "Levar ao síndico"), new Botao("C|NAOSIND|" + r.id(), "Não, obrigado")));
+    }
+
+    /** Resume o diálogo sem acordo e abre um caso com o síndico, com o resumo como descrição. */
+    public void levarAoSindico(Contexto ctx, Requerimento r, Morador requerente, boolean levar) {
+        if (estado(r) != EstadoCaso.ENCERRADO_SEM_ACORDO || !podeLevarAoSindico(r)) {
+            estadoMudou(ctx, r, requerente);
+            return;
+        }
+        if (!levar) {
+            wa.texto(ctx.para(), Textos.SEM_SINDICO_AGORA);
+            return;
+        }
+        if (!levadosAoSindico.add(r.id())) {
+            wa.texto(ctx.para(), "Esse diálogo já foi levado ao síndico. 🙂");
+            return;
+        }
+        wa.texto(ctx.para(), cabecalho(requerente, r) + Textos.LEVANDO_AO_SINDICO);
+        String para = ctx.para();
+        executor.submit(() -> {
+            try {
+                UUID sindico = odr.sindicoDe(r.condominioId()).orElseThrow();
+                UUID id = odr.criarRequerimentoComSindico(requerente, sindico, resumir(r));
+                log.info("Caso {} levado ao síndico como requerimento {}", r.id(), id);
+                chamarRequerido(para, odr.requerimento(id).orElseThrow());
+            } catch (Exception e) {
+                log.error("Falha ao levar o caso {} ao síndico", r.id(), e);
+                levadosAoSindico.remove(r.id());
+                wa.texto(para, "Não consegui levar ao síndico agora. 😕 Toque em *Levar ao síndico* de novo em instantes.");
+            }
+        });
+    }
+
+    /** O que o generate-summary faz, com a reclamação e a proposta recusada entrando no contexto. */
+    private String resumir(Requerimento r) {
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm:ss");
+        String requerente = Optional.ofNullable(odr.nomeDoUsuario(r.requerenteId())).orElse("Requerente");
+        String requerido = Optional.ofNullable(odr.nomeDoUsuario(r.requeridoId()))
+                .orElseGet(() -> requerido(r).map(Morador::nome).orElse(rotuloUnidade(r)));
+        List<String> linhas = new ArrayList<>();
+        linhas.add(requerente + " (" + r.createdAt().atZoneSameInstant(BRASIL).format(f) + "): " + r.descricao());
+        for (ConversaCaso c : odr.conversas(r.id())) {
+            linhas.add(Optional.ofNullable(odr.nomeDoUsuario(c.userId())).orElse("Usuário") + " ("
+                    + c.createdAt().atZoneSameInstant(BRASIL).format(f) + "): " + c.mensagem());
+        }
+        String proposta = propostasRecusadas.get(r.id());
+        if (proposta != null) {
+            linhas.add("Proposta de meio-termo da SophIA (não aceita): " + proposta);
+        }
+        String conversas = String.join("\n", linhas);
+        var dados = new Mediador.DadosResumo(r.titulo(), r.tipo(),
+                r.createdAt().atZoneSameInstant(BRASIL).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                requerente, requerido, odr.condominio(r.condominioId()).nome(), conversas);
+        try {
+            return ia.resumirParaSindico(dados, odr.documentos(r.condominioId()));
+        } catch (Exception e) {
+            log.error("IA falhou ao resumir o caso {}, levando o histórico bruto", r.id(), e);
+            return "Diálogo entre " + requerente + " e " + requerido + " terminou sem acordo:\n\n" + conversas;
         }
     }
 

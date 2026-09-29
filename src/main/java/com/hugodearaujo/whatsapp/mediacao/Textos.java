@@ -79,6 +79,14 @@ public final class Textos {
     public static final String SEM_ACORDO = "Infelizmente não conseguimos solucionar esse problema, mas sempre que "
             + "quiser manter um diálogo respeitoso com seus vizinhos estarei a sua disposição.";
 
+    // Não existem no portal: levar ao síndico um diálogo que terminou sem acordo
+    public static final String OFERTA_SINDICO = "Se quiser, posso levar essa situação ao síndico do condomínio. Eu "
+            + "preparo um resumo do que foi conversado e ele recebe diretamente por aqui. Quer que eu faça isso?";
+    public static final String LEVANDO_AO_SINDICO = "Certo! Vou preparar um resumo do diálogo e levar ao síndico. "
+            + "Assim que ele responder, eu te aviso por aqui.";
+    public static final String SEM_SINDICO_AGORA = "Tudo bem! Se mudar de ideia, é só abrir um novo diálogo e "
+            + "escolher o síndico.";
+
     /** Citação no estilo do WhatsApp ("> " em cada linha). */
     public static String citacao(String texto) {
         return "> " + texto.strip().replace("\n", "\n> ");

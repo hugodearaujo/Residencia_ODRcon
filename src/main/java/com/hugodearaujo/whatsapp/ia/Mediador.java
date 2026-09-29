@@ -27,6 +27,13 @@ public interface Mediador {
     /** generate-agreement: termo de acordo. */
     String redigirTermo(DadosTermo dados, List<Documento> documentos);
 
+    /** generate-summary: resumo executivo da mediação, levado ao síndico quando não houve acordo. */
+    String resumirParaSindico(DadosResumo dados, List<Documento> documentos);
+
+    record DadosResumo(String titulo, String tipo, String data, String requerente, String requerido,
+                       String condominio, String conversas) {
+    }
+
     record DadosTermo(String titulo, String tipo, String dataAbertura, String descricao,
                       String requerente, String requerido, String condominio, String endereco,
                       String cnpj, boolean temResumo, String contexto) {

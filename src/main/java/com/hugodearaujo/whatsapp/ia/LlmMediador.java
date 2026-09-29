@@ -238,6 +238,58 @@ public class LlmMediador implements Mediador {
         return chat(sistema, usuario, 0.2, 2000);
     }
 
+    @Override
+    public String resumirParaSindico(DadosResumo d, List<Documento> documentos) {
+        String agora = ZonedDateTime.now(BRASIL).format(DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm:ss"));
+        String normas = documentos.isEmpty() ? "" : "\n\nDOCUMENTOS DO CONDOMÍNIO (referencie normas relevantes no "
+                + "resumo):\n" + documentosCompletos(documentos);
+        String sistema = """
+                Você é SofIA, uma IA especializada em mediação condominial.
+                Crie um resumo executivo da conversa entre as partes sobre o requerimento.
+                Considere os documentos do condomínio (estatuto, regimento) para fundamentar o resumo com referências a normas relevantes.%s
+
+                Formato do resumo:
+                RESUMO EXECUTIVO DA MEDIAÇÃO
+                ============================
+
+                DADOS DO REQUERIMENTO:
+                - Título: [título]
+                - Tipo: [tipo]
+                - Data de Abertura: [data]
+                - Requerente: [nome]
+                - Requerido: [nome]
+                - Condomínio: [nome]
+
+                RESUMO DAS CONVERSAS:
+                [Resumir os pontos principais discutidos, acordos parciais, questões levantadas]
+
+                PONTOS DE ACORDO IDENTIFICADOS:
+                [Listar pontos onde houve concordância entre as partes]
+
+                QUESTÕES PENDENTES:
+                [Listar questões que ainda não foram resolvidas]
+
+                RECOMENDAÇÕES:
+                [Sugestões para resolução final]
+
+                ---
+                Gerado automaticamente por SofIA em %s""".formatted(normas, agora);
+        String usuario = """
+                Dados do requerimento:
+                - Título: %s
+                - Tipo: %s
+                - Data: %s
+                - Requerente: %s
+                - Requerido: %s
+                - Condomínio: %s
+                - Valor da dívida: N/A
+
+                Conversas:
+                %s
+                """.formatted(d.titulo(), d.tipo(), d.data(), d.requerente(), d.requerido(), d.condominio(), d.conversas());
+        return chat(sistema, usuario, 0.3, 1500);
+    }
+
     private String chat(String sistema, String usuario, double temperatura, int maxTokens) {
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("model", modelo);
