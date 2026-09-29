@@ -10,8 +10,16 @@ import com.hugodearaujo.whatsapp.odr.Documento;
  */
 public interface Mediador {
 
-    /** filter-complaint: reescreve reclamação (ou resposta) de forma neutra e respeitosa. */
+    /** filter-complaint: reescreve a reclamação de forma neutra e respeitosa. */
     String reescrever(String texto, List<Documento> documentos);
+
+    /**
+     * Reescreve a resposta de quem recebeu a reclamação. O portal usa o mesmo prompt da reclamação
+     * aqui, e o modelo acaba transformando a resposta em outro pedido ("posso pensar em abaixar o
+     * volume" virava "solicito que reduza o volume"); por isso tem prompt próprio, com a reclamação
+     * como contexto.
+     */
+    String reescreverResposta(String reclamacao, String resposta);
 
     /** generate-proposal: meio-termo entre o que o requerente quer e o que o requerido propôs. */
     String proporSolucao(String descricao, List<String> historico, List<Documento> documentos);

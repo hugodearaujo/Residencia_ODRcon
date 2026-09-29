@@ -88,7 +88,7 @@ public class RespostaHandler implements MessageHandler {
         String moderado;
         try {
             Requerimento r = odr.requerimento(s.casoId()).orElseThrow();
-            moderado = ia.reescrever(texto, odr.documentos(r.condominioId()));
+            moderado = ia.reescreverResposta(r.descricao(), texto);
         } catch (Exception e) {
             log.error("IA falhou ao reescrever resposta", e);
             s.etapa(Etapa.ESCREVENDO_RESPOSTA);

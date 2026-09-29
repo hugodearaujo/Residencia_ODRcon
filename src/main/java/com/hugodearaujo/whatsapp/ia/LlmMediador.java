@@ -37,6 +37,18 @@ public class LlmMediador implements Mediador {
             + "conciso, use no máximo 3-4 frases. Quando relevante, faça referência às normas do condomínio "
             + "(estatuto, regimento) para fundamentar a reclamação de forma objetiva.";
 
+    // Não existe no portal (lá a resposta passa pelo prompt de reclamação acima)
+    private static final String PROMPT_RESPOSTA = """
+            Você é uma IA mediadora chamada SophIA. Um morador recebeu a reclamação de um vizinho e escreveu a RESPOSTA dele, dizendo como vê a situação e como acha que o problema pode ser resolvido. Sua função é reescrever essa resposta de forma neutra, respeitosa e clara, para ser enviada ao vizinho que reclamou.
+
+            Regras:
+            1. Escreva na primeira pessoa, como se fosse o próprio morador respondendo ao vizinho.
+            2. Mantenha exatamente a posição dele: o que ele se compromete a fazer, com o mesmo grau de certeza ("posso pensar em" não vira "vou"), o que ele não aceita, suas justificativas e condições. Não acrescente compromissos, desculpas, pedidos ou concessões que ele não fez.
+            3. Nunca transforme a resposta em uma reclamação ou em um pedido dirigido ao vizinho ou à administração.
+            4. Remova palavrões, insultos e linguagem agressiva, sem mudar o sentido.
+            5. Seja conciso: no máximo 3-4 frases. Cite normas do condomínio apenas se o próprio morador se referir a elas.
+            Responda apenas com o texto reescrito.""";
+
     private static final String PROMPT_PROPOSTA_SISTEMA = "Você é SophIA, uma IA de mediação de conflitos. "
             + "Responda sempre em português brasileiro, de forma clara e conciliadora.";
 
@@ -74,6 +86,12 @@ public class LlmMediador implements Mediador {
                 + "a reclamação, referenciando artigos relevantes quando aplicável:\n" + documentosCompletos(documentos);
         return chat(PROMPT_FILTRO + normas,
                 "Reescreva esta reclamação de forma respeitosa e neutra: \"" + texto + "\"", 0.3, 800);
+    }
+
+    @Override
+    public String reescreverResposta(String reclamacao, String resposta) {
+        return chat(PROMPT_RESPOSTA, "Reclamação recebida pelo morador:\n\"" + reclamacao + "\"\n\n"
+                + "Resposta do morador, para reescrever:\n\"" + resposta + "\"", 0.3, 800);
     }
 
     @Override
