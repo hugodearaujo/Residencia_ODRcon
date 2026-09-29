@@ -93,6 +93,14 @@ public class OdrRepository {
                 .single();
     }
 
+    /** condominios.sindico_id (o síndico principal). */
+    public Optional<UUID> sindicoDe(UUID condominioId) {
+        return jdbc.sql("select sindico_id from public.condominios where id = :c")
+                .param("c", condominioId)
+                .query((rs, n) -> rs.getObject(1, UUID.class)).list().stream()
+                .filter(java.util.Objects::nonNull).findFirst();
+    }
+
     public String nomeDoUsuario(UUID userId) {
         if (userId == null) {
             return null;
@@ -143,6 +151,20 @@ public class OdrRepository {
                 """)
                 .param("descricao", descricao).param("requerente", requerente.userId())
                 .param("c", requerente.condominioId()).param("unid", unidadeRequerida)
+                .query(UUID.class).single());
+    }
+
+    /** Tela [2] "direcionar ao síndico": o síndico vira o requerido e não há unidade requerida. */
+    public UUID criarRequerimentoComSindico(Morador requerente, UUID sindicoId, String descricao) {
+        return comoUsuario(requerente.userId(), () -> jdbc.sql("""
+                insert into public.requerimentos
+                  (tipo, titulo, descricao, requerente_id, requerido_id, unidade_requerida, condominio_id, status)
+                values ('mediacao', 'Diálogo com Síndico iniciado pela SophIA', :descricao, :requerente,
+                        :sindico, null, :c, 'aberto')
+                returning id
+                """)
+                .param("descricao", descricao).param("requerente", requerente.userId())
+                .param("sindico", sindicoId).param("c", requerente.condominioId())
                 .query(UUID.class).single());
     }
 

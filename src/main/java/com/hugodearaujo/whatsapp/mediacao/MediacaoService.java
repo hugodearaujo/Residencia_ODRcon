@@ -3,6 +3,7 @@ package com.hugodearaujo.whatsapp.mediacao;
 import static com.hugodearaujo.whatsapp.mediacao.Textos.citacao;
 
 import java.time.ZoneId;
+import java.util.Objects;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -84,7 +85,8 @@ public class MediacaoService {
 
     public boolean ehRequerido(Morador m, Requerimento r) {
         return m.condominioId().equals(r.condominioId())
-                && (m.userId().equals(r.requeridoId()) || m.unidade().equals(r.unidadeRequerida()));
+                && (m.userId().equals(r.requeridoId())
+                    || (r.unidadeRequerida() != null && r.unidadeRequerida().equals(m.unidade())));
     }
 
     public boolean vezDe(Morador m, Requerimento r, EstadoCaso e) {
@@ -97,16 +99,31 @@ public class MediacaoService {
 
     // ================= Bloco A: requerente abre o diálogo =================
 
-    /** Tela [5]-Sim: grava o requerimento e chama o vizinho (Tela [7]). */
+    /** Tela [5]-Sim: grava o requerimento e chama o vizinho — ou o síndico, se unidade == null (Tela [7]). */
     public void abrir(Contexto ctx, Morador requerente, String unidade, String descricao) {
-        UUID id = odr.criarRequerimento(requerente, unidade, descricao);
-        log.info("Requerimento {} aberto por {} contra a unidade {}", id, requerente.rotulo(), unidade);
-        wa.texto(ctx.para(), Textos.CONFIRMACAO_FINAL);
+        UUID id;
+        if (unidade == null) {
+            UUID sindico = odr.sindicoDe(requerente.condominioId())
+                    .orElseThrow(() -> new IllegalStateException("condomínio sem síndico"));
+            id = odr.criarRequerimentoComSindico(requerente, sindico, descricao);
+            wa.texto(ctx.para(), Textos.CONFIRMACAO_FINAL_SINDICO);
+        } else {
+            id = odr.criarRequerimento(requerente, unidade, descricao);
+            wa.texto(ctx.para(), Textos.CONFIRMACAO_FINAL);
+        }
+        log.info("Requerimento {} aberto por {} com {}", id, requerente.rotulo(), unidade == null ? "o síndico" : unidade);
+        chamarRequerido(ctx.para(), odr.requerimento(id).orElseThrow());
+    }
 
-        Requerimento r = odr.requerimento(id).orElseThrow();
+    /** O condomínio tem síndico e não é o próprio morador: dá para oferecer a opção [2]. */
+    public boolean sindicoDisponivel(Morador m) {
+        return odr.sindicoDe(m.condominioId()).filter(s -> !s.equals(m.userId())).isPresent();
+    }
+
+    private void chamarRequerido(String paraRequerente, Requerimento r) {
         Optional<Morador> requerido = requerido(r);
         if (requerido.isEmpty() || destino(requerido.get()) == null) {
-            wa.texto(ctx.para(), "ℹ️ O " + rotuloUnidade(r) + " ainda não tem WhatsApp cadastrado na ODRCon. "
+            wa.texto(paraRequerente, "ℹ️ O " + rotuloUnidade(r) + " ainda não tem WhatsApp cadastrado na ODRCon. "
                     + "Ele verá sua mensagem pelo portal.");
             return;
         }
@@ -122,8 +139,11 @@ public class MediacaoService {
             return;
         }
         String quem = requerente(r).map(Morador::rotulo).orElse("seu vizinho");
-        wa.texto(ctx.para(), cabecalho(requerido, r) + "Seu vizinho do *" + quem + "* enviou a seguinte mensagem:\n\n"
-                + citacao(r.descricao()) + "\n\n" + Textos.COMO_RESOLVER);
+        String abertura = casoComSindico(r)
+                ? "O morador do *" + quem + "* trouxe a seguinte situação ao síndico:"
+                : "Seu vizinho do *" + quem + "* enviou a seguinte mensagem:";
+        wa.texto(ctx.para(), cabecalho(requerido, r) + abertura + "\n\n" + citacao(r.descricao()) + "\n\n"
+                + Textos.COMO_RESOLVER);
         ctx.sessao().casoId(r.id());
         ctx.sessao().etapa(Etapa.ESCREVENDO_RESPOSTA);
     }
@@ -252,7 +272,8 @@ public class MediacaoService {
                         + Textos.PROPOSTA_PERGUNTA_REQUERENTE, List.of(
                         new Botao("C|PROPA_OK|" + id, "Concordo"), new Botao("C|PROPA_NAO|" + id, "Não concordo")));
             } else {
-                wa.botoes(para, cab + Textos.NOTICIAS + "\n\n" + citacao(ultimaResposta(r)) + "\n\n"
+                wa.botoes(para, cab + (casoComSindico(r) ? Textos.NOTICIAS_SINDICO : Textos.NOTICIAS) + "\n\n"
+                        + citacao(ultimaResposta(r)) + "\n\n"
                         + Textos.FICOU_SATISFEITO, List.of(
                         new Botao("C|SATISF|" + id, "Sim"), new Botao("C|INSATISF|" + id, "Não")));
             }
@@ -289,7 +310,7 @@ public class MediacaoService {
             case ENCERRADO_SEM_ACORDO -> "encerrado sem acordo";
             default -> "aguardando o vizinho";
         };
-        return new Opcao("C|VER|" + r.id(), "Com " + outro + quando,
+        return new Opcao("C|VER|" + r.id(), "Com " + (casoComSindico(r) && abriu ? "o síndico" : outro) + quando,
                 (abriu ? "Você abriu" : "Você recebeu") + " · " + situacao);
     }
 
@@ -372,7 +393,7 @@ public class MediacaoService {
     public Optional<Morador> requerido(Requerimento r) {
         if (r.requeridoId() != null) {
             List<Morador> dele = odr.residenciasDoUsuario(r.requeridoId(), r.condominioId());
-            return dele.stream().filter(m -> m.unidade().equals(r.unidadeRequerida())).findFirst()
+            return dele.stream().filter(m -> Objects.equals(m.unidade(), r.unidadeRequerida())).findFirst()
                     .or(() -> dele.stream().findFirst());
         }
         return odr.moradoresDaUnidade(r.condominioId(), r.unidadeRequerida()).stream()
@@ -392,11 +413,20 @@ public class MediacaoService {
 
     /** Diz de qual residência e de qual diálogo é a mensagem (um número pode ter várias). */
     private String cabecalho(Morador dest, Requerimento r) {
+        String eu = casoComSindico(r) && ehRequerido(dest, r) ? "Síndico" : dest.rotulo();
         String outro = ehRequerente(dest, r) ? rotuloUnidade(r) : requerente(r).map(Morador::rotulo).orElse("vizinho");
-        return "🏠 *" + dest.rotulo() + "* · diálogo com o " + outro + "\n\n";
+        return "🏠 *" + eu + "* · diálogo com o " + outro + "\n\n";
+    }
+
+    /** Caso aberto "direcionado ao síndico": sem unidade requerida, o síndico é o requerido. */
+    private static boolean casoComSindico(Requerimento r) {
+        return r.unidadeRequerida() == null;
     }
 
     private String rotuloUnidade(Requerimento r) {
+        if (casoComSindico(r)) {
+            return "síndico";
+        }
         return odr.unidades(r.condominioId()).stream()
                 .filter(u -> u.nome().equals(r.unidadeRequerida())).findFirst()
                 .map(u -> u.rotulo()).orElse("Unidade " + r.unidadeRequerida());

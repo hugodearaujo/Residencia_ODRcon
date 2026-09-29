@@ -22,6 +22,9 @@ public final class Textos {
     public static final String PODEMOS_PROSSEGUIR = "Podemos prosseguir?";
     public static final String SAIDA = "Uma pena, mas tudo bem. Sempre que quiser manter um diálogo respeitoso com "
             + "seus vizinhos estarei à sua disposição.";
+    // [2]
+    public static final String VIZINHO_OU_SINDICO = "Você quer dialogar com algum vizinho sobre esse seu incômodo "
+            + "ou prefere direcionar a reclamação ao síndico?";
     // [3] [4] [5] [6]
     public static final String SELECIONE_UNIDADE = "Selecione a unidade do vizinho com quem você deseja dialogar:";
     public static final String CONTE_INCOMODO = "Conte qual o seu incômodo.";
@@ -29,6 +32,9 @@ public final class Textos {
     public static final String POSSO_CONFIRMAR = "Posso confirmar?";
     public static final String CONFIRMACAO_FINAL = "Certo, agora entendi. Vou entrar em contato com ele e dou um "
             + "retorno para você assim que possível, tudo bem?";
+
+    public static final String CONFIRMACAO_FINAL_SINDICO = "Certo, agora entendi. Vou entrar em contato com o "
+            + "síndico do condomínio e dou um retorno para você assim que possível, tudo bem?";
 
     // SophiaAcceptanceDialog (requerido)
     public static final String CONVITE = "Olá, meu nome é SophIA e sou uma Inteligência Artificial criada para "
@@ -41,6 +47,8 @@ public final class Textos {
     // [10] SophiaResponseDialog (requerente)
     public static final String NOTICIAS = "Olá, tenho notícias de seu pedido de abertura de diálogo. O seu vizinho "
             + "respondeu da seguinte forma:";
+    public static final String NOTICIAS_SINDICO = "Olá, tenho notícias de seu pedido de abertura de diálogo. O "
+            + "síndico respondeu da seguinte forma:";
     public static final String FICOU_SATISFEITO = "Você ficou satisfeito com a resposta?";
 
     // [11] [12] SophiaSuccessDialog

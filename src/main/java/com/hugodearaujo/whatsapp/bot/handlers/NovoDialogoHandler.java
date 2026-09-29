@@ -27,10 +27,7 @@ import com.hugodearaujo.whatsapp.odr.Morador;
 import com.hugodearaujo.whatsapp.odr.OdrRepository;
 import com.hugodearaujo.whatsapp.odr.Unidade;
 
-/**
- * Bloco A — o requerente abre um diálogo (Telas 1, 3, 4, 5 e 6 do SophiaIntroDialog).
- * A escolha "vizinho ou síndico" (Tela 2) fica para depois: por ora é sempre com um vizinho.
- */
+/** Bloco A — o requerente abre um diálogo (Telas 1 a 6 do SophiaIntroDialog). */
 @Component
 @Order(40)
 public class NovoDialogoHandler implements MessageHandler {
@@ -74,13 +71,29 @@ public class NovoDialogoHandler implements MessageHandler {
                 s.limpar();
                 wa.texto(ctx.para(), Textos.SAIDA);
             }
-            case "A|PROSSEGUIR" -> listarUnidades(ctx);
+            case "A|PROSSEGUIR" -> {
+                // Tela [2]: só pergunta se há um síndico que não seja o próprio morador
+                if (mediacao.sindicoDisponivel(ctx.ativo())) {
+                    wa.botoes(ctx.para(), Textos.VIZINHO_OU_SINDICO, List.of(
+                            new Botao("A|VIZINHO", "Com um vizinho"), new Botao("A|SINDICO", "Com o síndico")));
+                } else {
+                    listarUnidades(ctx);
+                }
+            }
+            case "A|VIZINHO" -> listarUnidades(ctx);
+            case "A|SINDICO" -> {
+                // Tela [2] -> síndico: pula a escolha de unidade e vai direto à Tela [4]
+                s.limpar();
+                s.paraSindico(true);
+                s.etapa(Etapa.ESCREVENDO_RECLAMACAO);
+                wa.texto(ctx.para(), Textos.CONTE_INCOMODO);
+            }
             case "A|OK" -> {
                 if (s.etapa() != Etapa.CONFIRMANDO_RECLAMACAO) {
                     expirou(ctx);
                     return;
                 }
-                mediacao.abrir(ctx, ctx.ativo(), s.unidadeAlvo(), s.textoModerado());
+                mediacao.abrir(ctx, ctx.ativo(), s.paraSindico() ? null : s.unidadeAlvo(), s.textoModerado());
                 s.limpar();
             }
             case "A|OUTRA" -> {

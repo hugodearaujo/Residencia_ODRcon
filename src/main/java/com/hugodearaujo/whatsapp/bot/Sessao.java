@@ -16,6 +16,7 @@ public class Sessao {
     private String textoOriginal;
     private String textoModerado;
     private UUID casoId;
+    private boolean paraSindico;
 
     public void limpar() {
         etapa = Etapa.LIVRE;
@@ -23,6 +24,7 @@ public class Sessao {
         textoOriginal = null;
         textoModerado = null;
         casoId = null;
+        paraSindico = false;
     }
 
     public String waId() { return waId; }
@@ -39,4 +41,6 @@ public class Sessao {
     public void textoModerado(String texto) { this.textoModerado = texto; }
     public UUID casoId() { return casoId; }
     public void casoId(UUID id) { this.casoId = id; }
+    public boolean paraSindico() { return paraSindico; }
+    public void paraSindico(boolean sim) { this.paraSindico = sim; }
 }
