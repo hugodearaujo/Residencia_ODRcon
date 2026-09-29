@@ -1,11 +1,90 @@
 # 📋 2. Backlog e Engenharia de Requisitos (AI-First)
 
 > Documento de referência para a Entrega Parcial — Residência de Software III (UNIT / ODRCon).  
-> *Documento elaborado a partir dos levantamentos e discussões conjuntas da equipe.*
+> *Documento elaborado em conjunto por Thiago Vinicius (@ThiagoBwZ) e Gabriel (@gabrielzzzzzzzzxxx).*
 
 ---
 
-## 🎯 2.1 Requisitos Funcionais (RF)
+## 🏛️ 2.1 Épicos e Histórias de Usuário (User Stories)
+
+### 📌 ÉPICO 01: Canal WhatsApp & Atendimento da Sofia (Chatbot)
+Centraliza a comunicação diretamente no WhatsApp para garantir alta adesão dos moradores sem exigência de novos aplicativos.
+
+#### US01: Abertura de Disputa pelo Solicitante
+* **Como** Morador Solicitante,
+* **Quero** iniciar uma reclamação enviando uma mensagem para a Sofia no WhatsApp informando o condomínio e a unidade do vizinho,
+* **Para que** eu possa relatar o problema de forma rápida, sem burocracia e sem precisar baixar outro aplicativo.
+* **Critérios de Aceite:**
+  - O sistema deve validar se o remetente pertence a um condomínio cadastrado (RF02).
+  - O sistema deve impedir que o morador abra uma disputa contra ele mesmo (EC01).
+  - A Sofia deve solicitar a identificação do outro morador caso não seja informada inicialmente (EC03).
+
+#### US02: Notificação do Morador Solicitado
+* **Como** Morador Solicitado,
+* **Quero** receber uma notificação neutra e respeitosa no meu WhatsApp sobre a existência de uma queixa,
+* **Para que** eu possa entender a situação sem me sentir atacado e apresentar meu ponto de vista.
+* **Critérios de Aceite:**
+  - O sistema deve disparar mensagem automática para o telefone do morador citado (RF04).
+  - Se o número não for encontrado, o solicitante deve ser avisado (EC02).
+
+---
+
+### 📌 ÉPICO 02: Moderação Inteligente & Mediação com IA Neutra
+Garante que a conversa permaneça civilizada e embasada nas convenções reais do condomínio.
+
+#### US03: Prevenção de Agressões Verbais (Comunicação Não-Violenta)
+* **Como** Morador em conflito,
+* **Quero** que a IA filtre insultos e sugira versões educadas para minhas mensagens exaltadas,
+* **Para que** a negociação não degenere em brigas pessoais e foque na solução do problema.
+* **Critérios de Aceite:**
+  - Nenhuma ofensa, xingamento ou ameaça bruta deve ser repassada diretamente (RF06, EC04).
+  - A Sofia deve propor uma reformulação em tom amigável e solicitar a aprovação do autor antes do envio.
+
+#### US04: Consulta Automática a Regras Condominiais (RAG)
+* **Como** Morador ou Síndico,
+* **Quero** que a Sofia aponte os artigos da convenção interna relacionados ao conflito (ex: horário de silêncio),
+* **Para que** as partes conheçam as regras oficiais sem que a IA invente normas inexistentes.
+* **Critérios de Aceite:**
+  - A IA deve consultar apenas a base de documentos do respectivo condomínio (RF07).
+  - Caso não localize regra específica, a IA deve declarar que não encontrou norma aplicável (EC11).
+
+---
+
+### 📌 ÉPICO 03: Negociação de Acordos & Homologação Jurídica
+Conduz as partes a um consenso prático e formaliza o compromisso.
+
+#### US05: Troca de Propostas e Contrapropostas
+* **Como** Morador participante da mediação,
+* **Quero** receber propostas de solução, aceitá-las, recusá-las ou sugerir contrapropostas,
+* **Para que** possamos construir um acordo equilibrado para ambas as partes.
+* **Critérios de Aceite:**
+  - O sistema deve registrar cada proposta e sua resposta formal (RF09).
+  - O sistema deve identificar automaticamente quando ambos concordarem com o mesmo termo (RF10).
+
+#### US06: Geração do Dossiê e Termo de Acordo
+* **Como** Morador ou Síndico,
+* **Quero** receber o documento final do acordo em formato PDF pronto para assinatura digital,
+* **Para que** o acordo tenha validade formal e jurídica perante a administração do condomínio.
+* **Critérios de Aceite:**
+  - Gerar PDF estruturado com os termos pactuados (RF11, RF12).
+  - Preservar a integridade jurídica e o histórico da negociação (RNF10).
+
+---
+
+### 📌 ÉPICO 04: Transbordo para Mediação Humana (Síndico)
+Previne impasses e garante que casos graves tenham atenção direta da gestão.
+
+#### US07: Encaminhamento com Resumo Executivo para o Síndico
+* **Como** Síndico ou Mediador Humano,
+* **Quero** receber um resumo objetivo dos principais pontos discutidos quando a IA não atingir um acordo,
+* **Para que** eu possa intervir no caso sem precisar ler dezenas de mensagens informais no chat.
+* **Critérios de Aceite:**
+  - Escalar automaticamente em caso de recusa mútua, agressão grave ou falta de resposta/timeout (RF13, EC05, EC07).
+  - Gerar síntese estruturada: partes envolvidas, motivo do impasse e propostas recusadas (RF14, RF15).
+
+---
+
+## 🎯 2.2 Requisitos Funcionais (RF)
 
 | ID | Descrição do Requisito | Módulo / Envolvidos |
 | :--- | :--- | :--- |
@@ -27,7 +106,7 @@
 
 ---
 
-## 🛡️ 2.2 Requisitos Não Funcionais (RNF)
+## 🛡️ 2.3 Requisitos Não Funcionais (RNF)
 
 | ID | Descrição do Requisito | Categoria |
 | :--- | :--- | :--- |
@@ -44,7 +123,7 @@
 
 ---
 
-## 🧪 2.3 Critérios de Aceite de IA (AI Acceptance Criteria)
+## 🧪 2.4 Critérios de Aceite de IA (AI Acceptance Criteria)
 
 Para garantir a confiabilidade dos componentes de inteligência artificial:
 
