@@ -65,3 +65,4 @@ A Sofia atua como uma mediadora neutra, ajudando a diminuir o tom de brigas, con
 * **Thiago Vinicius do Nascimento Marques** — Documentação & Gestão ([@ThiagoBwZ](https://github.com/ThiagoBwZ))
 * **Michel Gabriel Cyprien Van Geem Filho** — Documentação & Gestão ([@gabrielzzzzzzzzxxx](https://github.com/gabrielzzzzzzzzxxx))
 * **Victor Gabriel Rodrigues da Silva** — Documentação & Gestão ([@VictorGRS10](https://github.com/VictorGRS10))
+* **João Lucas** - Documentação ([@JL079](https://github.com/JL079))
