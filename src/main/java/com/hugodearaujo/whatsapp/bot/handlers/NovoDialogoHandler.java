@@ -165,13 +165,20 @@ public class NovoDialogoHandler implements MessageHandler {
         wa.texto(ctx.para(), Textos.CONTE_INCOMODO);
     }
 
-    /** Tela [4] -> IA -> Tela [5]. */
+    /** Tela [4] -> IA (reescrita + detector de caso crítico) -> Tela [5]. */
     private void moderar(Contexto ctx, String texto) {
         Sessao s = ctx.sessao();
         s.textoOriginal(texto);
         String moderado;
         try {
-            moderado = ia.reescrever(texto, odr.documentos(ctx.ativo().condominioId()));
+            var moderacao = mediacao.moderar(texto,
+                    () -> ia.reescrever(texto, odr.documentos(ctx.ativo().condominioId())));
+            if (moderacao.critico()) {
+                s.limpar();
+                mediacao.criticoNaReclamacao(ctx, ctx.ativo(), moderacao.gravidade());
+                return;
+            }
+            moderado = moderacao.texto();
         } catch (Exception e) {
             log.error("IA falhou ao reescrever reclamação", e);
             s.etapa(Etapa.ESCREVENDO_RECLAMACAO);

@@ -10,6 +10,16 @@ import com.hugodearaujo.whatsapp.odr.Documento;
  */
 public interface Mediador {
 
+    /**
+     * Detector de casos críticos (não existe no portal): crimes, violência, nudez/assédio, risco à vida
+     * ou discriminação não podem ser mediados entre vizinhos, e a conversa para ali.
+     */
+    Avaliacao avaliarGravidade(String texto);
+
+    record Avaliacao(boolean critico, String categoria, String motivo) {
+        public static final Avaliacao COMUM = new Avaliacao(false, "nenhuma", "");
+    }
+
     /** filter-complaint: reescreve a reclamação de forma neutra e respeitosa. */
     String reescrever(String texto, List<Documento> documentos);
 

@@ -212,6 +212,12 @@ public class OdrRepository {
         }
     }
 
+    /** Deixa rastro do caso crítico em security_events, pela mesma função que as RPCs deles usam. */
+    public void registrarCasoCritico(UUID userId, String descricao) {
+        comoUsuario(userId, () -> jdbc.sql("select 1 from public.log_security_event('SOPHIA_CASO_CRITICO', :d)")
+                .param("d", descricao).query((rs, n) -> 1).list());
+    }
+
     /** O que o generate-agreement grava. */
     public void salvarTermo(UUID requerimentoId, String termo) {
         jdbc.sql("update public.requerimentos set documento_final = :t where id = :id")

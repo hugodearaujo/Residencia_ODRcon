@@ -99,6 +99,22 @@ public final class Textos {
     public static final String SEM_SINDICO_AGORA = "Tudo bem! Se mudar de ideia, é só abrir um novo diálogo e "
             + "escolher o síndico.";
 
+    // Detector de casos críticos (não existe no portal)
+    private static final String AJUDA = "Se houver risco imediato, procure ajuda:\n"
+            + "• 190 — Polícia Militar\n• 192 — SAMU\n• 193 — Bombeiros\n"
+            + "• 180 — Central de Atendimento à Mulher\n"
+            + "• 100 — Direitos Humanos (crianças, idosos e outros casos de violência)\n\n"
+            + "Você também pode levar o caso diretamente ao síndico ou à administração do condomínio.";
+    public static final String CRITICO_RECLAMACAO = "⚠️ Pelo que você descreveu, esta é uma situação grave, que não "
+            + "pode ser tratada por mediação entre vizinhos. Por isso vou encerrar a conversa aqui, sem enviar nada à "
+            + "outra unidade.\n\n" + AJUDA;
+    public static final String CRITICO_RESPOSTA = "⚠️ Pelo que você escreveu, esta é uma situação grave, que não "
+            + "pode ser tratada por mediação entre vizinhos. Por isso vou encerrar este diálogo aqui, e sua resposta "
+            + "não será repassada.\n\n" + AJUDA;
+    public static final String CRITICO_OUTRA_PARTE = "Este diálogo foi encerrado pela SophIA, que identificou uma "
+            + "situação que não pode ser tratada por mediação entre vizinhos. Se precisar, procure o síndico ou a "
+            + "administração do condomínio.";
+
     /** Citação no estilo do WhatsApp ("> " em cada linha). */
     public static String citacao(String texto) {
         return "> " + texto.strip().replace("\n", "\n> ");

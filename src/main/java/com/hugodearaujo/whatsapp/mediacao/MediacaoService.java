@@ -11,8 +11,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -277,6 +280,59 @@ public class MediacaoService {
                 enviar(a, r, "Seu vizinho não aceitou a proposta da SophIA.\n\n" + Textos.SEM_ACORDO);
                 oferecerSindico(r, a);
             });
+        }
+    }
+
+    // ================= Detector de casos críticos (não existe no portal) =================
+
+    /** Texto reescrito pela IA e a avaliação de gravidade do original. */
+    public record Moderacao(String texto, Mediador.Avaliacao gravidade) {
+        public boolean critico() {
+            return gravidade.critico();
+        }
+    }
+
+    /**
+     * Reescreve o texto e, em paralelo, pergunta à IA se o caso é grave demais para mediação — a
+     * checagem não atrasa a resposta. Se a checagem falhar, segue como caso comum (e fica no log).
+     */
+    public Moderacao moderar(String original, Supplier<String> reescrever) {
+        CompletableFuture<Mediador.Avaliacao> gravidade =
+                CompletableFuture.supplyAsync(() -> ia.avaliarGravidade(original), executor);
+        String texto = reescrever.get();
+        Mediador.Avaliacao avaliacao;
+        try {
+            avaliacao = gravidade.get(60, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            log.warn("Avaliação de gravidade falhou, seguindo como caso comum", e);
+            avaliacao = Mediador.Avaliacao.COMUM;
+        }
+        if (avaliacao.critico()) {
+            log.warn("Caso crítico detectado ({}): {}", avaliacao.categoria(), avaliacao.motivo());
+        }
+        return new Moderacao(texto, avaliacao);
+    }
+
+    /** Reclamação grave: nada é gravado como caso nem enviado ao vizinho. */
+    public void criticoNaReclamacao(Contexto ctx, Morador requerente, Mediador.Avaliacao a) {
+        registrarCritico(requerente.userId(), "Reclamação de " + requerente.rotulo() + " bloqueada", a);
+        wa.texto(ctx.para(), Textos.CRITICO_RECLAMACAO);
+    }
+
+    /** Resposta grave: o diálogo é encerrado sem acordo e a resposta não é repassada. */
+    public void criticoNaResposta(Contexto ctx, UUID casoId, Morador requerido, Mediador.Avaliacao a) {
+        Requerimento r = odr.requerimento(casoId).orElseThrow();
+        registrarCritico(requerido.userId(), "Resposta de " + requerido.rotulo() + " no caso " + casoId + " bloqueada", a);
+        odr.encerrarSemAcordo(casoId, requerido.userId(), false);
+        wa.texto(ctx.para(), cabecalho(requerido, r) + Textos.CRITICO_RESPOSTA);
+        requerente(r).ifPresent(req -> enviar(req, r, Textos.CRITICO_OUTRA_PARTE));
+    }
+
+    private void registrarCritico(UUID userId, String oque, Mediador.Avaliacao a) {
+        try {
+            odr.registrarCasoCritico(userId, oque + " [" + a.categoria() + "]: " + a.motivo());
+        } catch (Exception e) {
+            log.error("Não consegui registrar o caso crítico em security_events", e);
         }
     }
 

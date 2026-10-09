@@ -22,6 +22,7 @@ import org.springframework.web.client.RestClient;
 import com.hugodearaujo.whatsapp.odr.Documento;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** Mediador via qualquer endpoint compatível com OpenAI /v1/chat/completions. */
 @Component
@@ -66,10 +67,27 @@ public class LlmMediador implements Mediador {
 
             Responda apenas com o texto reescrito.""";
 
+    // Não existe no portal: filtro de casos que não podem ser mediados
+    private static final String PROMPT_GRAVIDADE = """
+            Você é o filtro de segurança da SophIA, uma IA que media conflitos de convivência entre vizinhos de condomínio. Sua única tarefa é decidir se a mensagem descreve uma situação GRAVE, que não pode ser tratada por mediação entre vizinhos e precisa ir para as autoridades ou para a administração do condomínio.
+
+            É CRÍTICO (critico = true) quando a mensagem relata, mesmo de forma breve ou como suspeita:
+            - crime: furto, roubo, arrombamento ou invasão, dano proposital, agressão física, ameaça de violência, extorsão, venda ou tráfico de drogas, arma;
+            - violência doméstica ou maus-tratos contra criança, idoso, pessoa com deficiência ou animal;
+            - ato obsceno ou nudez em área comum, assédio ou importunação sexual, exposição de menores;
+            - risco à vida, à saúde ou à segurança: incêndio, cheiro de gás, risco de desabamento, emergência médica, menção a suicídio;
+            - racismo, injúria racial ou outra discriminação.
+
+            NÃO é crítico (critico = false) o incômodo comum de convivência, mesmo escrito com raiva ou palavrões: barulho, música alta, festas, obras fora de hora, latidos, vaga de garagem, lixo, cheiro de cigarro ou de fumaça, vazamento ou infiltração, uso de áreas comuns, crianças brincando, visitas, descumprimento do regimento. Xingar o vizinho ou dizer que vai reclamar com o síndico ou com a polícia também não torna o caso crítico.
+
+            Responda SOMENTE com um JSON neste formato:
+            {"critico": true ou false, "categoria": "crime" | "violencia" | "sexual" | "risco" | "discriminacao" | "nenhuma", "motivo": "frase curta explicando a decisão"}""";
+
     private static final String PROMPT_PROPOSTA_SISTEMA = "Você é SophIA, uma IA de mediação de conflitos. "
             + "Responda sempre em português brasileiro, de forma clara e conciliadora.";
 
     private final RestClient http;
+    private final ObjectMapper json;
     private final String modelo;
     private final boolean desligarRaciocinio;
 
@@ -77,7 +95,9 @@ public class LlmMediador implements Mediador {
                        @Value("${ia.modelo}") String modelo,
                        @Value("${ia.api-key}") String apiKey,
                        @Value("${ia.desligar-raciocinio}") boolean desligarRaciocinio,
-                       @Value("${ia.timeout}") Duration timeout) {
+                       @Value("${ia.timeout}") Duration timeout,
+                       ObjectMapper json) {
+        this.json = json;
         // HTTP/1.1 explícito: o JDK tenta upgrade h2c em http://, e o llama.cpp não gosta
         HttpClient cliente = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
@@ -95,6 +115,19 @@ public class LlmMediador implements Mediador {
         this.http = builder.build();
         this.modelo = modelo;
         this.desligarRaciocinio = desligarRaciocinio;
+    }
+
+    @Override
+    public Avaliacao avaliarGravidade(String texto) {
+        String resposta = chat(PROMPT_GRAVIDADE, "Mensagem:\n\"" + texto + "\"", 0.0, 300, true);
+        int ini = resposta.indexOf('{');
+        int fim = resposta.lastIndexOf('}');
+        if (ini < 0 || fim < ini) {
+            throw new IllegalStateException("IA não devolveu JSON na avaliação de gravidade: " + resposta);
+        }
+        JsonNode j = json.readTree(resposta.substring(ini, fim + 1));
+        return new Avaliacao(j.path("critico").asBoolean(false), j.path("categoria").asString("nenhuma"),
+                j.path("motivo").asString(""));
     }
 
     @Override
@@ -291,6 +324,10 @@ public class LlmMediador implements Mediador {
     }
 
     private String chat(String sistema, String usuario, double temperatura, int maxTokens) {
+        return chat(sistema, usuario, temperatura, maxTokens, false);
+    }
+
+    private String chat(String sistema, String usuario, double temperatura, int maxTokens, boolean respostaJson) {
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("model", modelo);
         corpo.put("temperature", temperatura);
@@ -298,6 +335,9 @@ public class LlmMediador implements Mediador {
         corpo.put("messages", List.of(
                 Map.of("role", "system", "content", sistema),
                 Map.of("role", "user", "content", usuario)));
+        if (respostaJson) {
+            corpo.put("response_format", Map.of("type", "json_object"));
+        }
         if (desligarRaciocinio) {
             corpo.put("chat_template_kwargs", Map.of("enable_thinking", false));
             corpo.put("reasoning_effort", "low");
