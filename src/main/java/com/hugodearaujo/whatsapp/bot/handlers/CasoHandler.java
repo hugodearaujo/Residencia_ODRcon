@@ -24,7 +24,8 @@ import com.hugodearaujo.whatsapp.odr.Requerimento;
 @Order(20)
 public class CasoHandler implements MessageHandler {
 
-    private static final Set<String> DO_REQUERIDO = Set.of("ACEITA", "RECUSA", "PROPB_OK", "PROPB_NAO");
+    private static final Set<String> DO_REQUERIDO = Set.of("ACEITA", "RECUSA", "TERMO_OK", "TERMO_NAO",
+            "PROPB_OK", "PROPB_NAO");
     private static final Set<String> DO_REQUERENTE = Set.of("SATISF", "INSATISF", "PROPA_OK", "PROPA_NAO",
             "SINDICO", "NAOSIND");
 
@@ -64,7 +65,8 @@ public class CasoHandler implements MessageHandler {
         switch (acao) {
             case "VER" -> mediacao.ver(ctx, r, quem);
             case "ACEITA" -> mediacao.requeridoAceita(ctx, r, quem);
-            case "RECUSA" -> mediacao.requeridoRecusa(ctx, r, quem);
+            case "RECUSA", "TERMO_NAO" -> mediacao.requeridoRecusa(ctx, r, quem);
+            case "TERMO_OK" -> mediacao.requeridoAceitaTermo(ctx, r, quem);
             case "SATISF" -> mediacao.satisfeito(ctx, r, quem);
             case "INSATISF" -> mediacao.insatisfeito(ctx, r, quem);
             case "PROPA_OK" -> mediacao.propostaPeloRequerente(ctx, r, quem, true);

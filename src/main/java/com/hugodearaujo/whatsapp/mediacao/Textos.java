@@ -19,7 +19,19 @@ public final class Textos {
             + "comunicação não violenta, auxiliando vocês a usarem uma linguagem mais clara e respeitosa durante a "
             + "conversa. Estão de acordo que eu possa sugerir novas formas de redigir as mensagens, sempre que "
             + "necessário, para facilitar a compreensão e evitar mal-entendidos?";
-    public static final String PODEMOS_PROSSEGUIR = "Podemos prosseguir?";
+    /** Termo de aceite (não existe no portal; rascunho para a ODRcom revisar). */
+    public static final String TERMO = "📄 *Termo de uso da SophIA*\n\n"
+            + "Para continuar, preciso que você concorde com o seguinte:\n\n"
+            + "1. A SophIA é uma inteligência artificial que facilita o diálogo entre vizinhos. Ela não julga, não "
+            + "decide quem está certo e não substitui o síndico, a administração ou as autoridades.\n"
+            + "2. Suas mensagens serão reescritas pela IA de forma respeitosa antes de chegarem à outra parte, e você "
+            + "sempre confirma o texto antes do envio.\n"
+            + "3. O diálogo fica registrado na plataforma ODRCon. Se não houver acordo, você pode escolher levá-lo "
+            + "ao síndico.\n"
+            + "4. Seu nome, unidade e telefone são usados apenas para esta mediação, conforme a LGPD.\n"
+            + "5. Situações graves, como crimes, violência ou risco à vida e à segurança, não são tratadas por aqui.\n"
+            + "6. Você pode encerrar o diálogo a qualquer momento.\n\n"
+            + "Você aceita esses termos?";
     public static final String SAIDA = "Uma pena, mas tudo bem. Sempre que quiser manter um diálogo respeitoso com "
             + "seus vizinhos estarei à sua disposição.";
     // [2]

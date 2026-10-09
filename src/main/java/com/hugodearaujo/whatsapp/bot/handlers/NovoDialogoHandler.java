@@ -64,8 +64,9 @@ public class NovoDialogoHandler implements MessageHandler {
             case "MENU|NOVO" -> {
                 s.limpar();
                 wa.texto(ctx.para(), Textos.INTRO);
-                wa.botoes(ctx.para(), Textos.PODEMOS_PROSSEGUIR, List.of(
-                        new Botao("A|PROSSEGUIR", "Sim, prosseguir"), new Botao("A|SAIR", "Agora não")));
+                // Termo de aceite no lugar do "Podemos prosseguir?" do portal
+                wa.botoes(ctx.para(), Textos.TERMO, List.of(
+                        new Botao("A|PROSSEGUIR", "Aceito"), new Botao("A|SAIR", "Não aceito")));
             }
             case "A|SAIR" -> {
                 s.limpar();

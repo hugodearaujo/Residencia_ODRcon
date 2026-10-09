@@ -138,8 +138,19 @@ public class MediacaoService {
 
     // ================= Bloco B: requerido =================
 
-    /** Tela [7]-Sim: mostra a reclamação e pede a proposta de solução. */
+    /** Tela [7]-Sim: antes de ver a reclamação, o requerido aceita o termo de uso. */
     public void requeridoAceita(Contexto ctx, Requerimento r, Morador requerido) {
+        if (estado(r) != EstadoCaso.AGUARDANDO_REQUERIDO_ACEITAR) {
+            estadoMudou(ctx, r, requerido);
+            return;
+        }
+        String id = r.id().toString();
+        wa.botoes(ctx.para(), cabecalho(requerido, r) + Textos.TERMO, List.of(
+                new Botao("C|TERMO_OK|" + id, "Aceito"), new Botao("C|TERMO_NAO|" + id, "Não aceito")));
+    }
+
+    /** Termo aceito: mostra a reclamação e pede a proposta de solução. */
+    public void requeridoAceitaTermo(Contexto ctx, Requerimento r, Morador requerido) {
         if (estado(r) != EstadoCaso.AGUARDANDO_REQUERIDO_ACEITAR) {
             estadoMudou(ctx, r, requerido);
             return;
