@@ -1,5 +1,6 @@
 services:
   odrcon-painel:
+    image: odrcon-painel:latest
     build:
       context: .
       args:
