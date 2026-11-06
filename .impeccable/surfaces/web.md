@@ -22,7 +22,7 @@ STORY: O síndico entra, vê o prédio aceso onde a SophIA já chegou, enxerga d
 
 FIRST VIEWPORT: Síndico, layout Prédio: barra superior com o nome do condomínio (e troca de condomínio quando houver mais de um), seletor de visual e menu da conta; à esquerda a fachada (andares x finais, cerca de 60% da largura; casas como planta de lotes); à direita "Com você agora" com idade e origem de cada caso e, abaixo, o mês em números com fios pontilhados ligando rótulo e valor; abaixo da dobra, os diálogos recentes. ODRCon, layout Prédio: a rua de prédios na largura toda (altura = unidades, janelas acesas = adesão, bandeira = motivo de atenção), filtros acima, tabela de condomínios abaixo.
 
-FORM: "O prédio", candidato 1 da minha lista ordenada, escolhido pelo Hugo na carta IMPECCABLE'S PICK; o padrão da categoria entra como layout alternativo selecionável, por pedido explícito dele. seed: f40ff3f33e6b6fcf
+FORM: "O prédio", candidato 1 da minha lista ordenada, escolhido pelo Hugo na carta IMPECCABLE'S PICK; o padrão da categoria entra como layout alternativo selecionável, por pedido explícito dele. seed:f40ff3f33e6b6fcf
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
