@@ -1,14 +1,459 @@
-// Dados: useResumo(cid, mes), useComVoce(cid), usePredio(cid), useDialogos(cid, { tamanho: 5 }) · useVisual() decide Prédio | Padrão · cid: useCondominioAtual()
-import { PageHeader } from '@/components/ui'
+// Visão geral do síndico, em dois visuais (useVisual): "Prédio" (a fachada é a tela) e
+// "Padrão" (painel clássico de indicadores). Mês dos números na URL (?mes=), unidade escolhida
+// na fachada também (?unidade=). Sem ?mes= o resumo é o do mês atual (mesmo cache do menu).
+import { Building2 } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useComVoce, useDialogos, usePredio, useResumo } from '@/api/sindico'
+import type { ItemComVoce, ResumoSindico } from '@/api/tipos'
+import {
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  Section,
+  Skeleton,
+  SkeletonTexto,
+  StatusBadge,
+  Table,
+  TextLink,
+  type Coluna,
+} from '@/components/ui'
+import { Fachada, Indicador, SerieMensal, type PontoHistorico } from '@/components/viz'
+import { cx } from '@/lib/cx'
+import { formatarMesCurto, formatarMesExtenso, formatarRelativo, mesAtual } from '@/lib/formato'
+import { rotuloOrigem } from '@/lib/rotulos'
+import { useFiltrosUrl } from '@/lib/url'
+import { useVisual } from '@/lib/visual'
+import { Idade, OrigemBadge } from '../componentes/marcas'
+import { acharUnidade } from '../componentes/predio'
+import { nomeUnidade, PlacaUnidade } from '../componentes/Unidades'
+import {
+  ComVoceAgora,
+  DialogosRecentes,
+  MesEmNumeros,
+  nomeDoMes,
+  Novidades,
+  SeletorMes,
+  temNovidades,
+  UnidadeNaFachada,
+} from '../componentes/visaoGeral'
+import { useCondominioAtual } from '../condominio'
+
+const MES_VALIDO = /^\d{4}-(0[1-9]|1[0-2])$/
+
+const TITULO_PREDIO: Record<'TORRES' | 'CASAS' | 'MISTO', string> = {
+  TORRES: 'O prédio',
+  CASAS: 'As casas',
+  MISTO: 'O condomínio',
+}
+
+const LUZ_PREDIO: Record<'TORRES' | 'CASAS' | 'MISTO', string> = {
+  TORRES: 'Janela acesa: unidade com morador cadastrado.',
+  CASAS: 'Casa acesa: tem morador cadastrado.',
+  MISTO: 'Acesa: unidade com morador cadastrado.',
+}
+
+function maiuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
 
 export default function VisaoGeral() {
+  const { cid } = useCondominioAtual()
+  const visual = useVisual()
+  const [filtros, mudar] = useFiltrosUrl({ mes: '', unidade: '' })
+  const atual = mesAtual()
+  const mesPedido = MES_VALIDO.test(filtros.mes) && filtros.mes !== atual ? filtros.mes : undefined
+  const resumo = useResumo(cid, mesPedido)
+  const comVoce = useComVoce(cid)
+  const recentes = useDialogos(cid, { tamanho: 8 })
+  const mesTela = mesPedido ?? atual
+  const mudarMes = (mes: string) => mudar({ mes: mes === atual ? '' : mes })
+
+  // Tudo fora do ar: um aviso só, em vez de um por seção.
+  if ([resumo, comVoce, recentes].every((q) => q.isError && !q.data)) {
+    return (
+      <>
+        <PageHeader titulo="Visão geral" />
+        <ErrorState
+          erro={resumo.error}
+          aoTentarDeNovo={() => {
+            void resumo.refetch()
+            void comVoce.refetch()
+            void recentes.refetch()
+          }}
+        />
+      </>
+    )
+  }
+
+  const props = { cid, resumo, comVoce, recentes, mesTela, mudarMes }
+  return visual === 'padrao' ? (
+    <VisaoPadrao {...props} />
+  ) : (
+    <VisaoPredio {...props} unidade={filtros.unidade} mudarUnidade={(u) => mudar({ unidade: u })} />
+  )
+}
+
+interface PropsVisao {
+  cid: string
+  resumo: ReturnType<typeof useResumo>
+  comVoce: ReturnType<typeof useComVoce>
+  recentes: ReturnType<typeof useDialogos>
+  mesTela: string
+  mudarMes: (mes: string) => void
+}
+
+/** Os números do mês, com o estado de carregando/erro e o esmaecer ao trocar de mês. */
+function BlocoResumo({
+  resumo,
+  children,
+  linhas = 6,
+  esqueleto,
+}: {
+  resumo: ReturnType<typeof useResumo>
+  children: (r: ResumoSindico) => ReactNode
+  linhas?: number
+  /** Forma do conteúdo enquanto carrega (padrão: linhas de texto). */
+  esqueleto?: ReactNode
+}) {
+  if (resumo.isPending) {
+    return esqueleto ? (
+      <div role="status">
+        <span className="sr-only">Carregando os números…</span>
+        {esqueleto}
+      </div>
+    ) : (
+      <SkeletonTexto linhas={linhas} rotulo="Carregando os números…" />
+    )
+  }
+  if (resumo.isError && !resumo.data) {
+    return <ErrorState erro={resumo.error} aoTentarDeNovo={() => void resumo.refetch()} />
+  }
+  if (!resumo.data) return null
+  const trocando = resumo.isPlaceholderData && resumo.isFetching
+  return (
+    <div aria-busy={trocando || undefined} className={cx('transition-opacity duration-150', trocando && 'opacity-60')}>
+      {children(resumo.data)}
+    </div>
+  )
+}
+
+// ───────────── Prédio ─────────────
+
+function VisaoPredio({
+  cid,
+  resumo,
+  comVoce,
+  recentes,
+  mesTela,
+  mudarMes,
+  unidade,
+  mudarUnidade,
+}: PropsVisao & { unidade: string; mudarUnidade: (u: string) => void }) {
+  const predio = usePredio(cid)
+  const escolhida = acharUnidade(predio.data, unidade)
+  const semDialogos = recentes.data?.total === 0
+
+  return (
+    <>
+      <PageHeader titulo="Visão geral">{temNovidades(resumo.data) && <Novidades cid={cid} resumo={resumo.data} />}</PageHeader>
+
+      {/* No celular, o que está com você vem antes do prédio (o que exige ação vem primeiro). */}
+      <div
+        className={cx(
+          'flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(19rem,2fr)] lg:items-start lg:gap-x-12 lg:gap-y-10',
+          escolhida ? 'lg:grid-rows-[auto_auto_1fr]' : 'lg:grid-rows-[auto_1fr]',
+        )}
+      >
+        <Section titulo="Com você agora" className={cx('lg:col-start-2', escolhida ? 'lg:row-start-2' : 'lg:row-start-1')}>
+          <ComVoceAgora cid={cid} consulta={comVoce} />
+        </Section>
+        <Section
+          titulo={TITULO_PREDIO[predio.data?.tipo ?? 'TORRES']}
+          className={cx('lg:col-start-1 lg:row-start-1', escolhida ? 'lg:row-span-3' : 'lg:row-span-2')}
+          descricao={
+            predio.data && predio.data.totais.unidades > 0 ? `${LUZ_PREDIO[predio.data.tipo]} Toque numa unidade para ver os diálogos dela.` : undefined
+          }
+        >
+          {predio.isPending ? (
+            <div role="status" className="flex flex-col items-center gap-3">
+              <span className="sr-only">Carregando o prédio…</span>
+              <Skeleton className="h-80 w-56" />
+              <Skeleton className="h-4 w-3/4" />
+            </div>
+          ) : predio.isError ? (
+            <ErrorState erro={predio.error} aoTentarDeNovo={() => void predio.refetch()} />
+          ) : predio.data.totais.unidades === 0 ? (
+            <EmptyState
+              compacto
+              icone={Building2}
+              titulo="Nenhuma unidade cadastrada"
+              descricao="Cadastre as unidades para ver o prédio aqui, unidade por unidade."
+              acao={
+                <TextLink to={`/sindico/${cid}/moradores?aba=unidades`}>Cadastrar unidades</TextLink>
+              }
+            />
+          ) : (
+            <Fachada
+              predio={predio.data}
+              unidadeSelecionada={escolhida?.nome}
+              aoSelecionarUnidade={(u) => mudarUnidade(u.nome === escolhida?.nome ? '' : u.nome)}
+            />
+          )}
+        </Section>
+
+        {escolhida && (
+          <UnidadeNaFachada
+            key={escolhida.nome}
+            cid={cid}
+            unidade={escolhida}
+            aoFechar={() => mudarUnidade('')}
+            className="lg:col-start-2 lg:row-start-1"
+          />
+        )}
+
+        <Section
+          titulo={`${maiuscula(nomeDoMes(mesTela))} em números`}
+          className={cx('lg:col-start-2', escolhida ? 'lg:row-start-3' : 'lg:row-start-2')}
+          acoes={<SeletorMes mes={mesTela} aoMudar={mudarMes} />}
+        >
+          <BlocoResumo resumo={resumo}>{(r) => <MesEmNumeros resumo={r} />}</BlocoResumo>
+        </Section>
+      </div>
+
+      <Section
+        titulo="Diálogos recentes"
+        acoes={!semDialogos && <TextLink to={`/sindico/${cid}/dialogos`}>Ver todos os diálogos</TextLink>}
+        className="mt-12"
+      >
+        <DialogosRecentes cid={cid} consulta={recentes} />
+      </Section>
+    </>
+  )
+}
+
+// ───────────── Padrão ─────────────
+
+function taxa(acordos: number, semAcordo: number): number | null {
+  const encerrados = acordos + semAcordo
+  return encerrados > 0 ? acordos / encerrados : null
+}
+
+function fracao(parte: number, todo: number): number | null {
+  return todo > 0 ? parte / todo : null
+}
+
+function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: PropsVisao) {
+  const semDialogos = recentes.data?.total === 0
   return (
     <>
       <PageHeader
         titulo="Visão geral"
-        descricao="O prédio, o que está com você agora e o mês em números."
-      />
-      <p className="text-base text-tinta-2">Aqui vai a fachada do prédio (visual Prédio) ou o painel clássico (visual Padrão), com os casos esperando você, o mês em números e os diálogos recentes.</p>
+        descricao={`Os números de ${formatarMesExtenso(mesTela)}, comparados com o mês anterior.`}
+        acoes={<SeletorMes mes={mesTela} aoMudar={mudarMes} />}
+      >
+        {temNovidades(resumo.data) && <Novidades cid={cid} resumo={resumo.data} />}
+      </PageHeader>
+
+      <BlocoResumo
+        resumo={resumo}
+        esqueleto={
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-fio bg-fio sm:grid-cols-2 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex flex-col gap-3 bg-superficie p-5">
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-8 w-16" />
+                <Skeleton className="h-3.5 w-40" />
+              </div>
+            ))}
+          </div>
+        }
+      >
+        {(r) => <Indicadores r={r} />}
+      </BlocoResumo>
+
+      <div className="mt-10 flex flex-col gap-10 xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] xl:gap-12">
+        <Section titulo="Diálogos por mês" descricao="Abertos no mês e encerrados no mês, com e sem acordo.">
+          <BlocoResumo resumo={resumo} esqueleto={<Skeleton className="h-56 w-full" />}>
+            {(r) =>
+              r.serie.every((p) => p.abertos + p.acordos + p.semAcordo === 0) ? (
+                <EmptyState
+                  compacto
+                  titulo="Nenhum diálogo nestes seis meses"
+                  descricao="Quando os moradores começarem a usar a SophIA, o gráfico mostra os abertos e os encerrados de cada mês."
+                />
+              ) : (
+                <SerieMensal serie={r.serie} titulo="Diálogos por mês" />
+              )
+            }
+          </BlocoResumo>
+        </Section>
+        <Section titulo="Adesão" descricao="Quem já está cadastrado para falar com a SophIA.">
+          <BlocoResumo
+            resumo={resumo}
+            esqueleto={
+              <div className="flex flex-col gap-6">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex flex-col gap-2">
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-8 w-20" />
+                  </div>
+                ))}
+              </div>
+            }
+          >
+            {(r) => (
+              <div className="flex flex-col gap-5">
+                <Indicador
+                  rotulo="Unidades com morador cadastrado"
+                  formato="percentual"
+                  valor={fracao(r.adesao.unidadesComMorador, r.adesao.unidades)}
+                  detalhe={
+                    r.adesao.unidades > 0
+                      ? `${r.adesao.unidadesComMorador} de ${r.adesao.unidades} unidades`
+                      : 'Nenhuma unidade cadastrada'
+                  }
+                />
+                <Indicador
+                  rotulo="Moradores com WhatsApp"
+                  formato="percentual"
+                  valor={fracao(r.adesao.moradoresComWhatsapp, r.adesao.moradores)}
+                  detalhe={
+                    r.adesao.moradores > 0
+                      ? `${r.adesao.moradoresComWhatsapp} de ${r.adesao.moradores} moradores`
+                      : 'Nenhum morador cadastrado'
+                  }
+                />
+                <Indicador
+                  rotulo="Moradores que já usaram a SophIA"
+                  formato="percentual"
+                  valor={fracao(r.adesao.moradoresQueUsaram, r.adesao.moradores)}
+                  detalhe={
+                    r.adesao.moradores > 0
+                      ? `${r.adesao.moradoresQueUsaram} de ${r.adesao.moradores} moradores`
+                      : 'Nenhum morador cadastrado'
+                  }
+                />
+              </div>
+            )}
+          </BlocoResumo>
+        </Section>
+      </div>
+
+      <Section
+        titulo="Com você"
+        acoes={<TextLink to={`/sindico/${cid}/com-voce`}>Abrir Com você</TextLink>}
+        className="mt-10"
+      >
+        <TabelaComVoce cid={cid} consulta={comVoce} />
+      </Section>
+
+      <Section
+        titulo="Diálogos recentes"
+        acoes={!semDialogos && <TextLink to={`/sindico/${cid}/dialogos`}>Ver todos os diálogos</TextLink>}
+        className="mt-10"
+      >
+        <DialogosRecentes cid={cid} consulta={recentes} />
+      </Section>
     </>
+  )
+}
+
+function Indicadores({ r }: { r: ResumoSindico }) {
+  const anterior = nomeDoMes(r.serie.length > 1 ? r.serie[r.serie.length - 2].mes : r.mes)
+  const historicoAbertos: PontoHistorico[] = r.serie.map((p) => ({ rotulo: formatarMesCurto(p.mes), valor: p.abertos }))
+  const historicoTaxa: PontoHistorico[] = r.serie.map((p) => ({
+    rotulo: formatarMesCurto(p.mes),
+    valor: taxa(p.acordos, p.semAcordo),
+  }))
+  return (
+    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-fio bg-fio sm:grid-cols-2 xl:grid-cols-4">
+      <div className="bg-superficie p-5">
+        <Indicador
+          rotulo="Diálogos no mês"
+          valor={r.mesAtual.abertos}
+          anterior={r.mesAnterior.abertos}
+          rotuloAnterior={anterior}
+          melhorQuando="neutro"
+          historico={historicoAbertos}
+        />
+      </div>
+      <div className="bg-superficie p-5">
+        <Indicador rotulo="Em andamento" valor={r.emAndamento} detalhe="Abertos agora, de qualquer mês" />
+      </div>
+      <div className="bg-superficie p-5">
+        <Indicador
+          rotulo="Taxa de acordo"
+          formato="percentual"
+          valor={r.mesAtual.taxaAcordo}
+          anterior={r.mesAnterior.taxaAcordo}
+          rotuloAnterior={anterior}
+          melhorQuando="maior"
+          historico={historicoTaxa}
+          detalhe={r.mesAtual.taxaAcordo === null ? 'Nenhum diálogo encerrado no mês' : undefined}
+        />
+      </div>
+      <div className="bg-superficie p-5">
+        <Indicador
+          rotulo="Com você"
+          valor={r.comVoce.total}
+          detalhe={
+            r.comVoce.maisAntigoDesde
+              ? `O mais antigo espera ${formatarRelativo(r.comVoce.maisAntigoDesde)}`
+              : 'Nada esperando por você'
+          }
+        />
+      </div>
+    </div>
+  )
+}
+
+function TabelaComVoce({ cid, consulta }: { cid: string; consulta: ReturnType<typeof useComVoce> }) {
+  if (consulta.isError && !consulta.data) {
+    return <ErrorState erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} />
+  }
+  const abertos = (consulta.data ?? []).filter((i) => i.vezDe !== null)
+  const colunas: Coluna<ItemComVoce>[] = [
+    {
+      id: 'quem',
+      cabecalho: 'Morador',
+      principal: true,
+      celula: (i) => (
+        <span className="inline-flex items-center gap-2.5">
+          <PlacaUnidade nome={i.unidadeRequerente} />
+          {i.nomeRequerente}
+        </span>
+      ),
+    },
+    { id: 'origem', cabecalho: 'Origem', celula: (i) => <OrigemBadge origem={i.origem} /> },
+    { id: 'situacao', cabecalho: 'Situação', celula: (i) => <StatusBadge estado={i.estado} /> },
+    {
+      id: 'vez',
+      cabecalho: 'Vez de',
+      celula: (i) => (i.vezDe === 'SINDICO' ? <span className="font-medium text-tinta">Você</span> : 'Morador'),
+    },
+    {
+      id: 'idade',
+      cabecalho: 'Esperando',
+      celula: (i) => <Idade desde={i.atualizadoEm} alertaDias={i.vezDe === 'SINDICO' ? 5 : Infinity} />,
+    },
+  ]
+  return (
+    <Table
+      colunas={colunas}
+      linhas={abertos}
+      chave={(i) => i.id}
+      legenda="Casos com você em andamento"
+      linkLinha={(i) => `/sindico/${cid}/dialogos/${i.id}`}
+      rotuloLink={(i) => `${i.nomeRequerente}, ${nomeUnidade(i.unidadeRequerente)}, ${rotuloOrigem(i.origem)}`}
+      carregando={consulta.isPending}
+      linhasEsqueleto={3}
+      vazio={
+        <EmptyState
+          compacto
+          titulo="Nada esperando por você"
+          descricao="Quando um morador abrir um diálogo com você, ou levar a você um diálogo sem acordo, ele aparece aqui."
+        />
+      }
+    />
   )
 }

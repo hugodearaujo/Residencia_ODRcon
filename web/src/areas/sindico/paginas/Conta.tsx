@@ -1,14 +1,165 @@
-// Dados: useConta(), useSalvarConta(), useTrocarSenha() (de @/api/auth)
-import { PageHeader } from '@/components/ui'
+// Minha conta (/sindico/conta): nome e telefone, e a troca de senha (a mesma do portal da ODRCon).
+import { KeyRound, Save } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { useConta, useSalvarConta, useTrocarSenha } from '@/api/auth'
+import { eApiError } from '@/api/http'
+import type { Conta as ContaTipo } from '@/api/tipos'
+import {
+  Button,
+  Callout,
+  Checkbox,
+  ErrorState,
+  Field,
+  Input,
+  PageHeader,
+  Section,
+  Skeleton,
+  toast,
+} from '@/components/ui'
+import { digitos, formatarTelefone, mascararTelefone } from '@/lib/formato'
 
 export default function Conta() {
+  const conta = useConta()
   return (
     <>
-      <PageHeader
-        titulo="Minha conta"
-        descricao="Seu nome, telefone e senha de acesso."
-      />
-      <p className="text-base text-tinta-2">Aqui vão os dados da conta e a troca de senha (mínimo de 8 caracteres).</p>
+      <PageHeader titulo="Minha conta" descricao="Seu nome, seu telefone e a senha de acesso ao painel." />
+      <div className="flex max-w-2xl flex-col gap-12">
+        <Section titulo="Seus dados">
+          {conta.isPending ? (
+            <div role="status" className="flex flex-col gap-4">
+              <span className="sr-only">Carregando seus dados…</span>
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+            </div>
+          ) : conta.isError ? (
+            <ErrorState erro={conta.error} aoTentarDeNovo={() => void conta.refetch()} />
+          ) : (
+            <FormDados key={JSON.stringify(conta.data)} conta={conta.data} />
+          )}
+        </Section>
+        <Section titulo="Senha" descricao="É a mesma senha do portal da ODRCon: ao trocar aqui, ela muda lá também.">
+          <FormSenha />
+        </Section>
+      </div>
     </>
+  )
+}
+
+function FormDados({ conta }: { conta: ContaTipo }) {
+  const salvar = useSalvarConta()
+  const telefoneInicial = conta.telefone ? formatarTelefone(conta.telefone) : ''
+  const [nome, setNome] = useState(conta.nome)
+  const [telefone, setTelefone] = useState(telefoneInicial)
+  const [local, setLocal] = useState<{ nome?: string; telefone?: string }>({})
+  const erro = salvar.error
+  const campo = (n: string) => (eApiError(erro) ? erro.campo(n) : undefined)
+
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    const mexeu = telefone !== telefoneInicial
+    const d = digitos(telefone)
+    const faltas = {
+      nome: nome.trim().length < 2 ? 'Informe seu nome.' : undefined,
+      telefone: mexeu && telefone && d.length !== 10 && d.length !== 11 ? 'Informe o telefone com DDD, como (79) 99999-0000.' : undefined,
+    }
+    setLocal(faltas)
+    if (faltas.nome || faltas.telefone) return
+    salvar.mutate(
+      { nome: nome.trim(), telefone: mexeu ? telefone || null : conta.telefone },
+      { onSuccess: () => toast({ titulo: 'Seus dados foram salvos' }) },
+    )
+  }
+
+  return (
+    <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
+      <Field rotulo="Nome" erro={local.nome ?? campo('nome')}>
+        <Input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" maxLength={120} />
+      </Field>
+      <Field rotulo="E-mail" ajuda="É o seu login. Para trocar, fale com a ODRCon pelo Suporte.">
+        <Input value={conta.email} readOnly autoComplete="email" />
+      </Field>
+      <Field rotulo="Telefone" opcional ajuda="Com DDD." erro={local.telefone ?? campo('telefone')}>
+        <Input
+          value={telefone}
+          onChange={(e) => setTelefone(mascararTelefone(e.target.value))}
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="(79) 99999-0000"
+        />
+      </Field>
+      {erro && !campo('nome') && !campo('telefone') && (
+        <Callout tom="erro">{eApiError(erro) ? erro.erro : 'Algo deu errado. Tente de novo.'}</Callout>
+      )}
+      <div>
+        <Button type="submit" variante="primario" icone={Save} carregando={salvar.isPending}>
+          Salvar dados
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+function FormSenha() {
+  const trocar = useTrocarSenha()
+  const [atual, setAtual] = useState('')
+  const [nova, setNova] = useState('')
+  const [confirmacao, setConfirmacao] = useState('')
+  const [mostrar, setMostrar] = useState(false)
+  const [local, setLocal] = useState<{ atual?: string; nova?: string; confirmacao?: string }>({})
+  const erro = trocar.error
+  const campo = (n: string) => (eApiError(erro) ? erro.campo(n) : undefined)
+  const tipo = mostrar ? 'text' : 'password'
+
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    const faltas = {
+      atual: atual ? undefined : 'Informe a senha atual.',
+      nova: nova.length < 8 ? 'A nova senha precisa ter pelo menos 8 caracteres.' : undefined,
+      confirmacao: confirmacao !== nova ? 'As duas senhas novas não são iguais.' : undefined,
+    }
+    setLocal(faltas)
+    if (faltas.atual || faltas.nova || faltas.confirmacao) return
+    trocar.mutate(
+      { senhaAtual: atual, novaSenha: nova },
+      {
+        onSuccess: () => {
+          toast({ titulo: 'Senha trocada', descricao: 'Use a senha nova no próximo acesso ao painel e ao portal.' })
+          setAtual('')
+          setNova('')
+          setConfirmacao('')
+          setLocal({})
+          setMostrar(false)
+        },
+      },
+    )
+  }
+
+  const geral = erro && !campo('senhaAtual') && !campo('novaSenha')
+
+  return (
+    <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
+      <Field rotulo="Senha atual" erro={local.atual ?? campo('senhaAtual')}>
+        <Input type={tipo} value={atual} onChange={(e) => setAtual(e.target.value)} autoComplete="current-password" />
+      </Field>
+      <Field rotulo="Nova senha" ajuda="Pelo menos 8 caracteres." erro={local.nova ?? campo('novaSenha')}>
+        <Input type={tipo} value={nova} onChange={(e) => setNova(e.target.value)} autoComplete="new-password" maxLength={72} />
+      </Field>
+      <Field rotulo="Repita a nova senha" erro={local.confirmacao}>
+        <Input
+          type={tipo}
+          value={confirmacao}
+          onChange={(e) => setConfirmacao(e.target.value)}
+          autoComplete="new-password"
+          maxLength={72}
+        />
+      </Field>
+      <Checkbox id="mostrar-senhas" rotulo="Mostrar as senhas" checked={mostrar} onChange={(e) => setMostrar(e.target.checked)} />
+      {geral && <Callout tom="erro">{eApiError(erro) ? erro.erro : 'Algo deu errado. Tente de novo.'}</Callout>}
+      <div>
+        <Button type="submit" variante="primario" icone={KeyRound} carregando={trocar.isPending}>
+          Trocar senha
+        </Button>
+      </div>
+    </form>
   )
 }
