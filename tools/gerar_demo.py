@@ -503,7 +503,8 @@ CONDOMINIOS = [
     # Entrou há 3 semanas; cadastro ainda baixo.
     dict(slug='ipes', nome='Residencial Parque dos Ipês', curto='Parque dos Ipês',
          cidade='Aracaju', uf='SE', bairro='Jabotiana', rua='Rua Rafael de Aguiar', numero='755', cep='49095-160',
-         tipo='ap', blocos=['A', 'B', 'C', 'D'], andares=7, por_andar=4, dias=21, cobertura=0.43, taxa=0.08,
+         tipo='ap', blocos=['A', 'B', 'C', 'D'], andares=7, por_andar=4, dias=21, cobertura=0.43, cobertura_final=0.38,
+         taxa=0.08,
          coop=0.9, coop_sindico=0.85, p_sindico=0.2, p_escalar=0.30, estatuto=None, academia=True,
          sindico=dict(nome='Juliana Prado Bezerra', genero='f', unidade='C-504'), abertos_sindico=2,
          visita_horas=4 * 24 + 8,
@@ -2481,6 +2482,16 @@ def montar_mundo():
                 p.telefone = None
         for u in c['unidades']:
             u['moradores'].sort(key=lambda p: p.residencia[2])
+        if c.get('cobertura_final'):
+            # Cadastro ainda baixo: saem as unidades cadastradas por último (sem sorteio, para a sequência
+            # aleatória dos condomínios seguintes não mudar).
+            com_morador = sorted([u for u in c['unidades'] if u['moradores'] and s not in u['moradores']],
+                                 key=lambda u: u['moradores'][0].residencia[2])
+            sobram = round(len(c['unidades']) * c['cobertura_final']) - 1
+            for u in com_morador[sobram:]:
+                for p in u['moradores']:
+                    pessoas.remove(p)
+                u['moradores'] = []
     # ids das residências em ordem de cadastro
     for p in sorted([p for p in pessoas if p.residencia and p.residencia[3] is None], key=lambda p: p.residencia[2]):
         c, u, t, _ = p.residencia
@@ -3507,7 +3518,7 @@ delete from auth.users where id::text like {DEMO};   -- sessões e tokens saem e
 delete from auth.audit_log_entries where payload->>'actor_id' like {DEMO};
 delete from public.condominios where id::text like {DEMO};   -- martins_condominio_config sai em cascata
 delete from public.audit_log
- where record_id::text like {DEMO} or condominio_id::text like {DEMO} or user_id::text like {DEMO}
+ where record_id::text like {DEMO} or condominio_id::text like {DEMO}
     or (table_name = 'profiles' and (new_data->>'user_id' like {DEMO} or old_data->>'user_id' like {DEMO}));
 """
 
@@ -3772,8 +3783,16 @@ def main():
 """
     random.seed('20261106:sql')
     corpo = gerar_sql(equipe, pessoas, casos, criticos, chamados, vis)
-    seed = '\n'.join([cabecalho, 'begin;', '', '-- 1. Remove a demo anterior (mesma lógica do 90_demo_remover.sql)',
-                      sql_remocao(), FUNCAO_DATAS, '-- 2. Insere a demo', corpo, '', 'commit;', ''])
+    guarda = ("-- Contas de fora da demo (criadas em testes do painel) podem estar ligadas a um condomínio da demo em\n"
+              "-- condomino_condominios. Elas não são da demo: recriar o condomínio apagaria o vínculo em cascata, então ele\n"
+              "-- é guardado aqui e devolvido no fim.\n"
+              "create temp table _vinculos_externos on commit drop as\n"
+              "  select * from public.condomino_condominios\n"
+              f"   where condominio_id::text like {DEMO} and user_id::text not like {DEMO};\n")
+    devolve = ('-- Devolve os vínculos de contas de fora da demo guardados no início\n'
+               'insert into public.condomino_condominios select * from _vinculos_externos on conflict do nothing;')
+    seed = '\n'.join([cabecalho, 'begin;', '', guarda, '-- 1. Remove a demo anterior (mesma lógica do 90_demo_remover.sql)',
+                      sql_remocao(), FUNCAO_DATAS, '-- 2. Insere a demo', corpo, '', devolve, '', 'commit;', ''])
     remover = '\n'.join([
         '-- Remove todos os dados de demonstração do painel (ids com prefixo dddddddd-), inclusive os logins de teste',
         '-- e as linhas que os gatilhos de auditoria gravaram em audit_log. Não toca no condomínio de teste real.',

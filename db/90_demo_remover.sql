@@ -25,7 +25,7 @@ delete from auth.users where id::text like 'dddddddd-%';   -- sessões e tokens 
 delete from auth.audit_log_entries where payload->>'actor_id' like 'dddddddd-%';
 delete from public.condominios where id::text like 'dddddddd-%';   -- martins_condominio_config sai em cascata
 delete from public.audit_log
- where record_id::text like 'dddddddd-%' or condominio_id::text like 'dddddddd-%' or user_id::text like 'dddddddd-%'
+ where record_id::text like 'dddddddd-%' or condominio_id::text like 'dddddddd-%'
     or (table_name = 'profiles' and (new_data->>'user_id' like 'dddddddd-%' or old_data->>'user_id' like 'dddddddd-%'));
 
 commit;
