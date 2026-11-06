@@ -20,5 +20,19 @@ export default defineConfig({
   },
   server: { strictPort: true, proxy: proxyApi },
   preview: { strictPort: true, proxy: proxyApi },
-  build: { outDir: 'dist', emptyOutDir: true, sourcemap: true },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    rolldownOptions: {
+      output: {
+        // Bibliotecas em pedaços próprios: mudam pouco e ficam no cache entre publicações.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|cookie|set-cookie-parser)[\\/]/ },
+            { name: 'bibliotecas', test: /node_modules[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
 })

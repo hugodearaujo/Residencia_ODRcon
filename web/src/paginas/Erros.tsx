@@ -1,6 +1,6 @@
 import { ArrowLeft, RotateCw, SearchX, TriangleAlert } from 'lucide-react'
 import { isRouteErrorResponse, useLocation, useRouteError } from 'react-router'
-import { areaDaUrl, mensagemDeErro } from '@/api/http'
+import { ApiError, areaDaUrl } from '@/api/http'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { useTituloDocumento } from '@/components/ui/PageHeader'
@@ -33,6 +33,7 @@ export function ErroRota() {
   useTituloDocumento('Algo deu errado')
 
   if (isRouteErrorResponse(erro) && erro.status === 404) return <NaoEncontrada />
+  if (import.meta.env.DEV) console.error(erro)
 
   const falhaDeCarga =
     erro instanceof Error && /dynamically imported module|Importing a module script failed|error loading/i.test(erro.message)
@@ -46,7 +47,9 @@ export function ErroRota() {
         descricao={
           falhaDeCarga
             ? 'Recarregue a página para usar a versão nova.'
-            : `Recarregue a página. Se continuar, avise a ODRCon pelo Suporte. Detalhe: ${mensagemDeErro(erro)}`
+            : erro instanceof ApiError
+              ? erro.erro
+              : 'Recarregue a página. Se continuar, avise a ODRCon pelo Suporte.'
         }
         acao={
           <>

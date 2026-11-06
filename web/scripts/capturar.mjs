@@ -5,7 +5,7 @@
 //   node scripts/capturar.mjs [opções] <rota> [<rota> ...]
 //
 // Opções:
-//   --base URL            endereço do front (padrão http://127.0.0.1:5173)
+//   --base URL            endereço do front (padrão http://localhost:5173)
 //   --area sindico|odrcon área do login (padrão: deduzida da primeira rota)
 //   --email E --senha S   entra pela API antes (GET /api/auth/csrf + POST /api/auth/login);
 //                         sem --email, captura sem sessão (telas de login, escolha)
@@ -34,7 +34,7 @@ const aqui = dirname(fileURLToPath(import.meta.url))
 
 function lerArgumentos(argv) {
   const opcoes = {
-    base: 'http://127.0.0.1:5173',
+    base: 'http://localhost:5173',
     area: null,
     email: null,
     senha: null,

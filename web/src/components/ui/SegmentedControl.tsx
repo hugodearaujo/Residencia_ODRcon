@@ -56,9 +56,9 @@ export function SegmentedControl<V extends string>({
       aria-label={rotulo}
       onKeyDown={mover}
       className={cx(
-        'inline-flex gap-0.5 rounded-sm border p-0.5',
+        'gap-0.5 rounded-sm border p-0.5',
         sobrePlaca ? 'border-placa-fio bg-placa' : 'border-fio-controle bg-superficie',
-        larguraTotal && 'flex w-full',
+        larguraTotal ? 'flex w-full' : 'inline-flex w-fit',
         className,
       )}
     >

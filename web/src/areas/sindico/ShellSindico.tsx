@@ -23,6 +23,11 @@ function local(c: CondominioResumo) {
   return [c.cidade, c.uf].filter(Boolean).join(' · ')
 }
 
+/** "Condomínio Edifício Costa Serena" → "Edifício Costa Serena" (só onde falta espaço; o nome inteiro fica na dica). */
+function nomeCurto(nome: string) {
+  return nome.replace(/^condom[ií]nio\s+/i, '') || nome
+}
+
 /** Mesma seção em outro condomínio: /sindico/A/dialogos/123 → /sindico/B/dialogos */
 function caminhoEmOutroCondominio(pathname: string, cid: string): string {
   const partes = pathname.split('/').filter(Boolean) // ['sindico', ':cid', 'secao', ...]
@@ -38,12 +43,10 @@ function TrocaCondominio({ sobrePlaca }: { sobrePlaca?: boolean }) {
 
   const nome = (
     <span
-      className={cx(
-        'truncate font-semibold',
-        sobrePlaca ? 'text-base text-gravado' : 'text-lg text-tinta',
-      )}
+      title={condominio.nome}
+      className={cx('truncate font-semibold', sobrePlaca ? 'text-base text-gravado' : 'text-lg text-tinta')}
     >
-      {condominio.nome}
+      {sobrePlaca ? nomeCurto(condominio.nome) : condominio.nome}
     </span>
   )
 
@@ -56,7 +59,7 @@ function TrocaCondominio({ sobrePlaca }: { sobrePlaca?: boolean }) {
             <span className="shrink-0 text-sm text-tinta-2 max-xl:hidden">{local(condominio)}</span>
           )}
         </p>
-        {condominio.demo && <DemoTag sobrePlaca={sobrePlaca} />}
+        {condominio.demo && <DemoTag sobrePlaca={sobrePlaca} compacta={sobrePlaca} />}
       </div>
     )
   }
@@ -74,22 +77,24 @@ function TrocaCondominio({ sobrePlaca }: { sobrePlaca?: boolean }) {
           {nome}
           <ChevronsUpDown className={cx('size-4 shrink-0', sobrePlaca ? 'text-gravado-2' : 'text-tinta-2')} aria-hidden />
         </MenuTrigger>
-        <MenuContent align="start" className="w-80">
+        <MenuContent align="start" className="w-[22rem]">
           <MenuLabel>Seus condomínios</MenuLabel>
           {sessao.condominios.map((c) => (
             <MenuLinkItem key={c.id} to={caminhoEmOutroCondominio(pathname, c.id)} atual={c.id === condominio.id}>
-              <span className="flex min-w-0 flex-col py-1.5">
-                <span className="flex items-center gap-2">
-                  <span className="truncate font-medium">{c.nome}</span>
-                  {c.demo && <DemoTag />}
-                </span>
-                {local(c) && <span className="text-sm text-tinta-2">{local(c)}</span>}
+              <span className="flex min-w-0 flex-col gap-0.5 py-2">
+                <span className="font-medium [overflow-wrap:anywhere]">{c.nome}</span>
+                {(local(c) || c.demo) && (
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-tinta-2">
+                    {local(c)}
+                    {c.demo && <DemoTag />}
+                  </span>
+                )}
               </span>
             </MenuLinkItem>
           ))}
         </MenuContent>
       </Menu>
-      {condominio.demo && <DemoTag sobrePlaca={sobrePlaca} />}
+      {condominio.demo && <DemoTag sobrePlaca={sobrePlaca} compacta={sobrePlaca} />}
     </div>
   )
 }

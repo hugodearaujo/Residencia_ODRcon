@@ -47,11 +47,12 @@ function mensagemLogin(erro: unknown, area: Area): { titulo: string; texto?: str
         titulo: erro.erro,
         texto:
           area === 'sindico'
-            ? 'Este acesso é para síndicos com condomínio vinculado. Se você é da equipe, use a área da equipe.'
-            : 'Este acesso é só para a equipe ODRCon. Se você é síndico, use o painel do síndico.',
+            ? 'Se você é da equipe ODRCon, entre pela área da equipe.'
+            : 'Se você é síndico, entre pelo painel do síndico.',
       }
     case 429: {
-      const espera = minutos(erro.tentarDepoisSegundos)
+      // O texto do servidor costuma dizer quanto esperar; o Retry-After só completa quando não diz.
+      const espera = /\d/.test(erro.erro) ? null : minutos(erro.tentarDepoisSegundos)
       return { titulo: erro.erro, texto: espera ? `Tente de novo em ${espera}.` : undefined }
     }
     default:
@@ -107,13 +108,13 @@ export function LoginPagina({ area }: { area: Area }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-      <section className="sobre-placa flex flex-col px-6 pt-5 pb-7 sm:px-10 lg:min-h-dvh lg:px-14 lg:py-12">
+      <section className="sobre-placa flex flex-col px-6 pt-5 pb-7 sm:px-10 lg:min-h-dvh lg:px-14 lg:pt-12 lg:pb-10">
         <Marca />
-        <div className="mt-7 lg:mt-auto">
+        <div className="mt-7 lg:mt-[12vh]">
           <p className="text-2xl font-semibold tracking-[-0.01em] text-gravado lg:text-3xl">{textos.nome}</p>
           <p className="mt-2 max-w-[46ch] text-base text-gravado-2 lg:text-lg">{textos.frase}</p>
         </div>
-        <div className="lg:mt-12 lg:mb-auto">
+        <div className="mt-auto hidden h-[min(30rem,52vh)] pt-10 lg:block">
           <MotivoLogin area={area} />
         </div>
       </section>
@@ -186,7 +187,7 @@ export function LoginPagina({ area }: { area: Area }) {
         </div>
 
         <footer className="mx-auto mt-12 w-full max-w-sm text-xs text-tinta-2 lg:mt-16">
-          ODRCon · mediação de conflitos entre vizinhos com a SophIA · versão {VERSAO}
+          ODRCon · versão {VERSAO}
         </footer>
       </main>
     </div>

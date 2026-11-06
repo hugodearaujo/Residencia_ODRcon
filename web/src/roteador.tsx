@@ -5,6 +5,7 @@ import { rotasSindico } from '@/areas/sindico/rotas'
 import { LoginPagina } from '@/auth/LoginPagina'
 import { TelaCarregando } from '@/components/TelaInteira'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { pagina } from '@/lib/rotas'
 import { Escolha } from '@/paginas/Escolha'
 import { ErroRota, NaoEncontrada } from '@/paginas/Erros'
 
@@ -40,6 +41,7 @@ const rotasDev: RouteObject[] = import.meta.env.DEV
           return { Component: (await carregar()).default }
         },
       },
+      { path: '_componentes', lazy: pagina(() => import('./paginas/ComponentesDev')) },
     ]
   : []
 

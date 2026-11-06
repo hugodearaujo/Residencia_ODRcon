@@ -1,11 +1,10 @@
 import type { Area } from '@/api/tipos'
+import { ArteLogin } from '@/components/viz/ArteLogin'
 
 /**
- * Espaço da ilustração no painel azul do login (a fachada do síndico, a rua de prédios da ODRCon).
- * Por enquanto não desenha nada: a web-viz pode preencher com um componente de src/components/viz/.
- * O painel do login funciona com ou sem ele; fica abaixo do texto, na largura do painel.
+ * Ilustração do painel azul do login: a fachada (síndico) ou a rua de prédios (ODRCon),
+ * desenhadas pela web-viz em src/components/viz/ArteLogin.tsx. Decorativa: preenche a caixa que a recebe.
  */
 export function MotivoLogin({ area }: { area: Area }) {
-  void area
-  return null
+  return <ArteLogin area={area} className="h-full w-full" />
 }

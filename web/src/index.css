@@ -36,6 +36,13 @@
     color: var(--placa);
   }
 
+  /* A cor do anel já fica no lugar antes do foco: transition-colors não anima o anel a partir do texto */
+  *,
+  ::before,
+  ::after {
+    outline-color: var(--anel);
+  }
+
   :focus-visible {
     outline: 2px solid var(--anel);
     outline-offset: 2px;

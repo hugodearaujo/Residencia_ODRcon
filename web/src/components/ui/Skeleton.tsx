@@ -2,7 +2,7 @@ import { cx } from '@/lib/cx'
 
 /** Bloco cinza no lugar do conteúdo enquanto carrega. Dê altura e largura por className. */
 export function Skeleton({ className }: { className?: string }) {
-  return <span aria-hidden className={cx('block animate-pulse rounded-xs bg-superficie-2', className)} />
+  return <span aria-hidden className={cx('block animate-pulse rounded-xs bg-fio/60', className)} />
 }
 
 /** Várias linhas de texto falsas, anunciadas como "Carregando" para leitores de tela. */

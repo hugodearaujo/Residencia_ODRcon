@@ -9,7 +9,6 @@ export const CLASSE_CONTROLE = cx(
   'transition-[border-color,box-shadow] duration-150 hover:border-tinta-2',
   'focus-visible:border-marca focus-visible:outline-2 focus-visible:outline-offset-0',
   'disabled:cursor-not-allowed disabled:bg-superficie-2 disabled:text-tinta-2 disabled:hover:border-fio-controle',
-  'read-only:bg-superficie-2',
 )
 
 const CLASSE_INVALIDO = 'border-critico hover:border-critico focus-visible:border-critico'
@@ -27,7 +26,7 @@ export function Input({ id, invalido, className, 'aria-describedby': extra, ...p
       id={id ?? campo?.id}
       aria-invalid={erro || undefined}
       aria-describedby={descritoPor(campo, erro, extra)}
-      className={cx(CLASSE_CONTROLE, 'min-h-11 py-2 lg:min-h-10', erro && CLASSE_INVALIDO, className)}
+      className={cx(CLASSE_CONTROLE, 'min-h-11 py-2 read-only:bg-superficie-2 lg:min-h-10', erro && CLASSE_INVALIDO, className)}
       {...props}
     />
   )
@@ -46,7 +45,7 @@ export function Textarea({ id, invalido, className, rows = 4, 'aria-describedby'
       rows={rows}
       aria-invalid={erro || undefined}
       aria-describedby={descritoPor(campo, erro, extra)}
-      className={cx(CLASSE_CONTROLE, 'resize-y py-2.5 leading-6', erro && CLASSE_INVALIDO, className)}
+      className={cx(CLASSE_CONTROLE, 'resize-y py-2.5 leading-6 read-only:bg-superficie-2', erro && CLASSE_INVALIDO, className)}
       {...props}
     />
   )

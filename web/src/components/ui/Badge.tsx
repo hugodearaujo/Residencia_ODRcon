@@ -99,35 +99,42 @@ export function AceiteBadge({ aceite, className }: { aceite: AceiteRequerido; cl
   )
 }
 
-/** Marca de condomínio de demonstração (dados fictícios). */
-export function DemoTag({ sobrePlaca, className }: { sobrePlaca?: boolean; className?: string }) {
+/** Marca de condomínio de demonstração (dados fictícios). `compacta`: só o ícone (barras estreitas). */
+export function DemoTag({ sobrePlaca, compacta, className }: { sobrePlaca?: boolean; compacta?: boolean; className?: string }) {
   return (
     <span
       title="Condomínio de demonstração: dados fictícios"
       className={cx(
-        'inline-flex shrink-0 items-center gap-1 rounded-xs border border-dashed px-1.5 text-xs leading-5 font-medium',
+        'inline-flex shrink-0 items-center gap-1 rounded-xs border border-dashed text-xs leading-5 font-medium',
+        compacta ? 'px-1 py-0.5' : 'px-1.5',
         sobrePlaca ? 'border-gravado-2 text-gravado-2' : 'border-tinta-3 text-tinta-2',
         className,
       )}
     >
       <FlaskConical className="size-3" aria-hidden />
-      demonstração
+      <span className={compacta ? 'sr-only' : undefined}>demonstração</span>
     </span>
   )
 }
 
-/** Número pequeno ao lado de um rótulo (menu, aba). Leia junto: "Com você, 3". */
+/**
+ * Número pequeno ao lado de um rótulo (menu, aba). Com `rotulo`, leitores de tela ouvem a frase
+ * ("3 casos esperando você") em vez do número solto.
+ */
 export function Contador({ valor, sobrePlaca, rotulo }: { valor: number; sobrePlaca?: boolean; rotulo?: string }) {
   if (!valor) return null
   return (
-    <span
-      aria-label={rotulo}
-      className={cx(
-        'inline-flex min-w-6 items-center justify-center rounded-xs px-1.5 text-sm leading-6 font-semibold tabular-nums',
-        sobrePlaca ? 'bg-gravado text-placa' : 'bg-placa text-gravado',
-      )}
-    >
-      {valor > 99 ? '99+' : valor}
-    </span>
+    <>
+      <span
+        aria-hidden={rotulo ? true : undefined}
+        className={cx(
+          'inline-flex min-w-6 items-center justify-center rounded-xs px-1.5 text-sm leading-6 font-semibold tabular-nums',
+          sobrePlaca ? 'bg-gravado text-placa' : 'bg-placa text-gravado',
+        )}
+      >
+        {valor > 99 ? '99+' : valor}
+      </span>
+      {rotulo && <span className="sr-only">, {rotulo}</span>}
+    </>
   )
 }

@@ -33,14 +33,21 @@ export function ShellArea({ area, sessao, nomeArea, itens, topo, topoCelular, ch
   const { pathname } = useLocation()
   const { sair } = useSairDaConta(area)
 
+  // Leitores de tela ouvem o nome da página nova a cada navegação (o foco fica onde estava).
+  const [anuncio, setAnuncio] = useState('')
   useEffect(() => {
     setMenuAberto(false)
+    const t = window.setTimeout(() => setAnuncio(document.title.replace(/ · Painel ODRCon$/, '')), 150)
+    return () => window.clearTimeout(t)
   }, [pathname])
 
   const itensConta: ItemNav[] = [{ para: `/${area}/conta`, rotulo: 'Minha conta', icone: UserRound }]
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {anuncio}
+      </div>
       <a
         href="#conteudo"
         className="sr-only z-[70] rounded-sm bg-placa px-4 py-2 text-gravado focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
