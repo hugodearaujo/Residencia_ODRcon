@@ -1,0 +1,1270 @@
+/*
+  Visualizações do painel: fachada, rua de prédios, gráficos e dica.
+  Só cores dos tokens (src/styles/tokens.css). Os passos de marca dos gráficos derivam
+  dos tokens com oklch(from …) e foram conferidos com o validador do skill dataviz sobre
+  --superficie e --chao:
+    série (abertos · acordo · sem acordo): CVD ΔE ≥ 9,9 em todos os pares, visão normal ≥ 15;
+    estados (pendente · info · acordo · sem acordo): idem; --vz-pendente fica abaixo de 3:1
+      e por isso toda barra leva rótulo e valor visíveis;
+    funil: rampa ordinal monotônica, passo claro 2,35:1.
+  Fachada: luz 7,6:1 sobre a placa; moldura da janela apagada 3,6:1; anel branco 12,4:1.
+  Tudo em @layer components: utilitários do Tailwind ainda vencem quando alguém os passar.
+*/
+
+/* Mesma ordem de camadas do Tailwind. Este arquivo pode carregar antes do index.css (o login
+   importa a ArteLogin cedo) e, sem esta linha, "components" ficaria antes de "base" e o
+   reset de botão do Tailwind apagaria as janelas. */
+@layer properties, theme, base, components, utilities;
+
+@layer components {
+  :root {
+    --vz-serie-1: var(--marca);
+    --vz-acordo: var(--acordo);
+    --vz-sem-acordo: var(--sem-acordo);
+    --vz-pendente: var(--pendente);
+    --vz-info: var(--info);
+    --vz-critico: var(--critico);
+    --vz-ordinal-1: color-mix(in oklab, var(--marca) 45%, var(--superficie));
+    --vz-ordinal-2: color-mix(in oklab, var(--marca) 62%, var(--superficie));
+    --vz-ordinal-3: color-mix(in oklab, var(--marca) 80%, var(--superficie));
+    --vz-ordinal-4: var(--marca);
+    --vz-luz-atenuada: color-mix(in oklab, var(--luz) 70%, var(--placa));
+
+    --vz-moldura-apagada: color-mix(in oklab, var(--gravado-2) 60%, var(--placa));
+    --vz-argamassa: color-mix(in oklab, var(--gravado-2) 60%, var(--placa-2));
+    --vz-hachura: color-mix(in oklab, var(--gravado-2) 40%, var(--placa));
+    --vz-sombra:
+      0 12px 28px -10px color-mix(in srgb, var(--tinta) 30%, transparent),
+      0 2px 6px color-mix(in srgb, var(--tinta) 10%, transparent);
+    --vz-saida: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @supports (color: oklch(from red l c h)) {
+    :root {
+      --vz-serie-1: oklch(from var(--marca) 0.48 0.12 h);
+      --vz-acordo: oklch(from var(--acordo) 0.58 0.12 h);
+      --vz-sem-acordo: oklch(from var(--sem-acordo) 0.48 0.12 h);
+      --vz-pendente: oklch(from var(--pendente) 0.72 0.12 h);
+      --vz-info: oklch(from var(--info) 0.56 0.12 h);
+      --vz-critico: oklch(from var(--critico) 0.52 0.17 h);
+      --vz-ordinal-1: oklch(from var(--marca) 0.72 0.11 h);
+      --vz-ordinal-2: oklch(from var(--marca) 0.62 0.11 h);
+      --vz-ordinal-3: oklch(from var(--marca) 0.52 0.11 h);
+      --vz-ordinal-4: oklch(from var(--marca) 0.42 0.11 h);
+      --vz-luz-atenuada: oklch(from var(--luz) 0.66 0.085 h);
+    }
+  }
+
+  /* ───────────── Comuns ───────────── */
+
+  .vz-oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .vz-numero-placa {
+    font-stretch: 75%;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+  }
+
+  .vz-secao-titulo {
+    margin: 0 0 8px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 600;
+    color: var(--tinta-2);
+  }
+
+  .vz-vazio-texto {
+    margin: 0;
+    padding: 24px 0;
+    font-size: 0.875rem;
+    color: var(--tinta-2);
+  }
+
+  /* ───────────── Dica ───────────── */
+
+  .vz-dica {
+    position: fixed;
+    z-index: 70;
+    max-width: min(19rem, calc(100vw - 16px));
+    padding: 8px 10px 9px;
+    border: 1px solid var(--fio);
+    border-radius: 6px;
+    background: var(--superficie);
+    color: var(--tinta);
+    box-shadow: var(--vz-sombra);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    text-align: left;
+    pointer-events: auto;
+  }
+
+  .vz-dica p,
+  .vz-dica ul {
+    margin: 0;
+  }
+
+  .vz-dica-titulo {
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--tinta);
+  }
+
+  .vz-dica-titulo.vz-numero-placa {
+    font-size: 0.9375rem;
+  }
+
+  .vz-dica-sub {
+    color: var(--tinta-2);
+  }
+
+  .vz-dica-lista {
+    margin-top: 4px;
+    padding: 0;
+    list-style: none;
+    color: var(--tinta-2);
+  }
+
+  .vz-dica-lista li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .vz-dica-lista strong {
+    color: var(--tinta);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-dica-destaque {
+    color: var(--tinta);
+    font-weight: 600;
+  }
+
+  .vz-dica-tabela {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 2px 8px;
+    margin-top: 6px;
+  }
+
+  .vz-dica-tabela.vz-sem-chave {
+    grid-template-columns: 1fr auto;
+  }
+
+  .vz-dica-chave {
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--_cor, var(--tinta-3));
+  }
+
+  .vz-dica-rotulo {
+    color: var(--tinta-2);
+  }
+
+  .vz-dica-valor {
+    justify-self: end;
+    font-weight: 600;
+    color: var(--tinta);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-dica-nota {
+    margin-top: 6px !important;
+    padding-top: 6px;
+    border-top: 1px solid var(--fio);
+    color: var(--tinta-2);
+  }
+
+  .vz-dica-etiqueta {
+    display: inline-block;
+    margin-top: 2px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--superficie-2);
+    color: var(--tinta-2);
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+  }
+
+  .vz-dica-atencao {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--fio);
+  }
+
+  .vz-dica-atencao ul {
+    margin: 2px 0 0;
+    padding: 0 0 0 16px;
+    color: var(--tinta);
+  }
+
+  .vz-dica-marca {
+    flex: none;
+    width: 14px;
+    height: 12px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 2px;
+    background: var(--placa);
+  }
+
+  .vz-com-dica {
+    display: inline-flex;
+  }
+
+  /* ───────────── Fachada ───────────── */
+
+  .vz-fachada {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .vz-fachada-moldura {
+    container-type: inline-size;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .vz-fachada-rua {
+    --janela-l: clamp(22px, min(calc((100cqi - var(--fa-f)) / var(--fa-k)), var(--fa-h)), var(--fa-max));
+    --janela-a: calc(var(--janela-l) * 0.78);
+    --vao: calc(var(--janela-l) * 0.3 + 2px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: var(--fa-g);
+    width: max-content;
+    min-width: 100%;
+    padding: 6px var(--fa-m) 2px;
+    /* a linha da rua, desenhada no chão sob os blocos */
+    background: linear-gradient(var(--fio-controle), var(--fio-controle)) left bottom / 100% 2px no-repeat;
+  }
+
+  .vz-bloco {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-right: var(--fa-p);
+    background: var(--placa);
+    color: var(--gravado-2);
+    forced-color-adjust: none;
+  }
+
+  /* Cornija: a laje do topo passa um pouco da fachada, como nos prédios da rua. */
+  .vz-bloco::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -3px;
+    right: -3px;
+    height: 4px;
+    border-radius: 1px;
+    background: var(--placa-2);
+  }
+
+  .vz-bloco-topo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 14px;
+    padding: 12px 0 calc(var(--vao) + 4px) var(--fa-r);
+  }
+
+  .vz-placa-bloco {
+    position: relative;
+    padding: 2px 14px;
+    border: 1px solid var(--placa-fio);
+    border-radius: 2px;
+    background: var(--placa-2);
+    color: var(--gravado);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-stretch: 75%;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .vz-placa-bloco::before,
+  .vz-placa-bloco::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--gravado-2);
+    translate: 0 -50%;
+  }
+
+  .vz-placa-bloco::before {
+    left: 5px;
+  }
+
+  .vz-placa-bloco::after {
+    right: 5px;
+  }
+
+  .vz-bloco-grade {
+    display: flex;
+    flex-direction: column;
+    gap: var(--vao);
+  }
+
+  .vz-andar {
+    display: flex;
+    align-items: stretch;
+    gap: var(--vao);
+  }
+
+  .vz-andar-num {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: var(--fa-r);
+    padding-right: 1px;
+    background: var(--placa);
+    color: var(--gravado-2);
+    font-size: 0.75rem;
+    line-height: 1;
+    font-stretch: 75%;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Rolando no celular, as janelas passam por baixo do número do andar: a máscara cobre
+     também o vão até a primeira coluna (só enquanto rolada, para não cortar aros e foco). */
+  .vz-fachada-moldura[data-rolada] .vz-andar-num::after,
+  .vz-fachada-moldura[data-rolada] .vz-base-vao::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: var(--vao);
+    background: var(--placa);
+  }
+
+  .vz-celula {
+    position: relative;
+    flex: none;
+    width: var(--janela-l);
+    height: var(--janela-a);
+  }
+
+  .vz-sem-unidade {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 2px;
+    background-image: repeating-linear-gradient(135deg, var(--vz-hachura) 0 1px, transparent 1px 5px);
+  }
+
+  .vz-bloco-base {
+    display: flex;
+    gap: var(--vao);
+    margin: calc(var(--vao) * 0.7) calc(-1 * var(--fa-p)) 0 0;
+    padding: 5px var(--fa-p) 6px 0;
+    border-top: 1px solid var(--placa-fio);
+  }
+
+  .vz-base-vao {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    flex: none;
+    width: var(--fa-r);
+    background: var(--placa);
+  }
+
+  .vz-final {
+    flex: none;
+    width: var(--janela-l);
+    color: var(--gravado-2);
+    font-size: 0.6875rem;
+    line-height: 0.875rem;
+    text-align: center;
+    font-stretch: 75%;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Janela: estado no preenchimento, marcadores por forma (anel, canto recortado, aro). */
+
+  .vz-janela {
+    --_fundo: var(--janela-apagada);
+    --_anel: var(--gravado);
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background-color: var(--_fundo);
+    box-shadow: var(--_moldura, 0 0 transparent), var(--_aro, 0 0 transparent);
+    color: inherit;
+    font: inherit;
+    cursor: default;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 200ms var(--vz-saida),
+      box-shadow 200ms var(--vz-saida),
+      filter 120ms var(--vz-saida);
+  }
+
+  .vz-janela[data-estado='acesa'] {
+    --_fundo: var(--luz);
+    --_anel: var(--placa);
+  }
+
+  .vz-janela[data-estado='apagada'] {
+    --_moldura: inset 0 0 0 1px var(--vz-moldura-apagada);
+  }
+
+  .vz-janela[data-estado='desativada'] {
+    --_fundo: var(--placa-2);
+    --_moldura: inset 0 0 0 1px var(--vz-argamassa);
+    background-image:
+      linear-gradient(to bottom, var(--vz-argamassa) 1px, transparent 1px),
+      conic-gradient(from 270deg at 1px 5px, var(--vz-argamassa) 90deg, transparent 0),
+      conic-gradient(from 270deg at 1px 5px, var(--vz-argamassa) 90deg, transparent 0);
+    background-size:
+      9px 5px,
+      9px 10px,
+      9px 10px;
+    background-position:
+      0 0,
+      0 0,
+      4.5px 5px;
+  }
+
+  /* Luz acende 200 ms depois que os dados chegam. */
+  .vz-fachada:not([data-acesa]) .vz-janela[data-estado='acesa'] {
+    --_fundo: var(--janela-apagada);
+  }
+
+  /* Com seleção, as outras luzes baixam e a selecionada fica acesa. */
+  .vz-fachada[data-com-selecao] button.vz-janela[data-estado='acesa']:not([aria-current]),
+  .vz-fachada[data-com-selecao] .vz-outra:not([aria-current]) .vz-janela[data-estado='acesa'] {
+    --_fundo: var(--vz-luz-atenuada);
+  }
+
+  .vz-janela[data-com-voce] {
+    --_aro: 0 0 0 2px var(--placa), 0 0 0 4px var(--gravado);
+  }
+
+  .vz-janela[data-com-voce]::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: calc(var(--janela-a) * 0.46);
+    height: calc(var(--janela-a) * 0.46);
+    background: var(--placa);
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+
+  .vz-marca-dialogo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: clamp(7px, calc(var(--janela-a) * 0.5), 13px);
+    aspect-ratio: 1;
+    border: 2px solid var(--_anel);
+    border-radius: 50%;
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  .vz-janela[aria-current]::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: calc(-1 * var(--vao) + 1px);
+    width: 10px;
+    height: 6px;
+    background: var(--luz);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    translate: -50% 0;
+  }
+
+  .vz-fachada[data-selecionavel] button.vz-janela,
+  .vz-fachada[data-selecionavel] .vz-casa,
+  .vz-fachada[data-selecionavel] .vz-outra {
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    button.vz-janela:hover {
+      filter: brightness(1.18);
+    }
+  }
+
+  button.vz-janela:focus-visible {
+    outline: 2px solid var(--luz);
+    outline-offset: 5px;
+  }
+
+  /* ───────────── Lotes (condomínio de casas) ───────────── */
+
+  .vz-lotes-moldura {
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .vz-lotes {
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    margin-inline: auto;
+    padding: 10px;
+    border-radius: 3px;
+    background: var(--placa);
+    forced-color-adjust: none;
+  }
+
+  .vz-quadra {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 1px;
+    background: var(--placa-fio);
+  }
+
+  .vz-quadra-linha {
+    display: flex;
+    gap: 1px;
+  }
+
+  .vz-lote {
+    flex: none;
+    width: var(--lote-l);
+    height: var(--lote-a);
+    background: var(--placa);
+  }
+
+  .vz-lote-vazio {
+    background: var(--placa);
+  }
+
+  .vz-rua-interna {
+    position: relative;
+    height: 18px;
+  }
+
+  .vz-rua-interna::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: 50%;
+    height: 1px;
+    background-image: linear-gradient(to right, var(--placa-fio) 0 10px, transparent 10px);
+    background-size: 18px 1px;
+  }
+
+  .vz-casa {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--gravado-2);
+    font: inherit;
+    cursor: default;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .vz-casa-svg {
+    --_corpo: var(--janela-apagada);
+    --_contorno: var(--vz-moldura-apagada);
+    --_anel: var(--gravado);
+    display: block;
+    width: var(--casa-l, 28px);
+    height: auto;
+    overflow: visible;
+    transition: filter 120ms var(--vz-saida);
+  }
+
+  .vz-casa-corpo {
+    fill: var(--_corpo);
+    stroke: var(--_contorno);
+    stroke-width: 1;
+    transition:
+      fill 200ms var(--vz-saida),
+      stroke 200ms var(--vz-saida);
+  }
+
+  .vz-casa-svg[data-estado='acesa'] {
+    --_corpo: var(--luz);
+    --_contorno: var(--luz);
+    --_anel: var(--placa);
+  }
+
+  .vz-casa-svg[data-estado='desativada'] {
+    --_corpo: var(--placa-2);
+    --_contorno: var(--vz-argamassa);
+  }
+
+  .vz-fachada:not([data-acesa]) .vz-casa-svg[data-estado='acesa'] {
+    --_corpo: var(--janela-apagada);
+    --_contorno: var(--vz-moldura-apagada);
+  }
+
+  .vz-fachada[data-com-selecao] .vz-casa:not([aria-current]) .vz-casa-svg[data-estado='acesa'] {
+    --_corpo: var(--vz-luz-atenuada);
+    --_contorno: var(--vz-luz-atenuada);
+  }
+
+  .vz-casa-tijolo {
+    stroke: var(--vz-argamassa);
+    stroke-width: 1;
+    fill: none;
+  }
+
+  .vz-casa-anel {
+    fill: none;
+    stroke: var(--_anel);
+    stroke-width: 1.8;
+  }
+
+  .vz-casa-aro {
+    fill: none;
+    stroke: var(--gravado);
+    stroke-width: 1.6;
+  }
+
+  .vz-casa-bandeira {
+    fill: var(--gravado);
+  }
+
+  .vz-casa-mastro {
+    fill: none;
+    stroke: var(--gravado);
+    stroke-width: 1.4;
+  }
+
+  .vz-casa-num {
+    min-width: 22px;
+    padding: 0 3px;
+    border-radius: 2px;
+    color: var(--gravado-2);
+    font-size: 0.75rem;
+    line-height: 0.9375rem;
+    text-align: center;
+    font-stretch: 75%;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition:
+      background-color 200ms var(--vz-saida),
+      color 200ms var(--vz-saida);
+  }
+
+  .vz-casa[aria-current] .vz-casa-num {
+    background: var(--luz);
+    color: var(--placa);
+  }
+
+  @media (hover: hover) {
+    .vz-casa:hover .vz-casa-svg {
+      filter: brightness(1.18);
+    }
+  }
+
+  .vz-casa:focus-visible {
+    outline: 2px solid var(--luz);
+    outline-offset: -3px;
+  }
+
+  /* ───────────── Outras unidades ───────────── */
+
+  .vz-outras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .vz-outra {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    margin: 0;
+    padding: 4px 12px 4px 5px;
+    border: 1px solid var(--fio);
+    border-radius: 6px;
+    background: var(--superficie);
+    color: var(--tinta);
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    cursor: default;
+    appearance: none;
+    transition:
+      background-color 150ms var(--vz-saida),
+      border-color 150ms var(--vz-saida);
+  }
+
+  @media (hover: hover) {
+    .vz-outra:hover {
+      background: var(--superficie-2);
+    }
+  }
+
+  .vz-outra[aria-current] {
+    border-color: var(--marca);
+    background: var(--marca-fundo);
+  }
+
+  /* Amostra: uma janela sobre um pedaço de placa (legenda, chips). */
+  .vz-amostra {
+    --janela-l: 16px;
+    --janela-a: 12px;
+    --vao: 6px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 24px;
+    border-radius: 3px;
+    background: var(--placa);
+    forced-color-adjust: none;
+  }
+
+  .vz-amostra > .vz-janela,
+  .vz-amostra > .vz-sem-unidade {
+    width: var(--janela-l);
+    height: var(--janela-a);
+  }
+
+  .vz-amostra > .vz-casa-svg {
+    --casa-l: 17px;
+  }
+
+  /* ───────────── Legendas ───────────── */
+
+  .vz-legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--tinta-2);
+  }
+
+  .vz-legenda li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .vz-legenda-n {
+    color: var(--tinta);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-fachada[data-compacta] {
+    gap: 14px;
+  }
+
+  .vz-fachada[data-compacta] .vz-legenda {
+    gap: 6px 14px;
+    font-size: 0.75rem;
+  }
+
+  /* ───────────── Rua de prédios ───────────── */
+
+  .vz-rua-bloco {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .vz-rua {
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .vz-rua-lista {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    padding: 4px 6px 6px;
+    list-style: none;
+  }
+
+  .vz-rua-lista::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--rua-chao) + 4px);
+    height: 2px;
+    background: var(--fio-controle);
+  }
+
+  .vz-predio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 0 7px 4px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--tinta);
+    font: inherit;
+    text-align: center;
+    cursor: default;
+    appearance: none;
+  }
+
+  .vz-predio[data-clicavel] {
+    cursor: pointer;
+  }
+
+  .vz-predio svg {
+    display: block;
+    overflow: visible;
+    forced-color-adjust: none;
+  }
+
+  .vz-predio-corpo {
+    fill: var(--placa);
+    transition: filter 120ms var(--vz-saida);
+  }
+
+  .vz-predio-cornija {
+    fill: var(--placa-2);
+  }
+
+  .vz-predio-janela {
+    fill: var(--janela-apagada);
+    transition: fill 200ms var(--vz-saida);
+  }
+
+  .vz-rua-bloco[data-acesa] .vz-predio-janela[data-acesa] {
+    fill: var(--luz);
+  }
+
+  .vz-predio-porta {
+    fill: var(--janela-apagada);
+    stroke: var(--vz-moldura-apagada);
+    stroke-width: 1;
+  }
+
+  .vz-predio-mastro {
+    stroke: var(--tinta-2);
+    stroke-width: 1.5;
+  }
+
+  .vz-predio-bandeira {
+    fill: var(--pendente);
+  }
+
+  @media (hover: hover) {
+    .vz-predio:hover .vz-predio-corpo {
+      filter: brightness(1.35);
+    }
+    .vz-predio:hover .vz-predio-nome {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  .vz-predio-nome {
+    display: -webkit-box;
+    width: var(--predio-texto);
+    margin-top: 12px;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    line-height: 1.0625rem;
+    overflow-wrap: break-word;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .vz-predio-adesao {
+    margin-top: 2px;
+    color: var(--tinta-2);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .vz-amostra-clara {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 24px;
+  }
+
+  .vz-amostra-clara svg {
+    display: block;
+    overflow: visible;
+  }
+
+  /* ───────────── Gráficos ───────────── */
+
+  .vz-grafico {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .vz-grafico-area {
+    position: relative;
+    min-width: 0;
+  }
+
+  .vz-grafico svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    forced-color-adjust: none;
+  }
+
+  .vz-grafico svg:focus-visible {
+    outline: 2px solid var(--anel);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  .vz-grafico-legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--tinta-2);
+  }
+
+  .vz-grafico-legenda li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .vz-grafico-amostra {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--_cor);
+    forced-color-adjust: none;
+  }
+
+  .vz-grafico-nota {
+    margin: 8px 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--tinta-2);
+  }
+
+  .vz-grafico-vazio {
+    margin: 0;
+    padding: 20px 0;
+    font-size: 0.875rem;
+    color: var(--tinta-2);
+  }
+
+  .vz-eixo {
+    fill: var(--tinta-2);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-eixo-forte {
+    fill: var(--tinta);
+    font-weight: 600;
+  }
+
+  .vz-eixo-ano {
+    fill: var(--tinta-3);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-grade {
+    stroke: var(--fio);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  .vz-base {
+    stroke: var(--fio-controle);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  .vz-faixa {
+    fill: var(--superficie-2);
+  }
+
+  .vz-alvo {
+    fill: transparent;
+    cursor: default;
+  }
+
+  .vz-marca-barra {
+    transition: opacity 150ms var(--vz-saida);
+  }
+
+  .vz-rotulo-barra {
+    fill: var(--tinta);
+    font-size: 13px;
+  }
+
+  .vz-valor-barra {
+    fill: var(--tinta);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-valor-secundario {
+    fill: var(--tinta-2);
+    font-weight: 400;
+  }
+
+  /* ───────────── Indicador ───────────── */
+
+  .vz-indicador {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .vz-ind-rotulo {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--tinta-2);
+  }
+
+  .vz-ind-corpo {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    margin: 0;
+  }
+
+  .vz-ind-valor {
+    margin: 0;
+    color: var(--tinta);
+    font-size: 1.625rem;
+    line-height: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .vz-ind-valor small {
+    margin-left: 3px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--tinta-2);
+  }
+
+  .vz-ind-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    color: var(--_cor, var(--tinta-2));
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-ind-delta svg {
+    flex: none;
+  }
+
+  .vz-ind-delta[data-sentido='bom'] {
+    --_cor: var(--acordo);
+  }
+
+  .vz-ind-delta[data-sentido='ruim'] {
+    --_cor: var(--sem-acordo);
+  }
+
+  .vz-ind-detalhe {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--tinta-2);
+  }
+
+  .vz-ind-historico {
+    display: block;
+    flex: none;
+    margin-bottom: 6px;
+    overflow: visible;
+  }
+
+  .vz-ind-historico-barra {
+    fill: var(--fio-controle);
+  }
+
+  .vz-ind-historico-barra[data-ultimo] {
+    fill: var(--marca);
+  }
+
+  .vz-ind-historico-base {
+    stroke: var(--fio);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  .vz-indicador[data-variante='linha'] {
+    gap: 0;
+  }
+
+  .vz-ind-linha {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .vz-ind-linha .vz-ind-rotulo {
+    flex: none;
+    max-width: 70%;
+    color: var(--tinta);
+  }
+
+  .vz-ind-fio {
+    flex: 1 1 16px;
+    min-width: 16px;
+    border-bottom: 1px dotted var(--fio-controle);
+    translate: 0 -4px;
+  }
+
+  .vz-ind-linha .vz-ind-valor {
+    flex: none;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+  }
+
+  .vz-indicador[data-variante='linha'] .vz-ind-delta {
+    align-self: flex-end;
+  }
+
+  /* ───────────── Arte do login ───────────── */
+
+  .vz-arte-moldura {
+    width: 100%;
+    height: 100%;
+  }
+
+  .vz-arte {
+    display: block;
+    width: 100%;
+    height: 100%;
+    forced-color-adjust: none;
+  }
+
+  .vz-arte-predio {
+    fill: var(--placa-2);
+  }
+
+  .vz-arte-fio {
+    stroke: var(--placa-fio);
+    stroke-width: 1;
+    fill: none;
+  }
+
+  .vz-arte-janela {
+    fill: var(--janela-apagada);
+    transition: fill 200ms var(--vz-saida);
+  }
+
+  .vz-arte[data-acesa] .vz-arte-janela[data-luz] {
+    fill: var(--luz);
+  }
+
+  .vz-arte-placa {
+    fill: var(--placa);
+    stroke: var(--placa-fio);
+  }
+
+  .vz-arte-bandeira {
+    fill: var(--luz-suave);
+  }
+
+  .vz-arte-chao {
+    stroke: var(--placa-fio);
+    stroke-width: 2;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vz-janela,
+    .vz-casa-corpo,
+    .vz-casa-num,
+    .vz-predio-janela,
+    .vz-arte-janela,
+    .vz-outra {
+      transition: none;
+      transition-delay: 0s !important;
+    }
+  }
+}
