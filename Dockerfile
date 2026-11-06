@@ -1,5 +1,8 @@
 # Etapa 1: compila as telas (React + Vite)
 FROM node:22-slim AS web
+# Versão mostrada no menu da conta (commit e hora do build), passada pelo scripts/subir.sh
+ARG VITE_VERSAO=
+ENV VITE_VERSAO=$VITE_VERSAO
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
