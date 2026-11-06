@@ -6,6 +6,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderNotFoundException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -68,6 +70,18 @@ public class SegurancaConfig {
     @Bean
     HttpSessionSecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
+    }
+
+    /**
+     * Não há login pelo Spring Security (nem formLogin nem httpBasic): quem autentica é o
+     * AuthController. Este gerenciador recusa tudo e, por existir, desliga o
+     * UserDetailsServiceAutoConfiguration, que senão geraria e imprimiria no log uma senha que não serve.
+     */
+    @Bean
+    AuthenticationManager authenticationManager() {
+        return autenticacao -> {
+            throw new ProviderNotFoundException("O login do painel é só por POST /api/auth/login.");
+        };
     }
 
     /** As senhas são as do portal (GoTrue grava bcrypt $2a$10$). */
