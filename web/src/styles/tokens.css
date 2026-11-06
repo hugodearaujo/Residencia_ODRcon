@@ -94,8 +94,40 @@
   /* Sombra só em sobreposição real (menus, diálogos, toasts) */
   --shadow-sobreposicao: 0 12px 32px -8px rgb(11 32 52 / 0.22), 0 2px 6px rgb(11 32 52 / 0.1);
 
-  /* Movimento: saída exponencial */
+  /* Movimento: saída exponencial, 150–250 ms; só para estado (abrir, fechar, acender) */
   --ease-saida: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-surgir: surgir 160ms var(--ease-saida);
+  --animate-sumir: sumir 120ms ease-in forwards;
+  --animate-veu: veu 180ms var(--ease-saida);
+  --animate-entrar-esquerda: entrar-esquerda 240ms var(--ease-saida);
+  --animate-entrar-direita: entrar-direita 240ms var(--ease-saida);
+
+  @keyframes surgir {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+    }
+  }
+  @keyframes sumir {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes veu {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes entrar-esquerda {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes entrar-direita {
+    from {
+      transform: translateX(100%);
+    }
+  }
 }
 
 @theme inline {

@@ -129,5 +129,17 @@
     body {
       background: #fff;
     }
+    /* Botão "Imprimir" de um DocumentoTexto: só aquele documento vai para o papel */
+    body.modo-impressao * {
+      visibility: hidden;
+    }
+    body.modo-impressao .imprimindo,
+    body.modo-impressao .imprimindo * {
+      visibility: visible;
+    }
+    body.modo-impressao .imprimindo {
+      position: absolute;
+      inset: 0 0 auto 0;
+    }
   }
 }
