@@ -28,7 +28,9 @@ public class LlmMediador implements Mediador {
             + "reclamações de moradores de forma neutra, respeitosa e clara. Remova palavrões, insultos e linguagem "
             + "agressiva. Mantenha o sentido da reclamação, mas torne-a adequada para um diálogo construtivo. Seja "
             + "conciso, use no máximo 3-4 frases. Quando relevante, faça referência às normas do condomínio "
-            + "(estatuto, regimento) para fundamentar a reclamação de forma objetiva.";
+            + "(estatuto, regimento) para fundamentar a reclamação de forma objetiva.\n\n"
+            // única linha nossa: sem ela o Claude às vezes devolve "Reescrita sugerida: \"...\""
+            + "Responda apenas com o texto reescrito, sem aspas, títulos ou comentários.";
 
     // Não existe no portal (lá a resposta passa pelo prompt de reclamação acima)
     private static final String PROMPT_RESPOSTA = """
@@ -120,14 +122,14 @@ public class LlmMediador implements Mediador {
     public String reescrever(String texto, List<Documento> documentos) {
         String normas = documentos.isEmpty() ? "" : "\n\nConsidere as seguintes normas do condomínio ao reescrever "
                 + "a reclamação, referenciando artigos relevantes quando aplicável:\n" + documentosCompletos(documentos);
-        return chat(PROMPT_FILTRO + normas,
-                "Reescreva esta reclamação de forma respeitosa e neutra: \"" + texto + "\"", 0.3, 800);
+        return limpar(chat(PROMPT_FILTRO + normas,
+                "Reescreva esta reclamação de forma respeitosa e neutra: \"" + texto + "\"", 0.3, 800));
     }
 
     @Override
     public String reescreverResposta(String reclamacao, String resposta) {
-        return chat(PROMPT_RESPOSTA, "Reclamação recebida pelo morador:\n\"" + reclamacao + "\"\n\n"
-                + "Resposta do morador, para reescrever:\n\"" + resposta + "\"", 0.3, 800);
+        return limpar(chat(PROMPT_RESPOSTA, "Reclamação recebida pelo morador:\n\"" + reclamacao + "\"\n\n"
+                + "Resposta do morador, para reescrever:\n\"" + resposta + "\"", 0.3, 800));
     }
 
     @Override
@@ -311,6 +313,16 @@ public class LlmMediador implements Mediador {
 
     private String chat(String sistema, String usuario, double temperatura, int maxTokens) {
         return llm.chat(sistema, usuario, maxTokens, temperatura, null);
+    }
+
+    /** Tira rótulo ("Reescrita sugerida:") e aspas em volta, que o modelo às vezes acrescenta. */
+    private static String limpar(String texto) {
+        String t = texto.strip().replaceFirst(
+                "(?iu)^(reescrita( sugerida)?|texto reescrito|vers[aã]o reescrita|mensagem reescrita)\\s*:\\s*", "");
+        if (t.length() > 1 && "\"“".indexOf(t.charAt(0)) >= 0 && "\"”".indexOf(t.charAt(t.length() - 1)) >= 0) {
+            t = t.substring(1, t.length() - 1).strip();
+        }
+        return t;
     }
 
     private static String documentosCompletos(List<Documento> documentos) {
