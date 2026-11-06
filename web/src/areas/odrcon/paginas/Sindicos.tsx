@@ -1,14 +1,232 @@
-// Dados: useSindicos(condominioId?) → SindicoLinha[] · <Table> + useOrdenacao
-import { PageHeader } from '@/components/ui'
+import { FilterX, UserPlus, UsersRound } from 'lucide-react'
+import { useId, useMemo } from 'react'
+import { useSindicos } from '@/api/odrcon'
+import type { SindicoLinha } from '@/api/tipos'
+import {
+  Button,
+  ButtonLink,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  RelativeTime,
+  Select,
+  Table,
+  type Coluna,
+  type Ordenacao,
+} from '@/components/ui'
+import { formatarNumero, formatarTelefone, pluralizar } from '@/lib/formato'
+import { useFiltrosUrl } from '@/lib/url'
+import { CampoBusca, Contagem, EmailQuebravel, NomeCondominio, ValorComDetalhe, instante, normalizar } from '../componentes/comum'
+import { alternarOrdem, escreverOrdem, lerOrdem, ordenar, type ChaveOrdem } from '../componentes/ordenacao'
+import { SeletorOrdem } from '../componentes/SeletorOrdem'
+
+const ORDEM_PADRAO: Ordenacao = { coluna: 'pendentes', direcao: 'desc' }
+
+const CHAVES: ChaveOrdem<SindicoLinha>[] = [
+  { id: 'pendentes', rotulo: 'Casos esperando por ele', valor: (s) => s.pendentes, padrao: 'desc', tipo: 'numero' },
+  { id: 'nome', rotulo: 'Nome', valor: (s) => s.nome, padrao: 'asc', tipo: 'texto' },
+  { id: 'condominios', rotulo: 'Condomínio', valor: (s) => s.condominios[0]?.nome ?? null, padrao: 'asc', tipo: 'texto' },
+  // "nunca acessou" conta como o acesso mais antigo
+  { id: 'acesso', rotulo: 'Último acesso', valor: (s) => instante(s.ultimoAcesso) ?? 0, padrao: 'asc', tipo: 'data' },
+  { id: 'chamados', rotulo: 'Chamados abertos', valor: (s) => s.chamadosAbertos, padrao: 'desc', tipo: 'numero' },
+  { id: 'criado', rotulo: 'Cadastro', valor: (s) => instante(s.criadoEm), padrao: 'desc', tipo: 'data' },
+]
+
+const valorDe = (id: string) => CHAVES.find((c) => c.id === id)?.valor
+
+const COLUNAS: Coluna<SindicoLinha>[] = [
+  {
+    id: 'nome',
+    cabecalho: 'Síndico',
+    principal: true,
+    ordenarPor: valorDe('nome'),
+    className: 'lg:min-w-[15rem]',
+    celula: (s) => (
+      <span className="block text-left">
+        {s.nome}
+        <span className="mt-0.5 inline-block w-full text-sm font-normal text-tinta-2">
+          <EmailQuebravel email={s.email} />
+        </span>
+      </span>
+    ),
+  },
+  {
+    id: 'telefone',
+    cabecalho: 'Telefone',
+    celula: (s) => (s.telefone ? <span className="whitespace-nowrap">{formatarTelefone(s.telefone)}</span> : <span className="text-tinta-2">—</span>),
+  },
+  {
+    id: 'condominios',
+    cabecalho: 'Condomínios',
+    ordenarPor: valorDe('condominios'),
+    className: 'lg:min-w-[14rem]',
+    celula: (s) =>
+      s.condominios.length === 0 ? (
+        <span className="font-medium text-pendente">Nenhum</span>
+      ) : (
+        <ul className="flex flex-col gap-0.5 max-lg:items-end">
+          {s.condominios.map((c) => (
+            <li key={c.id}>
+              <NomeCondominio nome={c.nome} demo={c.demo} compacta />
+            </li>
+          ))}
+        </ul>
+      ),
+  },
+  {
+    id: 'acesso',
+    cabecalho: 'Último acesso',
+    ordenarPor: valorDe('acesso'),
+    celula: (s) =>
+      s.ultimoAcesso ? (
+        <RelativeTime em={s.ultimoAcesso} className="whitespace-nowrap" />
+      ) : (
+        <span className="font-medium whitespace-nowrap text-pendente">Nunca acessou</span>
+      ),
+  },
+  {
+    id: 'pendentes',
+    cabecalho: 'Casos esperando',
+    rotuloMobile: 'Casos esperando por ele',
+    alinhar: 'direita',
+    ordenarPor: valorDe('pendentes'),
+    celula: (s) => (
+      <ValorComDetalhe
+        valor={<Contagem valor={s.pendentes} />}
+        detalhe={
+          s.pendentes > 0 && s.pendenteMaisAntigoDesde ? (
+            <>
+              o mais antigo <RelativeTime em={s.pendenteMaisAntigoDesde} />
+            </>
+          ) : undefined
+        }
+      />
+    ),
+  },
+  {
+    id: 'chamados',
+    cabecalho: 'Chamados abertos',
+    alinhar: 'direita',
+    ordenarPor: valorDe('chamados'),
+    celula: (s) => <Contagem valor={s.chamadosAbertos} />,
+  },
+]
 
 export default function Sindicos() {
+  const consulta = useSindicos()
+  const idCondominio = useId()
+  const [filtros, mudar] = useFiltrosUrl({ busca: '', condominio: '', ordem: escreverOrdem(ORDEM_PADRAO) })
+  const ordem = lerOrdem(filtros.ordem, ORDEM_PADRAO)
+  const todos = consulta.data
+
+  const condominios = useMemo(() => {
+    const mapa = new Map<string, string>()
+    for (const s of todos ?? []) for (const c of s.condominios) mapa.set(c.id, c.nome)
+    return [...mapa].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
+  }, [todos])
+
+  const linhas = useMemo(() => {
+    const termo = normalizar(filtros.busca)
+    const filtrados = (todos ?? []).filter((s) => {
+      if (filtros.condominio && !s.condominios.some((c) => c.id === filtros.condominio)) return false
+      if (!termo) return true
+      return normalizar([s.nome, s.email, s.telefone, ...s.condominios.map((c) => c.nome)].join(' ')).includes(termo)
+    })
+    return ordenar(filtrados, CHAVES, lerOrdem(filtros.ordem, ORDEM_PADRAO))
+  }, [todos, filtros.busca, filtros.condominio, filtros.ordem])
+
+  const mudarOrdem = (nova: Ordenacao) => mudar({ ordem: escreverOrdem(nova) })
+  const filtrando = Boolean(filtros.busca || filtros.condominio)
+  const nuncaAcessaram = (todos ?? []).filter((s) => !s.ultimoAcesso).length
+
   return (
     <>
       <PageHeader
         titulo="Síndicos"
-        descricao="Quem administra cada condomínio, último acesso e casos pendentes."
+        descricao="Quem acompanha cada condomínio no painel, quando entrou pela última vez e o que está esperando por ele."
+        acoes={
+          <ButtonLink to="/odrcon/sindicos/novo" variante="primario" icone={UserPlus}>
+            Cadastrar síndico
+          </ButtonLink>
+        }
       />
-      <p className="text-base text-tinta-2">Aqui vai a tabela de síndicos e o botão para cadastrar um síndico novo.</p>
+
+      {consulta.isError ? (
+        <ErrorState erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} />
+      ) : todos && todos.length === 0 ? (
+        <EmptyState
+          icone={UsersRound}
+          titulo="Nenhum síndico cadastrado"
+          descricao="Cadastre o síndico de cada condomínio para ele acompanhar as mediações da SophIA pelo painel."
+          acao={
+            <ButtonLink to="/odrcon/sindicos/novo" variante="primario" icone={UserPlus}>
+              Cadastrar síndico
+            </ButtonLink>
+          }
+        />
+      ) : (
+        <>
+          <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <CampoBusca
+                rotulo="Buscar síndico"
+                placeholder="Nome, e-mail ou condomínio"
+                valor={filtros.busca}
+                aoMudar={(busca) => mudar({ busca })}
+                className="sm:w-80"
+              />
+              <div className="flex items-center gap-2">
+                <label htmlFor={idCondominio} className="shrink-0 text-base text-tinta-2">
+                  Condomínio
+                </label>
+                <Select
+                  id={idCondominio}
+                  value={filtros.condominio}
+                  onChange={(e) => mudar({ condominio: e.target.value })}
+                  className="min-w-0 flex-1 sm:w-64 sm:flex-none"
+                >
+                  <option value="">Todos</option>
+                  {condominios.map(([id, nome]) => (
+                    <option key={id} value={id}>
+                      {nome}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+            <SeletorOrdem chaves={CHAVES} ordem={ordem} aoMudar={mudarOrdem} />
+          </div>
+
+          <p role="status" className="mb-3 text-sm text-tinta-2 tabular-nums">
+            {todos
+              ? `${filtrando ? `${formatarNumero(linhas.length)} de ` : ''}${pluralizar(todos.length, 'síndico', 'síndicos')}${
+                  nuncaAcessaram > 0 ? ` · ${pluralizar(nuncaAcessaram, 'nunca acessou', 'nunca acessaram')} o painel` : ''
+                }`
+              : 'Carregando síndicos…'}
+          </p>
+
+          <Table
+            colunas={COLUNAS}
+            linhas={linhas}
+            chave={(s) => s.userId}
+            legenda="Síndicos cadastrados"
+            ordenacao={ordem}
+            aoOrdenar={(coluna) => mudarOrdem(alternarOrdem(ordem, coluna))}
+            linkLinha={(s) => `/odrcon/sindicos/${s.userId}`}
+            rotuloLink={(s) => `${s.nome}, ${s.email}`}
+            carregando={consulta.isPending}
+            linhasEsqueleto={6}
+            vazio={
+              <EmptyState
+                icone={FilterX}
+                titulo="Nenhum síndico encontrado"
+                descricao="Confira a busca ou mostre todos os síndicos."
+                acao={<Button onClick={() => mudar({ busca: '', condominio: '' })}>Mostrar todos</Button>}
+              />
+            }
+          />
+        </>
+      )}
     </>
   )
 }

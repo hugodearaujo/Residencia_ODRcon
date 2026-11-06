@@ -1,14 +1,165 @@
-// Dados: useChamadosOdrcon({ status, condominioId }) → ChamadoLinha[] · <StatusChamadoBadge>
-import { PageHeader } from '@/components/ui'
+import { CircleCheck, FilterX, LifeBuoy } from 'lucide-react'
+import { useId, useMemo } from 'react'
+import { useChamadosOdrcon, useCondominios } from '@/api/odrcon'
+import type { ChamadoLinha, StatusChamado } from '@/api/tipos'
+import { Button, EmptyState, ErrorState, PageHeader, Select, SkeletonTexto } from '@/components/ui'
+import { cx } from '@/lib/cx'
+import { formatarNumero, pluralizar } from '@/lib/formato'
+import { useFiltrosUrl } from '@/lib/url'
+import { ListaChamados } from '../componentes/ListaChamados'
+
+type Situacao = 'pendentes' | StatusChamado | 'todos'
+
+const SITUACOES: { valor: Situacao; rotulo: string }[] = [
+  { valor: 'pendentes', rotulo: 'Pendentes' },
+  { valor: 'aberto', rotulo: 'Abertos' },
+  { valor: 'em_atendimento', rotulo: 'Em atendimento' },
+  { valor: 'resolvido', rotulo: 'Resolvidos' },
+  { valor: 'todos', rotulo: 'Todos' },
+]
+
+function naSituacao(c: ChamadoLinha, situacao: Situacao): boolean {
+  if (situacao === 'todos') return true
+  if (situacao === 'pendentes') return c.status !== 'resolvido'
+  return c.status === situacao
+}
 
 export default function Suporte() {
+  // Uma consulta só (a mesma do contador do menu); os filtros são aplicados aqui.
+  const consulta = useChamadosOdrcon()
+  const condominios = useCondominios()
+  const idSituacao = useId()
+  const idCondominio = useId()
+  const [filtros, mudar] = useFiltrosUrl({ situacao: 'pendentes', condominio: '' })
+  const situacao = (SITUACOES.some((s) => s.valor === filtros.situacao) ? filtros.situacao : 'pendentes') as Situacao
+  const todos = consulta.data
+
+  const doCondominio = useMemo(
+    () => (todos ?? []).filter((c) => !filtros.condominio || c.condominio.id === filtros.condominio),
+    [todos, filtros.condominio],
+  )
+  const lista = doCondominio.filter((c) => naSituacao(c, situacao))
+
+  const opcoesCondominio = useMemo(() => {
+    const contagem = new Map<string, { nome: string; n: number }>()
+    for (const c of todos ?? []) {
+      const atual = contagem.get(c.condominio.id)
+      contagem.set(c.condominio.id, { nome: c.condominio.nome, n: (atual?.n ?? 0) + 1 })
+    }
+    if (filtros.condominio && !contagem.has(filtros.condominio)) {
+      const nome = condominios.data?.find((c) => c.id === filtros.condominio)?.nome
+      if (nome) contagem.set(filtros.condominio, { nome, n: 0 })
+    }
+    return [...contagem].sort((a, b) => a[1].nome.localeCompare(b[1].nome, 'pt-BR'))
+  }, [todos, condominios.data, filtros.condominio])
+
+  const naoLidos = (todos ?? []).filter((c) => c.naoLido).length
+  const atrasados = (todos ?? []).filter((c) => c.status !== 'resolvido' && (c.semRespostaHaHoras ?? 0) >= 48).length
+  const pendentes = (todos ?? []).filter((c) => c.status !== 'resolvido').length
+
   return (
     <>
       <PageHeader
         titulo="Suporte"
-        descricao="Chamados dos síndicos: não lidos primeiro."
-      />
-      <p className="text-base text-tinta-2">Aqui vai a fila de chamados com filtros por status e condomínio.</p>
+        descricao="Chamados que os síndicos abrem pelo painel. Os não lidos vêm primeiro."
+      >
+        {todos && (
+          <p className="text-base text-tinta-2">
+            <Resumo valor={naoLidos} texto={naoLidos === 1 ? 'não lido' : 'não lidos'} destaque={naoLidos > 0} />
+            {' · '}
+            <Resumo valor={atrasados} texto="sem resposta há mais de 48 h" destaque={atrasados > 0} />
+            {' · '}
+            <Resumo valor={pendentes} texto={pendentes === 1 ? 'pendente' : 'pendentes'} />
+          </p>
+        )}
+      </PageHeader>
+
+      {consulta.isError ? (
+        <ErrorState erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} />
+      ) : todos && todos.length === 0 ? (
+        <EmptyState
+          icone={LifeBuoy}
+          titulo="Nenhum chamado ainda"
+          descricao="Quando um síndico abrir um chamado pelo painel, ele aparece aqui. O WhatsApp da ODRCon continua valendo para quem preferir."
+        />
+      ) : (
+        <>
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+            <div className="flex items-center gap-2">
+              <label htmlFor={idSituacao} className="w-28 shrink-0 text-base text-tinta-2 sm:w-auto">
+                Situação
+              </label>
+              <Select
+                id={idSituacao}
+                value={situacao}
+                onChange={(e) => mudar({ situacao: e.target.value })}
+                className="min-w-0 flex-1 sm:w-56 sm:flex-none"
+              >
+                {SITUACOES.map((s) => (
+                  <option key={s.valor} value={s.valor}>
+                    {s.rotulo} ({formatarNumero(doCondominio.filter((c) => naSituacao(c, s.valor)).length)})
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor={idCondominio} className="w-28 shrink-0 text-base text-tinta-2 sm:w-auto">
+                Condomínio
+              </label>
+              <Select
+                id={idCondominio}
+                value={filtros.condominio}
+                onChange={(e) => mudar({ condominio: e.target.value })}
+                className="min-w-0 flex-1 sm:w-72 sm:flex-none"
+              >
+                <option value="">Todos</option>
+                {opcoesCondominio.map(([id, { nome, n }]) => (
+                  <option key={id} value={id}>
+                    {nome} ({formatarNumero(n)})
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+
+          {consulta.isPending ? (
+            <div className="rounded-md border border-fio bg-superficie p-4">
+              <SkeletonTexto linhas={5} rotulo="Carregando chamados…" />
+            </div>
+          ) : lista.length === 0 ? (
+            situacao === 'pendentes' && doCondominio.length > 0 ? (
+              <EmptyState
+                icone={CircleCheck}
+                titulo="Nenhum chamado pendente"
+                descricao="Tudo respondido por aqui. Os resolvidos continuam guardados."
+                acao={<Button onClick={() => mudar({ situacao: 'resolvido' })}>Ver resolvidos</Button>}
+              />
+            ) : (
+              <EmptyState
+                icone={FilterX}
+                titulo="Nenhum chamado com esses filtros"
+                descricao="Mude a situação ou o condomínio para ver outros chamados."
+                acao={<Button onClick={() => mudar({ situacao: 'todos', condominio: '' })}>Mostrar todos</Button>}
+              />
+            )
+          ) : (
+            <>
+              <p role="status" className="mb-2 text-sm text-tinta-2">
+                {pluralizar(lista.length, 'chamado', 'chamados')}
+              </p>
+              <ListaChamados chamados={lista} className={cx(consulta.isPlaceholderData && 'opacity-60')} />
+            </>
+          )}
+        </>
+      )}
     </>
+  )
+}
+
+function Resumo({ valor, texto, destaque }: { valor: number; texto: string; destaque?: boolean }) {
+  return (
+    <span className={destaque ? 'font-semibold text-tinta' : undefined}>
+      {formatarNumero(valor)} {texto}
+    </span>
   )
 }

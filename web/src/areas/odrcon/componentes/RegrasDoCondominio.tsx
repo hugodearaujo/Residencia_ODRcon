@@ -1,0 +1,222 @@
+// Regras do condomínio (regimento e estatuto vigentes) e a publicação de uma versão nova.
+
+import { ChevronDown, ChevronUp, FilePlus2, ScrollText, Send } from 'lucide-react'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import { usePublicarRegraOdrcon, useRegrasOdrcon } from '@/api/odrcon'
+import type { Documento, TipoDocumento } from '@/api/tipos'
+import {
+  Button,
+  Callout,
+  DocumentoTexto,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  Section,
+  Select,
+  SkeletonTexto,
+  Textarea,
+  toast,
+} from '@/components/ui'
+import { formatarData } from '@/lib/formato'
+import { ROTULO_TIPO_DOCUMENTO } from '@/lib/rotulos'
+import { AvisoDeErro, camposDoErro, formatarDiaIso } from './comum'
+import { focarPrimeiroErro } from './foco'
+
+const TIPOS: TipoDocumento[] = ['regimento', 'estatuto']
+
+function subtitulo(doc: Documento): string {
+  return [
+    ROTULO_TIPO_DOCUMENTO[doc.tipo],
+    `versão ${doc.versao}`,
+    doc.dataVigencia ? `vigente desde ${formatarDiaIso(doc.dataVigencia)}` : null,
+    `publicada em ${formatarData(doc.atualizadoEm)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+export function RegrasDoCondominio({ condominioId, id, className }: { condominioId: string; id?: string; className?: string }) {
+  const regras = useRegrasOdrcon(condominioId)
+  const [publicando, setPublicando] = useState(false)
+  const lista = regras.data ?? []
+
+  return (
+    <Section
+      id={id}
+      titulo="Regras do condomínio"
+      descricao="Regimento e estatuto vigentes: é o texto que a SophIA consulta nas mediações."
+      acoes={
+        !publicando && (
+          <Button tamanho="sm" icone={FilePlus2} onClick={() => setPublicando(true)} disabled={regras.isPending}>
+            Publicar nova versão
+          </Button>
+        )
+      }
+      className={className}
+    >
+      {publicando && <FormNovaVersao condominioId={condominioId} vigentes={lista} aoFechar={() => setPublicando(false)} />}
+      {regras.isPending ? (
+        <SkeletonTexto linhas={2} />
+      ) : regras.isError ? (
+        <ErrorState erro={regras.error} aoTentarDeNovo={() => void regras.refetch()} />
+      ) : lista.length === 0 ? (
+        !publicando && (
+          <EmptyState
+            compacto
+            icone={ScrollText}
+            titulo="Nenhuma regra publicada"
+            descricao="Sem o regimento, a SophIA media só com bom senso. Publique o texto do condomínio."
+            acao={
+              <Button tamanho="sm" icone={FilePlus2} onClick={() => setPublicando(true)}>
+                Publicar regimento
+              </Button>
+            }
+          />
+        )
+      ) : (
+        <ul className="divide-y divide-fio border-y border-fio">
+          {lista.map((doc) => (
+            <ItemRegra key={doc.id} doc={doc} />
+          ))}
+        </ul>
+      )}
+    </Section>
+  )
+}
+
+function ItemRegra({ doc }: { doc: Documento }) {
+  const [aberto, setAberto] = useState(false)
+  const idTexto = useId()
+  return (
+    <li className="py-3.5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="min-w-0">
+          <p className="font-semibold text-tinta">{doc.titulo}</p>
+          <p className="mt-0.5 text-sm text-tinta-2">{subtitulo(doc)}</p>
+        </div>
+        <Button
+          tamanho="sm"
+          variante="discreto"
+          iconeDireita={aberto ? ChevronUp : ChevronDown}
+          aria-expanded={aberto}
+          aria-controls={idTexto}
+          onClick={() => setAberto((a) => !a)}
+          className="self-start sm:self-center"
+        >
+          {aberto ? 'Esconder o texto' : 'Ler o texto'}
+        </Button>
+      </div>
+      <div id={idTexto} hidden={!aberto}>
+        {aberto && <DocumentoTexto titulo={doc.titulo} subtitulo={subtitulo(doc)} texto={doc.conteudo} className="mt-4" />}
+      </div>
+    </li>
+  )
+}
+
+function FormNovaVersao({
+  condominioId,
+  vigentes,
+  aoFechar,
+}: {
+  condominioId: string
+  vigentes: Documento[]
+  aoFechar: () => void
+}) {
+  const publicar = usePublicarRegraOdrcon(condominioId)
+  const form = useRef<HTMLFormElement>(null)
+  const idTitulo = useId()
+  const inicial = vigentes[0]?.tipo ?? 'regimento'
+  const daVersao = (tipo: TipoDocumento) => vigentes.find((d) => d.tipo === tipo)
+  const [tipo, setTipo] = useState<TipoDocumento>(inicial)
+  const [titulo, setTitulo] = useState(daVersao(inicial)?.titulo ?? '')
+  const [conteudo, setConteudo] = useState(daVersao(inicial)?.conteudo ?? '')
+  const [vigencia, setVigencia] = useState('')
+  const [tentou, setTentou] = useState(false)
+  const servidor = camposDoErro(publicar.error)
+  const atual = daVersao(tipo)
+
+  const erros = {
+    titulo: tentou && !titulo.trim() ? 'Informe o título.' : servidor.titulo,
+    conteudo: tentou && !conteudo.trim() ? 'O texto não pode ficar vazio.' : servidor.conteudo,
+    dataVigencia: servidor.dataVigencia,
+  }
+
+  const trocarTipo = (novo: TipoDocumento) => {
+    setTipo(novo)
+    // começa do texto vigente daquele tipo, para editar só o que mudou
+    setTitulo(daVersao(novo)?.titulo ?? ROTULO_TIPO_DOCUMENTO[novo])
+    setConteudo(daVersao(novo)?.conteudo ?? '')
+  }
+
+  const enviar = (evento: FormEvent<HTMLFormElement>) => {
+    evento.preventDefault()
+    setTentou(true)
+    if (!titulo.trim() || !conteudo.trim()) {
+      focarPrimeiroErro(form.current)
+      return
+    }
+    publicar.mutate(
+      { tipo, titulo: titulo.trim(), conteudo, dataVigencia: vigencia || null },
+      {
+        onSuccess: (doc) => {
+          toast({ titulo: `${ROTULO_TIPO_DOCUMENTO[doc.tipo]}: versão ${doc.versao} publicada` })
+          aoFechar()
+        },
+        onError: () => focarPrimeiroErro(form.current),
+      },
+    )
+  }
+
+  return (
+    <form
+      ref={form}
+      onSubmit={enviar}
+      noValidate
+      aria-labelledby={idTitulo}
+      className="mb-6 flex max-w-[72ch] flex-col gap-5 border-b border-fio pb-6"
+    >
+      <h3 id={idTitulo} className="text-lg font-semibold text-tinta">
+        Nova versão
+      </h3>
+      <Callout tom="info">
+        {atual
+          ? `Ao publicar, a versão ${atual.versao} deixa de valer e a SophIA passa a usar o texto novo nas mediações. As anteriores ficam no histórico.`
+          : 'Ao publicar, a SophIA passa a usar este texto nas mediações deste condomínio.'}
+      </Callout>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field rotulo="Documento">
+          <Select value={tipo} onChange={(e) => trocarTipo(e.target.value as TipoDocumento)}>
+            {TIPOS.map((t) => (
+              <option key={t} value={t}>
+                {ROTULO_TIPO_DOCUMENTO[t]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field rotulo="Vigente desde" opcional erro={erros.dataVigencia}>
+          <Input type="date" value={vigencia} onChange={(e) => setVigencia(e.target.value)} />
+        </Field>
+      </div>
+      <Field rotulo="Título" erro={erros.titulo}>
+        <Input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={200} />
+      </Field>
+      <Field
+        rotulo="Texto"
+        ajuda={atual ? 'Começa com o texto vigente: altere o que mudou.' : 'Cole o texto completo, como foi aprovado em assembleia.'}
+        erro={erros.conteudo}
+      >
+        <Textarea value={conteudo} onChange={(e) => setConteudo(e.target.value)} rows={14} />
+      </Field>
+      <AvisoDeErro erro={publicar.error} titulo="Não foi possível publicar" camposVisiveis={['titulo', 'conteudo', 'dataVigencia']} />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variante="primario" icone={Send} carregando={publicar.isPending}>
+          Publicar versão
+        </Button>
+        <Button variante="discreto" onClick={aoFechar}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  )
+}

@@ -1,14 +1,20 @@
-// Dados: useCondominios() → CondominioLinha[] · <Table> + useOrdenacao, <DemoTag>
-import { PageHeader } from '@/components/ui'
+import { Plus } from 'lucide-react'
+import { ButtonLink, PageHeader } from '@/components/ui'
+import { TabelaCondominios } from '../componentes/TabelaCondominios'
 
 export default function Condominios() {
   return (
     <>
       <PageHeader
         titulo="Condomínios"
-        descricao="Todos os condomínios atendidos, com uso, adesão e motivos de atenção."
+        descricao="A carteira inteira: uso da SophIA, adesão dos moradores, resultado das mediações e o que precisa de atenção."
+        acoes={
+          <ButtonLink to="/odrcon/condominios/novo" variante="primario" icone={Plus}>
+            Cadastrar condomínio
+          </ButtonLink>
+        }
       />
-      <p className="text-base text-tinta-2">Aqui vai a tabela de condomínios (ordenável) e o botão para cadastrar um condomínio novo.</p>
+      <TabelaCondominios />
     </>
   )
 }
