@@ -156,9 +156,10 @@ export function Table<T>({
                           className={cx(
                             'px-4 py-3 align-middle tabular-nums',
                             ALINHAMENTO[coluna.alinhar ?? 'esquerda'],
-                            'max-lg:flex max-lg:min-h-8 max-lg:items-baseline max-lg:justify-between max-lg:gap-4 max-lg:px-0 max-lg:py-1 max-lg:text-right',
+                            'max-lg:flex max-lg:min-h-8 max-lg:items-baseline max-lg:justify-between max-lg:gap-4 max-lg:px-0 max-lg:py-1',
+                            // No celular, o valor fica à direita do rótulo; a coluna principal vira o título do bloco, à esquerda.
                             !principal &&
-                              'max-lg:before:shrink-0 max-lg:before:text-left max-lg:before:text-sm max-lg:before:text-tinta-2 max-lg:before:content-[attr(data-rotulo)]',
+                              'max-lg:text-right max-lg:before:shrink-0 max-lg:before:text-left max-lg:before:text-sm max-lg:before:text-tinta-2 max-lg:before:content-[attr(data-rotulo)]',
                             principal && 'max-lg:pb-1.5 max-lg:text-left max-lg:text-lg max-lg:font-semibold',
                             coluna.ocultarNoMobile && 'max-lg:hidden',
                             coluna.className,
