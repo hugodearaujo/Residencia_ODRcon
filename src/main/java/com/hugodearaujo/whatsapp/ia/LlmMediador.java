@@ -1,30 +1,22 @@
 package com.hugodearaujo.whatsapp.ia;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
 
 import com.hugodearaujo.whatsapp.odr.Documento;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Mediador via qualquer endpoint compatível com OpenAI /v1/chat/completions. */
+/** A SophIA: os prompts da ODRcom (e os nossos), enviados ao modelo configurado em {@link ChatLlm}. */
 @Component
 public class LlmMediador implements Mediador {
 
@@ -86,40 +78,34 @@ public class LlmMediador implements Mediador {
     private static final String PROMPT_PROPOSTA_SISTEMA = "Você é SophIA, uma IA de mediação de conflitos. "
             + "Responda sempre em português brasileiro, de forma clara e conciliadora.";
 
-    private final RestClient http;
-    private final ObjectMapper json;
-    private final String modelo;
-    private final boolean desligarRaciocinio;
+    /** Esquema da resposta do detector (structured outputs no Claude). */
+    private static final Map<String, Object> ESQUEMA_GRAVIDADE = Map.of(
+            "type", "object",
+            "properties", Map.of(
+                    "critico", Map.of("type", "boolean"),
+                    "categoria", Map.of("type", "string",
+                            "enum", List.of("crime", "violencia", "sexual", "risco", "discriminacao", "nenhuma")),
+                    "motivo", Map.of("type", "string")),
+            "required", List.of("critico", "categoria", "motivo"),
+            "additionalProperties", false);
 
-    public LlmMediador(@Value("${ia.url}") String url,
-                       @Value("${ia.modelo}") String modelo,
-                       @Value("${ia.api-key}") String apiKey,
-                       @Value("${ia.desligar-raciocinio}") boolean desligarRaciocinio,
-                       @Value("${ia.timeout}") Duration timeout,
-                       ObjectMapper json) {
+    private final ChatLlm llm;
+    private final ObjectMapper json;
+
+    public LlmMediador(ChatLlm llm, ObjectMapper json) {
+        this.llm = llm;
         this.json = json;
-        // HTTP/1.1 explícito: o JDK tenta upgrade h2c em http://, e o llama.cpp não gosta
-        HttpClient cliente = HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(Duration.ofSeconds(5))
-                .build();
-        JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(cliente);
-        fabrica.setReadTimeout(timeout);
-        RestClient.Builder builder = RestClient.builder()
-                .requestFactory(fabrica)
-                .baseUrl(url)
-                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
-        if (!apiKey.isBlank()) {
-            builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey);
-        }
-        this.http = builder.build();
-        this.modelo = modelo;
-        this.desligarRaciocinio = desligarRaciocinio;
     }
 
     @Override
     public Avaliacao avaliarGravidade(String texto) {
-        String resposta = chat(PROMPT_GRAVIDADE, "Mensagem:\n\"" + texto + "\"", 0.0, 300, true);
+        String resposta;
+        try {
+            resposta = llm.chat(PROMPT_GRAVIDADE, "Mensagem:\n\"" + texto + "\"", 300, 0.0, ESQUEMA_GRAVIDADE);
+        } catch (RecusaDaIaException e) {
+            // os filtros de segurança do modelo barraram até a análise: tratamos como caso crítico
+            return new Avaliacao(true, "recusado", "a IA se recusou a analisar o texto (" + e.categoria() + ")");
+        }
         int ini = resposta.indexOf('{');
         int fim = resposta.lastIndexOf('}');
         if (ini < 0 || fim < ini) {
@@ -324,33 +310,7 @@ public class LlmMediador implements Mediador {
     }
 
     private String chat(String sistema, String usuario, double temperatura, int maxTokens) {
-        return chat(sistema, usuario, temperatura, maxTokens, false);
-    }
-
-    private String chat(String sistema, String usuario, double temperatura, int maxTokens, boolean respostaJson) {
-        Map<String, Object> corpo = new LinkedHashMap<>();
-        corpo.put("model", modelo);
-        corpo.put("temperature", temperatura);
-        corpo.put("max_tokens", maxTokens);
-        corpo.put("messages", List.of(
-                Map.of("role", "system", "content", sistema),
-                Map.of("role", "user", "content", usuario)));
-        if (respostaJson) {
-            corpo.put("response_format", Map.of("type", "json_object"));
-        }
-        if (desligarRaciocinio) {
-            corpo.put("chat_template_kwargs", Map.of("enable_thinking", false));
-            corpo.put("reasoning_effort", "low");
-        }
-        long inicio = System.currentTimeMillis();
-        JsonNode resposta = http.post().uri("/chat/completions").body(corpo).retrieve().body(JsonNode.class);
-        String conteudo = resposta.path("choices").path(0).path("message").path("content").asString("")
-                .replaceAll("(?s)<think>.*?</think>", "").trim();
-        log.info("IA respondeu em {} ms ({} caracteres)", System.currentTimeMillis() - inicio, conteudo.length());
-        if (conteudo.isBlank()) {
-            throw new IllegalStateException("IA devolveu resposta vazia");
-        }
-        return conteudo;
+        return llm.chat(sistema, usuario, maxTokens, temperatura, null);
     }
 
     private static String documentosCompletos(List<Documento> documentos) {

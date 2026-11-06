@@ -28,6 +28,7 @@ import com.hugodearaujo.whatsapp.client.WhatsappClient;
 import com.hugodearaujo.whatsapp.client.WhatsappClient.Botao;
 import com.hugodearaujo.whatsapp.client.WhatsappClient.Opcao;
 import com.hugodearaujo.whatsapp.ia.Mediador;
+import com.hugodearaujo.whatsapp.ia.RecusaDaIaException;
 import com.hugodearaujo.whatsapp.odr.ConversaCaso;
 import com.hugodearaujo.whatsapp.odr.Morador;
 import com.hugodearaujo.whatsapp.odr.OdrRepository;
@@ -299,7 +300,15 @@ public class MediacaoService {
     public Moderacao moderar(String original, Supplier<String> reescrever) {
         CompletableFuture<Mediador.Avaliacao> gravidade =
                 CompletableFuture.supplyAsync(() -> ia.avaliarGravidade(original), executor);
-        String texto = reescrever.get();
+        String texto;
+        try {
+            texto = reescrever.get();
+        } catch (RecusaDaIaException e) {
+            // se os filtros de segurança do modelo barram até a reescrita, o caso é grave
+            log.warn("IA recusou reescrever o texto ({}), tratando como caso crítico", e.categoria());
+            return new Moderacao(null, new Mediador.Avaliacao(true, "recusado",
+                    "a IA se recusou a reescrever o texto (" + e.categoria() + ")"));
+        }
         Mediador.Avaliacao avaliacao;
         try {
             avaliacao = gravidade.get(60, TimeUnit.SECONDS);
