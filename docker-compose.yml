@@ -1,0 +1,8 @@
+services:
+  odrcon-painel:
+    build: .
+    container_name: odrcon-painel
+    ports:
+      - "8091:8080"   # Mac:8091 (rota do Cloudflare) -> Spring:8080 dentro do container
+    env_file: .env
+    restart: unless-stopped
