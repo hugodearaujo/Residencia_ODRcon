@@ -1,0 +1,156 @@
+/*
+  Tokens do painel ODRCon: sinalização predial.
+  Os valores moram em :root (use var(--placa) em SVG e estilos inline) e o
+  Tailwind os expõe como classes via @theme inline: bg-chao, text-tinta-2,
+  border-fio, bg-acordo-fundo, fill-luz, outline-marca...
+  A paleta padrão do Tailwind foi removida de propósito: só estas cores existem.
+  Contraste conferido (WCAG AA) para todos os pares de texto usados abaixo.
+*/
+
+:root {
+  /* Chão e superfícies (concreto claro e frio) */
+  --chao: #eef0ee;           /* fundo da página */
+  --superficie: #f8f9f8;     /* painéis, campos */
+  --superficie-2: #e6e9e7;   /* segunda camada: barras de ferramentas, cabeçalho de tabela, hover */
+  --fio: #cdd3d1;            /* fios de 1px que separam regiões */
+  --fio-controle: #7b8682;   /* borda de campos e controles: 3,3:1 sobre o chão */
+
+  /* Texto */
+  --tinta: #13202d;          /* 14,4:1 sobre o chão */
+  --tinta-2: #45525f;        /* secundário: 7,0:1 */
+  --tinta-3: #66717c;        /* terciário, só texto grande ou em negrito: 4,3:1 */
+
+  /* Placa de acrílico (barra lateral, painel do login, corpo da fachada) */
+  --placa: #0b2e57;
+  --placa-2: #123b6b;        /* hover e item ativo sobre a placa */
+  --placa-fio: #24507f;      /* fios sobre a placa */
+  --gravado: #f1f5f9;        /* texto sobre a placa: 12,4:1 */
+  --gravado-2: #b8c6d6;      /* texto secundário sobre a placa: 7,8:1 */
+
+  /* Ação principal sobre fundo claro */
+  --marca: #0a4a8f;          /* 7,7:1 sobre o chão */
+  --marca-forte: #083c75;    /* hover/pressionado do botão principal */
+  --marca-fundo: #e1eaf4;    /* seleção suave (linha selecionada, item ativo claro) */
+
+  /* Luz de janela (unidade com morador) */
+  --luz: #f2b84b;
+  --luz-suave: #f8d58c;
+  --janela-apagada: #1b416e;
+
+  /* Estados: texto / fundo (todos >= 5:1) */
+  --acordo: #1e6b45;
+  --acordo-fundo: #e3f1e8;
+  --pendente: #8a5a00;
+  --pendente-fundo: #fbefd5;
+  --sem-acordo: #8e3b22;
+  --sem-acordo-fundo: #f6e3dc;
+  --critico: #a61b1b;
+  --critico-fundo: #fbe4e2;
+  --info: #1d5c99;
+  --info-fundo: #e3edf7;
+
+  /* Sobreposições (diálogos, sheets) */
+  --veu: rgb(11 46 87 / 0.45);
+
+  /* Anel de foco: --marca sobre fundo claro; .sobre-placa troca para --luz */
+  --anel: var(--marca);
+}
+
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+
+  /* Archivo para tudo (variável, com eixo de largura) */
+  --font-sans: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+
+  /* Escala fixa em rem; corpo = text-base (15px) */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+
+  /* Raio pequeno: rounded-sm (4px) e rounded-md (6px) */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  /* Sombra só em sobreposição real (menus, diálogos, toasts) */
+  --shadow-sobreposicao: 0 12px 32px -8px rgb(11 32 52 / 0.22), 0 2px 6px rgb(11 32 52 / 0.1);
+
+  /* Movimento: saída exponencial */
+  --ease-saida: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  --color-chao: var(--chao);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-fio: var(--fio);
+  --color-fio-controle: var(--fio-controle);
+
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+
+  --color-placa: var(--placa);
+  --color-placa-2: var(--placa-2);
+  --color-placa-fio: var(--placa-fio);
+  --color-gravado: var(--gravado);
+  --color-gravado-2: var(--gravado-2);
+
+  --color-marca: var(--marca);
+  --color-marca-forte: var(--marca-forte);
+  --color-marca-fundo: var(--marca-fundo);
+
+  --color-luz: var(--luz);
+  --color-luz-suave: var(--luz-suave);
+  --color-janela-apagada: var(--janela-apagada);
+
+  --color-acordo: var(--acordo);
+  --color-acordo-fundo: var(--acordo-fundo);
+  --color-pendente: var(--pendente);
+  --color-pendente-fundo: var(--pendente-fundo);
+  --color-sem-acordo: var(--sem-acordo);
+  --color-sem-acordo-fundo: var(--sem-acordo-fundo);
+  --color-critico: var(--critico);
+  --color-critico-fundo: var(--critico-fundo);
+  --color-info: var(--info);
+  --color-info-fundo: var(--info-fundo);
+
+  --color-veu: var(--veu);
+  --color-anel: var(--anel);
+}
+
+/* Utilitários do mundo predial */
+
+/* Numeral de unidade e rótulo de placa: Archivo condensado, como placa de porta */
+@utility placa-numero {
+  font-stretch: 75%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* Região sobre a placa azul: foco âmbar, seleção âmbar */
+@utility sobre-placa {
+  --anel: var(--luz);
+  background-color: var(--placa);
+  color: var(--gravado);
+}
