@@ -1,5 +1,5 @@
 # Etapa 1: compila as telas (React + Vite)
-FROM node:22-alpine AS web
+FROM node:22-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
