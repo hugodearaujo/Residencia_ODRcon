@@ -19,6 +19,8 @@
 
   <properties>
     <java.version>25</java.version>
+    <!-- Pasta de build trocável (-Dpainel.build.dir=...) para duas compilações em paralelo -->
+    <painel.build.dir>${project.basedir}/target</painel.build.dir>
   </properties>
 
   <dependencies>
@@ -52,9 +54,15 @@
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-test</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
+    <directory>${painel.build.dir}</directory>
     <finalName>painel-api</finalName>
     <plugins>
       <plugin>
