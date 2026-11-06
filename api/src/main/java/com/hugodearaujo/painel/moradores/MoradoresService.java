@@ -35,11 +35,10 @@ public class MoradoresService {
             select p.user_id, p.full_name, p.phone,
                    array_agg(distinct cr.unidade) as unidades,
                    exists (select 1 from auth.users u where u.id = p.user_id) as tem_login,
-                   (exists (select 1 from public.requerimentos r
-                             where r.condominio_id = :cid and r.tipo = 'mediacao' and r.requerente_id = p.user_id)
-                    or exists (select 1 from public.conversas c join public.requerimentos r on r.id = c.requerimento_id
-                                where r.condominio_id = :cid and r.tipo = 'mediacao' and c.tipo = 'usuario'
-                                  and c.user_id = p.user_id)) as usou,
+                   -- "usou a SophIA" = foi parte (requerente ou requerido) de um diálogo aqui, como na adesão das métricas
+                   exists (select 1 from public.requerimentos r
+                            where r.condominio_id = :cid and r.tipo = 'mediacao'
+                              and (r.requerente_id = p.user_id or r.requerido_id = p.user_id)) as usou,
                    (select max(r.created_at) from public.requerimentos r
                      where r.condominio_id = :cid and r.tipo = 'mediacao'
                        and (r.requerente_id = p.user_id or r.requerido_id = p.user_id)) as ultimo
@@ -109,7 +108,7 @@ public class MoradoresService {
         String n = nome(nome);
         String tel = null;
         if (telefone != null && !telefone.isBlank()) {
-            tel = Telefones.mascara(telefone);
+            tel = Telefones.mascaraOuAtual(telefone, telefoneDe(userId));
             if (tel == null) {
                 throw ApiException.invalido("telefone", Telefones.MENSAGEM_INVALIDO);
             }

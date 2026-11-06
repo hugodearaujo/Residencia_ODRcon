@@ -74,7 +74,8 @@ public class DialogosService {
 
     /**
      * Casos com o síndico em que ele é o requerido (é parte: pode ler a descrição). Ordem: vez dele
-     * (mais antigo primeiro), aguardando o morador, encerrados dos últimos 30 dias (mais recente primeiro).
+     * (esperando há mais tempo primeiro, pela última movimentação, como o maisAntigoDesde do resumo),
+     * aguardando o morador, encerrados dos últimos 30 dias (mais recente primeiro).
      */
     public List<ItemComVoce> comVoce(UUID cid, UUID eu) {
         List<Caso> lista = new ArrayList<>(casos.comSindico(cid, eu));
@@ -82,7 +83,7 @@ public class DialogosService {
         lista.sort(Comparator.comparingInt(DialogosService::grupoComVoce)
                 .thenComparing((a, b) -> grupoComVoce(a) == 2
                         ? b.encerradoEm().compareTo(a.encerradoEm())
-                        : a.criadoEm().compareTo(b.criadoEm())));
+                        : a.atualizadoEm().compareTo(b.atualizadoEm())));
         Map<UUID, String> descricoes = casos.textoDescricoes(lista.stream().map(Caso::id).toList());
         Map<UUID, String> nomes = casos.nomes(lista.stream().map(Caso::requerenteId).distinct().toList());
         return lista.stream().map(c -> new ItemComVoce(c.id(), origem(c), c.estado(), vezDe(c), c.criadoEm(),

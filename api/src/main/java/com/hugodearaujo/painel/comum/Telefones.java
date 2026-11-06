@@ -73,6 +73,18 @@ public final class Telefones {
         return d;
     }
 
+    /**
+     * Valida e põe na máscara; mas se o número não mudou em relação ao que já está gravado (mesmos
+     * dígitos), devolve o gravado como está, mesmo fora do padrão (os dados de demonstração usam DDD 00).
+     * Devolve null se o novo número for inválido.
+     */
+    public static String mascaraOuAtual(String novo, String atual) {
+        if (atual != null && !digitos(atual).isEmpty() && digitos(atual).equals(digitos(novo))) {
+            return atual;
+        }
+        return mascara(novo);
+    }
+
     public static boolean mesmo(String a, String b) {
         String ca = canonico(a);
         return !ca.isEmpty() && ca.equals(canonico(b));

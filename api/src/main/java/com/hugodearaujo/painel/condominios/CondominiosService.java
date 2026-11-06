@@ -77,8 +77,9 @@ public class CondominiosService {
     /** @param comNomeECnpj true na área da ODRCon (só ela altera nome e CNPJ). */
     @Transactional
     public CondominioDados salvar(UUID id, UUID autor, Dados d, boolean comNomeECnpj) {
-        Dados v = validar(d, comNomeECnpj);
-        dados(id); // 404 antes de gravar
+        String telefoneAtual = jdbc.sql("select telefone from public.condominios where id = :id").param("id", id)
+                .query(String.class).optional().orElseThrow(() -> ApiException.naoEncontrado("Condomínio"));
+        Dados v = validar(d, comNomeECnpj, telefoneAtual);
         if (comNomeECnpj) {
             exigirCnpjLivre(v.cnpj(), id);
         }
@@ -98,7 +99,7 @@ public class CondominiosService {
     /** Condomínio novo com as unidades geradas, numa transação. */
     @Transactional
     public CondominioDados cadastrar(UUID autor, Dados d, GeradorUnidades gerador) {
-        Dados v = validar(d, true);
+        Dados v = validar(d, true, null);
         List<UnidadeNova> unidades = gerar(gerador);
         exigirCnpjLivre(v.cnpj(), null);
         auditoria.como(autor);
@@ -196,7 +197,8 @@ public class CondominiosService {
 
     // ---------- validação dos dados ----------
 
-    static Dados validar(Dados d, boolean comNomeECnpj) {
+    /** @param telefoneAtual o gravado: se o número não mudou, fica como está (ver Telefones.mascaraOuAtual). */
+    static Dados validar(Dados d, boolean comNomeECnpj, String telefoneAtual) {
         if (d == null) {
             throw ApiException.invalido("dados", "Informe os dados do condomínio.");
         }
@@ -220,7 +222,7 @@ public class CondominiosService {
         if (endereco == null || endereco.length() < 3 || endereco.length() > 300) {
             erros.put("endereco", "Informe o endereço.");
         }
-        String telefone = Telefones.mascara(d.telefone());
+        String telefone = Telefones.mascaraOuAtual(d.telefone(), telefoneAtual);
         if (telefone == null) {
             erros.put("telefone", Telefones.MENSAGEM_INVALIDO);
         }

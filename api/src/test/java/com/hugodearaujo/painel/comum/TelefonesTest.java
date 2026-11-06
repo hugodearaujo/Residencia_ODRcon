@@ -33,6 +33,16 @@ class TelefonesTest {
     }
 
     @Test
+    void numeroQueNaoMudouFicaComoEstaGravado() {
+        // dados de demonstração usam DDD 00 de propósito; editar só o nome não pode travar no telefone
+        assertThat(Telefones.mascaraOuAtual("(00) 92217-2042", "(00) 92217-2042")).isEqualTo("(00) 92217-2042");
+        assertThat(Telefones.mascaraOuAtual("00922172042", "(00) 92217-2042")).isEqualTo("(00) 92217-2042");
+        assertThat(Telefones.mascaraOuAtual("(00) 92217-2043", "(00) 92217-2042")).isNull();
+        assertThat(Telefones.mascaraOuAtual("79988361716", "(00) 92217-2042")).isEqualTo("(79) 98836-1716");
+        assertThat(Telefones.mascaraOuAtual("79988361716", null)).isEqualTo("(79) 98836-1716");
+    }
+
+    @Test
     void gravadoAquiCasaComOQueOBotRecebe() {
         String gravado = Telefones.mascara("79 98836-1716");
         // as formas em que o WhatsApp entrega o "from"

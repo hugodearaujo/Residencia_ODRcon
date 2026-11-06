@@ -62,7 +62,9 @@ public class ContaController {
                         HttpServletRequest req, HttpServletResponse res) {
         String telefone = null;
         if (pedido.telefone() != null && !pedido.telefone().isBlank()) {
-            telefone = Telefones.mascara(pedido.telefone());
+            String atual = jdbc.sql("select phone from public.profiles where user_id = :u").param("u", eu.id())
+                    .query(String.class).optional().orElse(null);
+            telefone = Telefones.mascaraOuAtual(pedido.telefone(), atual);
             if (telefone == null) {
                 throw ApiException.invalido("telefone", Telefones.MENSAGEM_INVALIDO);
             }
