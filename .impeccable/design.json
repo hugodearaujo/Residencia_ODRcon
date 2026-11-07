@@ -1,0 +1,779 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-07T00:40:46+00:00",
+  "title": "Design System: Painel ODRCon",
+  "extensions": {
+    "colorMeta": {
+      "placa": {
+        "role": "primary",
+        "displayName": "Azul-Placa",
+        "canonical": "#0b2e57",
+        "tonalRamp": [
+          "oklch(15% 0.043 255.0)",
+          "oklch(26% 0.065 255.0)",
+          "oklch(37% 0.078 255.0)",
+          "oklch(48% 0.084 255.0)",
+          "oklch(59% 0.081 255.0)",
+          "oklch(70% 0.070 255.0)",
+          "oklch(81% 0.052 255.0)",
+          "oklch(95% 0.016 255.0)"
+        ]
+      },
+      "placa-2": {
+        "role": "primary",
+        "displayName": "Placa Realçada",
+        "canonical": "#123b6b",
+        "tonalRamp": [
+          "oklch(15% 0.048 254.8)",
+          "oklch(26% 0.073 254.8)",
+          "oklch(37% 0.088 254.8)",
+          "oklch(48% 0.095 254.8)",
+          "oklch(59% 0.092 254.8)",
+          "oklch(70% 0.080 254.8)",
+          "oklch(81% 0.058 254.8)",
+          "oklch(95% 0.018 254.8)"
+        ]
+      },
+      "placa-fio": {
+        "role": "primary",
+        "displayName": "Fio de Placa",
+        "canonical": "#24507f",
+        "tonalRamp": [
+          "oklch(15% 0.047 252.2)",
+          "oklch(26% 0.071 252.2)",
+          "oklch(37% 0.086 252.2)",
+          "oklch(48% 0.092 252.2)",
+          "oklch(59% 0.089 252.2)",
+          "oklch(70% 0.078 252.2)",
+          "oklch(81% 0.057 252.2)",
+          "oklch(95% 0.018 252.2)"
+        ]
+      },
+      "gravado": {
+        "role": "primary",
+        "displayName": "Branco Gravado",
+        "canonical": "#f1f5f9",
+        "tonalRamp": [
+          "oklch(15% 0.003 247.9)",
+          "oklch(26% 0.005 247.9)",
+          "oklch(37% 0.006 247.9)",
+          "oklch(48% 0.007 247.9)",
+          "oklch(59% 0.007 247.9)",
+          "oklch(70% 0.006 247.9)",
+          "oklch(81% 0.004 247.9)",
+          "oklch(95% 0.001 247.9)"
+        ]
+      },
+      "gravado-2": {
+        "role": "primary",
+        "displayName": "Gravado Fosco",
+        "canonical": "#b8c6d6",
+        "tonalRamp": [
+          "oklch(15% 0.014 251.7)",
+          "oklch(26% 0.021 251.7)",
+          "oklch(37% 0.025 251.7)",
+          "oklch(48% 0.027 251.7)",
+          "oklch(59% 0.026 251.7)",
+          "oklch(70% 0.023 251.7)",
+          "oklch(81% 0.017 251.7)",
+          "oklch(95% 0.005 251.7)"
+        ]
+      },
+      "marca": {
+        "role": "secondary",
+        "displayName": "Azul ODR de Ação",
+        "canonical": "#0a4a8f",
+        "tonalRamp": [
+          "oklch(15% 0.066 255.1)",
+          "oklch(26% 0.099 255.1)",
+          "oklch(37% 0.120 255.1)",
+          "oklch(48% 0.129 255.1)",
+          "oklch(59% 0.125 255.1)",
+          "oklch(70% 0.108 255.1)",
+          "oklch(81% 0.079 255.1)",
+          "oklch(95% 0.025 255.1)"
+        ]
+      },
+      "marca-forte": {
+        "role": "secondary",
+        "displayName": "Azul ODR Pressionado",
+        "canonical": "#083c75",
+        "tonalRamp": [
+          "oklch(15% 0.056 255.1)",
+          "oklch(26% 0.085 255.1)",
+          "oklch(37% 0.103 255.1)",
+          "oklch(48% 0.110 255.1)",
+          "oklch(59% 0.107 255.1)",
+          "oklch(70% 0.093 255.1)",
+          "oklch(81% 0.068 255.1)",
+          "oklch(95% 0.021 255.1)"
+        ]
+      },
+      "marca-fundo": {
+        "role": "secondary",
+        "displayName": "Azul Seleção",
+        "canonical": "#e1eaf4",
+        "tonalRamp": [
+          "oklch(15% 0.008 250.8)",
+          "oklch(26% 0.013 250.8)",
+          "oklch(37% 0.016 250.8)",
+          "oklch(48% 0.017 250.8)",
+          "oklch(59% 0.016 250.8)",
+          "oklch(70% 0.014 250.8)",
+          "oklch(81% 0.010 250.8)",
+          "oklch(95% 0.003 250.8)"
+        ]
+      },
+      "luz": {
+        "role": "tertiary",
+        "displayName": "Luz de Janela",
+        "canonical": "#f2b84b",
+        "tonalRamp": [
+          "oklch(15% 0.071 80.1)",
+          "oklch(26% 0.108 80.1)",
+          "oklch(37% 0.130 80.1)",
+          "oklch(48% 0.140 80.1)",
+          "oklch(59% 0.135 80.1)",
+          "oklch(70% 0.117 80.1)",
+          "oklch(81% 0.086 80.1)",
+          "oklch(95% 0.027 80.1)"
+        ]
+      },
+      "luz-suave": {
+        "role": "tertiary",
+        "displayName": "Luz Coada",
+        "canonical": "#f8d58c",
+        "tonalRamp": [
+          "oklch(15% 0.051 84.9)",
+          "oklch(26% 0.076 84.9)",
+          "oklch(37% 0.093 84.9)",
+          "oklch(48% 0.099 84.9)",
+          "oklch(59% 0.096 84.9)",
+          "oklch(70% 0.083 84.9)",
+          "oklch(81% 0.061 84.9)",
+          "oklch(95% 0.019 84.9)"
+        ]
+      },
+      "janela-apagada": {
+        "role": "tertiary",
+        "displayName": "Janela Apagada",
+        "canonical": "#1b416e",
+        "tonalRamp": [
+          "oklch(15% 0.045 254.4)",
+          "oklch(26% 0.068 254.4)",
+          "oklch(37% 0.083 254.4)",
+          "oklch(48% 0.089 254.4)",
+          "oklch(59% 0.086 254.4)",
+          "oklch(70% 0.075 254.4)",
+          "oklch(81% 0.055 254.4)",
+          "oklch(95% 0.017 254.4)"
+        ]
+      },
+      "acordo": {
+        "role": "status",
+        "displayName": "Verde-Conta",
+        "canonical": "#1e6b45",
+        "tonalRamp": [
+          "oklch(15% 0.049 157.4)",
+          "oklch(26% 0.074 157.4)",
+          "oklch(37% 0.090 157.4)",
+          "oklch(48% 0.097 157.4)",
+          "oklch(59% 0.094 157.4)",
+          "oklch(70% 0.081 157.4)",
+          "oklch(81% 0.060 157.4)",
+          "oklch(95% 0.018 157.4)"
+        ]
+      },
+      "acordo-fundo": {
+        "role": "status",
+        "displayName": "Verde-Conta Claro",
+        "canonical": "#e3f1e8",
+        "tonalRamp": [
+          "oklch(15% 0.010 157.9)",
+          "oklch(26% 0.015 157.9)",
+          "oklch(37% 0.018 157.9)",
+          "oklch(48% 0.019 157.9)",
+          "oklch(59% 0.018 157.9)",
+          "oklch(70% 0.016 157.9)",
+          "oklch(81% 0.012 157.9)",
+          "oklch(95% 0.004 157.9)"
+        ]
+      },
+      "pendente": {
+        "role": "status",
+        "displayName": "Âmbar-Terra",
+        "canonical": "#8a5a00",
+        "tonalRamp": [
+          "oklch(15% 0.055 73.3)",
+          "oklch(26% 0.083 73.3)",
+          "oklch(37% 0.101 73.3)",
+          "oklch(48% 0.108 73.3)",
+          "oklch(59% 0.104 73.3)",
+          "oklch(70% 0.091 73.3)",
+          "oklch(81% 0.066 73.3)",
+          "oklch(95% 0.021 73.3)"
+        ]
+      },
+      "pendente-fundo": {
+        "role": "status",
+        "displayName": "Âmbar-Terra Claro",
+        "canonical": "#fbefd5",
+        "tonalRamp": [
+          "oklch(15% 0.019 86.2)",
+          "oklch(26% 0.028 86.2)",
+          "oklch(37% 0.034 86.2)",
+          "oklch(48% 0.036 86.2)",
+          "oklch(59% 0.035 86.2)",
+          "oklch(70% 0.031 86.2)",
+          "oklch(81% 0.022 86.2)",
+          "oklch(95% 0.007 86.2)"
+        ]
+      },
+      "sem-acordo": {
+        "role": "status",
+        "displayName": "Ferrugem",
+        "canonical": "#8e3b22",
+        "tonalRamp": [
+          "oklch(15% 0.061 37.3)",
+          "oklch(26% 0.092 37.3)",
+          "oklch(37% 0.111 37.3)",
+          "oklch(48% 0.119 37.3)",
+          "oklch(59% 0.115 37.3)",
+          "oklch(70% 0.100 37.3)",
+          "oklch(81% 0.073 37.3)",
+          "oklch(95% 0.023 37.3)"
+        ]
+      },
+      "sem-acordo-fundo": {
+        "role": "status",
+        "displayName": "Ferrugem Clara",
+        "canonical": "#f6e3dc",
+        "tonalRamp": [
+          "oklch(15% 0.012 41.4)",
+          "oklch(26% 0.018 41.4)",
+          "oklch(37% 0.021 41.4)",
+          "oklch(48% 0.023 41.4)",
+          "oklch(59% 0.022 41.4)",
+          "oklch(70% 0.019 41.4)",
+          "oklch(81% 0.014 41.4)",
+          "oklch(95% 0.004 41.4)"
+        ]
+      },
+      "critico": {
+        "role": "status",
+        "displayName": "Vermelho Crítico",
+        "canonical": "#a61b1b",
+        "tonalRamp": [
+          "oklch(15% 0.089 27.2)",
+          "oklch(26% 0.134 27.2)",
+          "oklch(37% 0.162 27.2)",
+          "oklch(48% 0.173 27.2)",
+          "oklch(59% 0.168 27.2)",
+          "oklch(70% 0.146 27.2)",
+          "oklch(81% 0.107 27.2)",
+          "oklch(95% 0.033 27.2)"
+        ]
+      },
+      "critico-fundo": {
+        "role": "status",
+        "displayName": "Vermelho Crítico Claro",
+        "canonical": "#fbe4e2",
+        "tonalRamp": [
+          "oklch(15% 0.013 23.6)",
+          "oklch(26% 0.020 23.6)",
+          "oklch(37% 0.024 23.6)",
+          "oklch(48% 0.025 23.6)",
+          "oklch(59% 0.025 23.6)",
+          "oklch(70% 0.021 23.6)",
+          "oklch(81% 0.016 23.6)",
+          "oklch(95% 0.005 23.6)"
+        ]
+      },
+      "info": {
+        "role": "status",
+        "displayName": "Azul Aviso",
+        "canonical": "#1d5c99",
+        "tonalRamp": [
+          "oklch(15% 0.060 251.4)",
+          "oklch(26% 0.090 251.4)",
+          "oklch(37% 0.109 251.4)",
+          "oklch(48% 0.117 251.4)",
+          "oklch(59% 0.113 251.4)",
+          "oklch(70% 0.098 251.4)",
+          "oklch(81% 0.072 251.4)",
+          "oklch(95% 0.022 251.4)"
+        ]
+      },
+      "info-fundo": {
+        "role": "status",
+        "displayName": "Azul Aviso Claro",
+        "canonical": "#e3edf7",
+        "tonalRamp": [
+          "oklch(15% 0.009 248.0)",
+          "oklch(26% 0.013 248.0)",
+          "oklch(37% 0.016 248.0)",
+          "oklch(48% 0.017 248.0)",
+          "oklch(59% 0.017 248.0)",
+          "oklch(70% 0.014 248.0)",
+          "oklch(81% 0.011 248.0)",
+          "oklch(95% 0.003 248.0)"
+        ]
+      },
+      "chao": {
+        "role": "neutral",
+        "displayName": "Concreto Claro",
+        "canonical": "#eef0ee",
+        "tonalRamp": [
+          "oklch(15% 0.002 145.5)",
+          "oklch(26% 0.003 145.5)",
+          "oklch(37% 0.003 145.5)",
+          "oklch(48% 0.003 145.5)",
+          "oklch(59% 0.003 145.5)",
+          "oklch(70% 0.003 145.5)",
+          "oklch(81% 0.002 145.5)",
+          "oklch(95% 0.001 145.5)"
+        ]
+      },
+      "superficie": {
+        "role": "neutral",
+        "displayName": "Concreto Polido",
+        "canonical": "#f8f9f8",
+        "tonalRamp": [
+          "oklch(15% 0.001 145.6)",
+          "oklch(26% 0.001 145.6)",
+          "oklch(37% 0.002 145.6)",
+          "oklch(48% 0.002 145.6)",
+          "oklch(59% 0.002 145.6)",
+          "oklch(70% 0.001 145.6)",
+          "oklch(81% 0.001 145.6)",
+          "oklch(95% 0.000 145.6)"
+        ]
+      },
+      "superficie-2": {
+        "role": "neutral",
+        "displayName": "Cimento Liso",
+        "canonical": "#e6e9e7",
+        "tonalRamp": [
+          "oklch(15% 0.002 157.2)",
+          "oklch(26% 0.003 157.2)",
+          "oklch(37% 0.004 157.2)",
+          "oklch(48% 0.004 157.2)",
+          "oklch(59% 0.004 157.2)",
+          "oklch(70% 0.004 157.2)",
+          "oklch(81% 0.003 157.2)",
+          "oklch(95% 0.001 157.2)"
+        ]
+      },
+      "fio": {
+        "role": "neutral",
+        "displayName": "Fio de Junta",
+        "canonical": "#cdd3d1",
+        "tonalRamp": [
+          "oklch(15% 0.004 174.3)",
+          "oklch(26% 0.005 174.3)",
+          "oklch(37% 0.007 174.3)",
+          "oklch(48% 0.007 174.3)",
+          "oklch(59% 0.007 174.3)",
+          "oklch(70% 0.006 174.3)",
+          "oklch(81% 0.004 174.3)",
+          "oklch(95% 0.001 174.3)"
+        ]
+      },
+      "fio-controle": {
+        "role": "neutral",
+        "displayName": "Cinza Esquadria",
+        "canonical": "#7b8682",
+        "tonalRamp": [
+          "oklch(15% 0.007 172.1)",
+          "oklch(26% 0.011 172.1)",
+          "oklch(37% 0.013 172.1)",
+          "oklch(48% 0.014 172.1)",
+          "oklch(59% 0.014 172.1)",
+          "oklch(70% 0.012 172.1)",
+          "oklch(81% 0.009 172.1)",
+          "oklch(95% 0.003 172.1)"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Nanquim",
+        "canonical": "#13202d",
+        "tonalRamp": [
+          "oklch(15% 0.016 249.2)",
+          "oklch(26% 0.024 249.2)",
+          "oklch(37% 0.029 249.2)",
+          "oklch(48% 0.031 249.2)",
+          "oklch(59% 0.030 249.2)",
+          "oklch(70% 0.026 249.2)",
+          "oklch(81% 0.019 249.2)",
+          "oklch(95% 0.006 249.2)"
+        ]
+      },
+      "tinta-2": {
+        "role": "neutral",
+        "displayName": "Grafite",
+        "canonical": "#45525f",
+        "tonalRamp": [
+          "oklch(15% 0.014 248.5)",
+          "oklch(26% 0.021 248.5)",
+          "oklch(37% 0.025 248.5)",
+          "oklch(48% 0.027 248.5)",
+          "oklch(59% 0.026 248.5)",
+          "oklch(70% 0.023 248.5)",
+          "oklch(81% 0.017 248.5)",
+          "oklch(95% 0.005 248.5)"
+        ]
+      },
+      "tinta-3": {
+        "role": "neutral",
+        "displayName": "Grafite Claro",
+        "canonical": "#66717c",
+        "tonalRamp": [
+          "oklch(15% 0.011 248.2)",
+          "oklch(26% 0.017 248.2)",
+          "oklch(37% 0.020 248.2)",
+          "oklch(48% 0.022 248.2)",
+          "oklch(59% 0.021 248.2)",
+          "oklch(70% 0.018 248.2)",
+          "oklch(81% 0.013 248.2)",
+          "oklch(95% 0.004 248.2)"
+        ]
+      },
+      "veu": {
+        "role": "neutral",
+        "displayName": "Véu de Placa",
+        "canonical": "rgb(11 46 87 / 0.45)",
+        "tonalRamp": [
+          "oklch(15% 0.043 255.0)",
+          "oklch(26% 0.065 255.0)",
+          "oklch(37% 0.078 255.0)",
+          "oklch(48% 0.084 255.0)",
+          "oklch(59% 0.081 255.0)",
+          "oklch(70% 0.070 255.0)",
+          "oklch(81% 0.052 255.0)",
+          "oklch(95% 0.016 255.0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Título de página",
+        "purpose": "h1 do cabeçalho de página e título do login, a partir de 1024 px."
+      },
+      "headline-sm": {
+        "displayName": "Título de página (celular)",
+        "purpose": "O mesmo h1 abaixo de 1024 px; também a placa de unidade grande do detalhe do diálogo."
+      },
+      "title": {
+        "displayName": "Título de seção",
+        "purpose": "h2 de seção, título de diálogo e de documento."
+      },
+      "title-sm": {
+        "displayName": "Subtítulo",
+        "purpose": "h3, nome do condomínio na barra superior, título de estado vazio."
+      },
+      "indicador": {
+        "displayName": "Número de indicador",
+        "purpose": "Valor de um indicador no layout Padrão."
+      },
+      "body": {
+        "displayName": "Corpo",
+        "purpose": "Texto corrido, tabelas, navegação, itens de menu, campos no computador."
+      },
+      "body-documento": {
+        "displayName": "Corpo de documento",
+        "purpose": "Termo de acordo, termo de aceite e regimento, até 72ch."
+      },
+      "body-sm": {
+        "displayName": "Corpo pequeno",
+        "purpose": "Ajuda de campo, descrição de seção, dica de botão."
+      },
+      "label-md": {
+        "displayName": "Rótulo de ação",
+        "purpose": "Botões, rótulos de campo e abas."
+      },
+      "label": {
+        "displayName": "Rótulo",
+        "purpose": "Etiquetas de estado, botões pequenos, opções do seletor segmentado, cabeçalho de tabela (em 600)."
+      },
+      "caption": {
+        "displayName": "Legenda",
+        "purpose": "Legendas da fachada e dos gráficos, notas, dica de dados, etiqueta de demonstração."
+      },
+      "numeral-placa": {
+        "displayName": "Numeral de placa de porta",
+        "purpose": "Número de unidade, andar e final: Archivo a 75% de largura, 600, algarismos tabulares."
+      },
+      "sinalizacao": {
+        "displayName": "Plaqueta de bloco",
+        "purpose": "\"BLOCO A\" no topo das torres: caixa alta, 75% de largura, +0,08em."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sobreposicao",
+        "value": "0 12px 32px -8px rgb(11 32 52 / 0.22), 0 2px 6px rgb(11 32 52 / 0.1)",
+        "purpose": "Só no que flutua: menus, popovers, diálogos, painéis laterais, toasts e dica de botão."
+      },
+      {
+        "name": "dica-dados",
+        "value": "0 12px 28px -10px color-mix(in srgb, var(--tinta) 30%, transparent), 0 2px 6px color-mix(in srgb, var(--tinta) 10%, transparent)",
+        "purpose": "A dica que acompanha a fachada, a rua de prédios e os gráficos."
+      },
+      {
+        "name": "aro-com-voce",
+        "value": "0 0 0 2px var(--placa), 0 0 0 4px var(--gravado)",
+        "purpose": "Desenho, não elevação: o aro duplo da janela com caso com o síndico."
+      },
+      {
+        "name": "moldura-apagada",
+        "value": "inset 0 0 0 1px color-mix(in oklab, var(--gravado-2) 60%, var(--placa))",
+        "purpose": "Desenho, não elevação: a moldura de 1px da janela apagada (3,6:1 contra a placa)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-saida",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Saída exponencial de todo movimento de estado."
+      },
+      {
+        "name": "luz-da-janela",
+        "value": "200ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Único movimento autoral: janela, lote, prédio da rua, arte do login e plaquinhas do andar e do final acendem (background-color, fill, box-shadow) dois quadros depois que os dados chegam ou quando a seleção muda."
+      },
+      {
+        "name": "surgir",
+        "value": "160ms cubic-bezier(0.16, 1, 0.3, 1); de opacity 0, translateY(4px) scale(0.98)",
+        "purpose": "Entrada de menus, popovers, diálogos, toasts e dica de botão."
+      },
+      {
+        "name": "sumir",
+        "value": "120ms ease-in; para opacity 0",
+        "purpose": "Saída de sobreposições."
+      },
+      {
+        "name": "veu",
+        "value": "180ms cubic-bezier(0.16, 1, 0.3, 1); de opacity 0",
+        "purpose": "Véu da placa sob diálogos e painéis laterais."
+      },
+      {
+        "name": "entrar-lateral",
+        "value": "240ms cubic-bezier(0.16, 1, 0.3, 1); de translateX(-100%) ou translateX(100%)",
+        "purpose": "Painel lateral (menu do celular)."
+      },
+      {
+        "name": "controles",
+        "value": "150ms ease-out",
+        "purpose": "Cor e fundo de botões, itens de navegação, campos e seletor segmentado."
+      },
+      {
+        "name": "brilho-hover",
+        "value": "120ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Filtro de brilho no hover: janela da fachada (1,18), prédio da rua (1,35)."
+      },
+      {
+        "name": "atraso-dica",
+        "value": "300ms (200ms entre dicas seguidas)",
+        "purpose": "Espera da dica de botão."
+      },
+      {
+        "name": "movimento-reduzido",
+        "value": "prefers-reduced-motion: reduce → 0.01ms",
+        "purpose": "Desliga transições e animações, inclusive a luz das janelas."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "conteudo-max",
+        "value": "1440px"
+      },
+      {
+        "name": "fachada-estreita",
+        "value": "container ≤ 520px"
+      },
+      {
+        "name": "toque",
+        "value": "pointer: coarse"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão primário",
+      "kind": "button",
+      "refersTo": "button-primario",
+      "description": "A ação principal da tela, uma por região; texto claro sobre o azul de ação.",
+      "html": "<button class='ds-btn-primario' type='button'>Salvar alterações</button>",
+      "css": ".ds-btn-primario{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:4px;background:var(--marca,#0a4a8f);color:var(--superficie,#f8f9f8);font-family:'Archivo Variable','Archivo',ui-sans-serif,system-ui,sans-serif;font-size:.9375rem;line-height:1.5rem;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out}.ds-btn-primario:hover,.ds-btn-primario:active{background:var(--marca-forte,#083c75)}.ds-btn-primario:focus-visible{outline:2px solid var(--marca,#0a4a8f);outline-offset:2px}.ds-btn-primario:disabled{opacity:.55;pointer-events:none}"
+    },
+    {
+      "name": "Botão secundário",
+      "kind": "button",
+      "refersTo": "button-secundario",
+      "description": "Variante padrão dos botões: superfície clara com fio de controle.",
+      "html": "<button class='ds-btn-secundario' type='button'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14'/><path d='m12 5 7 7-7 7'/></svg>Ver todos os diálogos</button>",
+      "css": ".ds-btn-secundario{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid var(--fio-controle,#7b8682);border-radius:4px;background:var(--superficie,#f8f9f8);color:var(--tinta,#13202d);font-family:'Archivo Variable','Archivo',ui-sans-serif,system-ui,sans-serif;font-size:.9375rem;line-height:1.5rem;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out}.ds-btn-secundario svg{width:18px;height:18px;flex:none}.ds-btn-secundario:hover{background:var(--superficie-2,#e6e9e7)}.ds-btn-secundario:active{background:var(--fio,#cdd3d1)}.ds-btn-secundario:focus-visible{outline:2px solid var(--marca,#0a4a8f);outline-offset:2px}"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Rótulo, ajuda e campo; fio de controle que vira azul de ação no foco.",
+      "html": "<label class='ds-campo'><span class='ds-campo-rotulo'>Telefone</span><span class='ds-campo-ajuda'>Com DDD</span><input class='ds-campo-input' type='tel' placeholder='(79) 99999-0000'></label>",
+      "css": ".ds-campo{display:flex;flex-direction:column;gap:6px;max-width:20rem;font-family:'Archivo Variable','Archivo',ui-sans-serif,system-ui,sans-serif}.ds-campo-rotulo{font-size:.9375rem;line-height:1.5rem;font-weight:500;color:var(--tinta,#13202d)}.ds-campo-ajuda{margin-top:-2px;font-size:.875rem;line-height:1.25rem;color:var(--tinta-2,#45525f)}.ds-campo-input{min-height:40px;padding:8px 12px;border:1px solid var(--fio-controle,#7b8682);border-radius:4px;background:var(--superficie,#f8f9f8);color:var(--tinta,#13202d);font:inherit;font-size:.9375rem;line-height:1.5rem;caret-color:var(--marca,#0a4a8f);transition:border-color 150ms ease-out}.ds-campo-input::placeholder{color:var(--tinta-2,#45525f);opacity:1}.ds-campo-input:hover{border-color:var(--tinta-2,#45525f)}.ds-campo-input:focus-visible{border-color:var(--marca,#0a4a8f);outline:2px solid var(--marca,#0a4a8f);outline-offset:0}"
+    },
+    {
+      "name": "Etiquetas de situação",
+      "kind": "chip",
+      "refersTo": "badge-pendente",
+      "description": "Os cinco Estados do diálogo: rótulo do contrato, fundo claro do tom e ícone.",
+      "html": "<div class='ds-estados'><span class='ds-estado ds-estado-pendente'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 6v6h4.5'/><circle cx='12' cy='12' r='10'/></svg>Aguardando resposta</span><span class='ds-estado ds-estado-pendente'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/><path d='m10 7-3 3 3 3'/><path d='M17 13v-1a2 2 0 0 0-2-2H7'/></svg>Resposta em avaliação</span><span class='ds-estado ds-estado-info'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/><path d='m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/><path d='M7 21h10'/><path d='M12 3v18'/><path d='M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2'/></svg>Proposta da SophIA</span><span class='ds-estado ds-estado-acordo'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'/><path d='m9 12 2 2 4-4'/></svg>Acordo</span><span class='ds-estado ds-estado-sem-acordo'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'/><path d='m15 9-6 6'/><path d='m9 9 6 6'/></svg>Sem acordo</span></div>",
+      "css": ".ds-estados{display:flex;flex-wrap:wrap;gap:8px;font-family:'Archivo Variable','Archivo',ui-sans-serif,system-ui,sans-serif}.ds-estado{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:2px;font-size:.875rem;line-height:1.25rem;font-weight:500;white-space:nowrap}.ds-estado svg{width:14px;height:14px;flex:none}.ds-estado-pendente{background:var(--pendente-fundo,#fbefd5);color:var(--pendente,#8a5a00)}.ds-estado-info{background:var(--info-fundo,#e3edf7);color:var(--info,#1d5c99)}.ds-estado-acordo{background:var(--acordo-fundo,#e3f1e8);color:var(--acordo,#1e6b45)}.ds-estado-sem-acordo{background:var(--sem-acordo-fundo,#f6e3dc);color:var(--sem-acordo,#8e3b22)}"
+    },
+    {
+      "name": "Navegação na placa",
+      "kind": "nav",
+      "refersTo": "nav-item-ativo",
+      "description": "Barra lateral: itens gravados na placa; o atual vira placa branca com texto azul, como andar aceso.",
+      "html": "<nav class='ds-nav' aria-label='Principal'><a class='ds-nav-item ds-nav-atual' href='#' aria-current='page'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/><path d='M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></svg><span>Visão geral</span></a><a class='ds-nav-item' href='#'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='22 12 16 12 14 15 10 15 8 12 2 12'/><path d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/></svg><span>Com você</span><b class='ds-nav-contador'>4</b></a><a class='ds-nav-item' href='#'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z'/><path d='M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1'/></svg><span>Diálogos</span></a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:16rem;padding:16px 12px;background:var(--placa,#0b2e57);font-family:'Archivo Variable','Archivo',ui-sans-serif,system-ui,sans-serif}.ds-nav-item{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:4px;color:var(--gravado-2,#b8c6d6);font-size:.9375rem;line-height:1.5rem;text-decoration:none;transition:background-color 150ms ease-out,color 150ms ease-out}.ds-nav-item svg{width:18px;height:18px;flex:none}.ds-nav-item span{flex:1;min-width:0}.ds-nav-item:hover{background:var(--placa-2,#123b6b);color:var(--gravado,#f1f5f9)}.ds-nav-item:focus-visible{outline:2px solid var(--luz,#f2b84b);outline-offset:2px}.ds-nav-atual,.ds-nav-atual:hover{background:var(--gravado,#f1f5f9);color:var(--placa,#0b2e57);font-weight:600}.ds-nav-contador{min-width:24px;padding:0 6px;border-radius:2px;background:var(--gravado,#f1f5f9);color:var(--placa,#0b2e57);font-size:.875rem;line-height:1.5rem;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}.ds-nav-atual .ds-nav-contador{background:var(--placa,#0b2e57);color:var(--gravado,#f1f5f9)}"
+    },
+    {
+      "name": "Seletor de visual",
+      "kind": "custom",
+      "refersTo": "segmento-ativo-sobre-placa",
+      "description": "Visual: Prédio | Padrão na barra superior; grupo de rádio segmentado sobre a placa.",
+      "html": "<div class='ds-visual'><span class='ds-visual-rotulo' aria-hidden='true'>Visual</span><div class='ds-visual-grupo' role='radiogroup' aria-label='Visual da visão geral'><button class='ds-visual-opcao' type='button' role='radio' aria-checked='true'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect width='16' height='20' x='4' y='2' rx='2' ry='2'/><path d='M9 22v-4h6v4'/><path d='M8 6h.01'/><path d='M16 6h.01'/><path d='M12 6h.01'/><path d='M12 10h.01'/><path d='M12 14h.01'/><path d='M16 10h.01'/><path d='M16 14h.01'/><path d='M8 10h.01'/><path d='M8 14h.01'/></svg>Prédio</button><button class='ds-visual-opcao' type='button' role='radio' aria-checked='false' tabindex='-1'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect width='7' height='7' x='3' y='3' rx='1'/><rect width='7' height='7' x='14' y='3' rx='1'/><rect width='7' height='7' x='14' y='14' rx='1'/><rect width='7' height='7' x='3' y='14' rx='1'/></svg>Padrão</button></div></div>",
+      "css": ".ds-visual{display:inline-flex;align-items:center;gap:10px;padding:14px 20px;background:var(--placa,#0b2e57);font-family:'Archivo Variable','Archivo',ui-sans-serif,system-ui,sans-serif}.ds-visual-rotulo{font-size:.875rem;line-height:1.25rem;color:var(--gravado-2,#b8c6d6)}.ds-visual-grupo{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--placa-fio,#24507f);border-radius:4px;background:var(--placa,#0b2e57)}.ds-visual-opcao{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border:0;border-radius:2px;background:transparent;color:var(--gravado-2,#b8c6d6);font:inherit;font-size:.875rem;line-height:1.25rem;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out}.ds-visual-opcao svg{width:16px;height:16px;flex:none}.ds-visual-opcao:hover{background:var(--placa-2,#123b6b);color:var(--gravado,#f1f5f9)}.ds-visual-opcao[aria-checked='true']{background:var(--gravado,#f1f5f9);color:var(--placa,#0b2e57)}.ds-visual-opcao:focus-visible{outline:2px solid var(--luz,#f2b84b);outline-offset:2px}"
+    },
+    {
+      "name": "Placas de unidade",
+      "kind": "custom",
+      "refersTo": "placa-unidade",
+      "description": "Numerais de porta condensados numa plaquinha com fio de 1px; o síndico ganha a placa azul da administração.",
+      "html": "<div class='ds-placas'><span class='ds-par'><span class='ds-placa'><span class='ds-oculto'>Unidade </span>1405</span><svg class='ds-par-seta' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14'/><path d='m12 5 7 7-7 7'/></svg><span class='ds-oculto'>com</span><span class='ds-placa'><span class='ds-oculto'>Unidade </span>1303</span></span><span class='ds-par'><span class='ds-placa'><span class='ds-oculto'>Unidade </span>504</span><svg class='ds-par-seta' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14'/><path d='m12 5 7 7-7 7'/></svg><span class='ds-oculto'>com</span><span class='ds-placa-sindico'>Síndico</span></span></div>",
+      "css": ".ds-placas{display:flex;flex-wrap:wrap;gap:12px 24px;font-family:'Archivo Variable','Archivo',ui-sans-serif,system-ui,sans-serif}.ds-par{display:inline-flex;align-items:center;gap:6px}.ds-placa{display:inline-flex;align-items:center;justify-content:center;min-width:36px;padding:0 6px;border:1px solid color-mix(in oklab,var(--fio-controle,#7b8682) 60%,transparent);border-radius:2px;background:var(--superficie,#f8f9f8);color:var(--tinta,#13202d);font-size:.9375rem;line-height:1.5rem;font-weight:600;font-stretch:75%;font-variant-numeric:tabular-nums;letter-spacing:.01em}.ds-par-seta{width:16px;height:16px;flex:none;color:var(--tinta-3,#66717c)}.ds-placa-sindico{display:inline-flex;align-items:center;padding:0 6px;border:1px solid var(--placa,#0b2e57);border-radius:2px;background:var(--placa,#0b2e57);color:var(--gravado,#f1f5f9);font-size:.875rem;line-height:1.5rem;font-weight:600}.ds-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}"
+    },
+    {
+      "name": "Fachada",
+      "kind": "custom",
+      "refersTo": "janela-acesa",
+      "description": "Assinatura do síndico: um bloco com as seis situações de janela (acesa, apagada, desativada, sem unidade) e as marcas de diálogo, caso com o síndico e seleção; as outras luzes baixam quando há seleção.",
+      "html": "<div class='ds-fachada ds-com-selecao' aria-label='Bloco A: 3 andares, 4 unidades por andar'><div class='ds-fachada-bloco'><div class='ds-fachada-placa'>Bloco A</div><div class='ds-fachada-andar'><span class='ds-fachada-num'><b>3</b></span><button class='ds-janela ds-acesa' type='button' aria-label='Apto 301: com morador cadastrado'></button><button class='ds-janela ds-apagada' type='button' aria-label='Apto 302: sem morador cadastrado'></button><button class='ds-janela ds-acesa ds-com-voce' type='button' aria-label='Apto 303: caso com você'></button><button class='ds-janela ds-acesa' type='button' aria-label='Apto 304: em diálogo'><i class='ds-anel'></i></button></div><div class='ds-fachada-andar'><span class='ds-fachada-num ds-aceso'><b>2</b></span><button class='ds-janela ds-apagada' type='button' aria-label='Apto 201: sem morador cadastrado, em diálogo'><i class='ds-anel'></i></button><button class='ds-janela ds-acesa' type='button' aria-label='Apto 202: com morador cadastrado'></button><button class='ds-janela ds-desativada' type='button' aria-label='Apto 203: desativada'></button><button class='ds-janela ds-acesa ds-selecionada' type='button' aria-current='true' aria-label='Apto 204: selecionada'></button></div><div class='ds-fachada-andar'><span class='ds-fachada-num'><b>1</b></span><button class='ds-janela ds-acesa' type='button' aria-label='Apto 101: com morador cadastrado'></button><span class='ds-janela ds-sem-unidade' aria-hidden='true'></span><button class='ds-janela ds-acesa' type='button' aria-label='Apto 103: com morador cadastrado'></button><button class='ds-janela ds-apagada' type='button' aria-label='Apto 104: sem morador cadastrado'></button></div><div class='ds-fachada-base' aria-hidden='true'><span></span><span><b>01</b></span><span><b>02</b></span><span><b>03</b></span><span class='ds-aceso'><b>04</b></span></div></div></div>",
+      "css": ".ds-fachada{display:inline-flex;padding:6px 6px 2px;background:linear-gradient(var(--fio-controle,#7b8682),var(--fio-controle,#7b8682)) left bottom/100% 2px no-repeat;font-family:'Archivo Variable','Archivo',ui-sans-serif,system-ui,sans-serif}.ds-fachada-bloco{position:relative;display:flex;flex-direction:column;gap:9px;padding:12px 10px 0 0;background:var(--placa,#0b2e57);color:var(--gravado-2,#b8c6d6)}.ds-fachada-bloco::before{content:'';position:absolute;top:0;left:-3px;right:-3px;height:4px;border-radius:1px;background:var(--placa-2,#123b6b)}.ds-fachada-placa{position:relative;align-self:center;margin:0 0 4px 28px;padding:2px 14px;border:1px solid var(--placa-fio,#24507f);border-radius:2px;background:var(--placa-2,#123b6b);color:var(--gravado,#f1f5f9);font-size:.75rem;line-height:1rem;font-weight:600;font-stretch:75%;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.ds-fachada-placa::before,.ds-fachada-placa::after{content:'';position:absolute;top:50%;width:3px;height:3px;border-radius:50%;background:var(--gravado-2,#b8c6d6);translate:0 -50%}.ds-fachada-placa::before{left:5px}.ds-fachada-placa::after{right:5px}.ds-fachada-andar{display:flex;align-items:stretch;gap:10px}.ds-fachada-num{display:flex;align-items:center;justify-content:flex-end;width:28px;flex:none;font-size:.75rem;line-height:1;font-stretch:75%;font-variant-numeric:tabular-nums}.ds-fachada-num b,.ds-fachada-base b{padding:2px 3px;border-radius:2px;font-weight:600;transition:background-color 200ms cubic-bezier(.16,1,.3,1),color 200ms cubic-bezier(.16,1,.3,1)}.ds-aceso b{background:var(--luz,#f2b84b);color:var(--placa,#0b2e57)}.ds-janela{position:relative;display:block;flex:none;width:40px;height:26px;margin:0;padding:0;border:0;border-radius:2px;background-color:var(--janela-apagada,#1b416e);cursor:pointer;appearance:none;transition:background-color 200ms cubic-bezier(.16,1,.3,1),box-shadow 200ms cubic-bezier(.16,1,.3,1),filter 120ms cubic-bezier(.16,1,.3,1)}.ds-acesa{background-color:var(--luz,#f2b84b)}.ds-com-selecao .ds-acesa:not(.ds-selecionada){background-color:color-mix(in oklab,var(--luz,#f2b84b) 70%,var(--placa,#0b2e57))}.ds-apagada{box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--gravado-2,#b8c6d6) 60%,var(--placa,#0b2e57))}.ds-desativada{background-color:var(--placa-2,#123b6b);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--gravado-2,#b8c6d6) 60%,var(--placa-2,#123b6b));background-image:linear-gradient(to bottom,color-mix(in oklab,var(--gravado-2,#b8c6d6) 60%,var(--placa-2,#123b6b)) 1px,transparent 1px),conic-gradient(from 270deg at 1px 5px,color-mix(in oklab,var(--gravado-2,#b8c6d6) 60%,var(--placa-2,#123b6b)) 90deg,transparent 0),conic-gradient(from 270deg at 1px 5px,color-mix(in oklab,var(--gravado-2,#b8c6d6) 60%,var(--placa-2,#123b6b)) 90deg,transparent 0);background-size:9px 5px,9px 10px,9px 10px;background-position:0 0,0 0,4.5px 5px}.ds-sem-unidade{cursor:default;background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--gravado-2,#b8c6d6) 40%,var(--placa,#0b2e57)) 0 1px,transparent 1px 5px)}.ds-anel{position:absolute;top:50%;left:50%;width:13px;height:13px;box-sizing:border-box;border:2px solid var(--gravado,#f1f5f9);border-radius:50%;translate:-50% -50%}.ds-acesa .ds-anel{border-color:var(--placa,#0b2e57)}.ds-com-voce{box-shadow:0 0 0 2px var(--placa,#0b2e57),0 0 0 4px var(--gravado,#f1f5f9)}.ds-com-voce::before{content:'';position:absolute;top:-1px;right:-1px;width:12px;height:12px;background:var(--placa,#0b2e57);clip-path:polygon(0 0,100% 0,100% 100%)}.ds-selecionada::after{content:'';position:absolute;inset:-6px;border:2px solid var(--gravado,#f1f5f9);border-radius:3px;pointer-events:none;mask:conic-gradient(at 7px 7px,#0000 75%,#000 0) 0 0/calc(100% - 7px) calc(100% - 7px)}button.ds-janela:hover{filter:brightness(1.18)}button.ds-janela:focus-visible{outline:2px solid var(--luz,#f2b84b);outline-offset:4px}.ds-fachada-base{display:flex;gap:10px;margin:2px -10px 0 0;padding:5px 10px 6px 0;border-top:1px solid var(--placa-fio,#24507f)}.ds-fachada-base span{width:40px;flex:none;text-align:center;font-size:.6875rem;line-height:.875rem;font-stretch:75%;font-variant-numeric:tabular-nums}.ds-fachada-base span:first-child{width:28px}@media (prefers-reduced-motion:reduce){.ds-janela,.ds-fachada-num b,.ds-fachada-base b{transition:none}}"
+    },
+    {
+      "name": "Rua de prédios",
+      "kind": "custom",
+      "refersTo": "predio-rua",
+      "description": "Assinatura da ODRCon: altura pelo número de unidades, janelas acesas pela adesão, bandeira âmbar-terra quando há motivo de atenção.",
+      "html": "<div class='ds-rua'><a class='ds-predio' href='#' aria-label='Porto Coqueiral: 144 unidades, adesão 84%. Precisa de atenção: acordo abaixo de 50%'><svg width='68' height='160' viewBox='0 0 68 160' aria-hidden='true'><line class='ds-predio-mastro' x1='50' y1='40' x2='50' y2='18'/><path class='ds-predio-bandeira' d='M50.75,18L62,22L50.75,26Z'/><rect class='ds-predio-corpo' x='0' y='40' width='56' height='120' rx='1.5'/><rect class='ds-predio-cornija' x='-2' y='40' width='60' height='4' rx='1'/><rect class='ds-predio-janela ds-acesa' x='9' y='52' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='23' y='52' width='10' height='7'/><rect class='ds-predio-janela' x='37' y='52' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='9' y='65' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='23' y='65' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='37' y='65' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='9' y='78' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='23' y='78' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='37' y='78' width='10' height='7'/><rect class='ds-predio-janela' x='9' y='91' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='23' y='91' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='37' y='91' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='9' y='104' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='23' y='104' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='37' y='104' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='9' y='117' width='10' height='7'/><rect class='ds-predio-janela' x='23' y='117' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='37' y='117' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='9' y='130' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='23' y='130' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='37' y='130' width='10' height='7'/><rect class='ds-predio-porta' x='22' y='149' width='12' height='11'/></svg><span class='ds-predio-nome'>Porto Coqueiral</span><span class='ds-predio-adesao'>84% de adesão</span></a><a class='ds-predio' href='#' aria-label='Solar das Orquídeas: 24 unidades, adesão 63%'><svg width='68' height='160' viewBox='0 0 68 160' aria-hidden='true'><rect class='ds-predio-corpo' x='0' y='92' width='56' height='68' rx='1.5'/><rect class='ds-predio-cornija' x='-2' y='92' width='60' height='4' rx='1'/><rect class='ds-predio-janela ds-acesa' x='9' y='104' width='10' height='7'/><rect class='ds-predio-janela' x='23' y='104' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='37' y='104' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='9' y='117' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='23' y='117' width='10' height='7'/><rect class='ds-predio-janela' x='37' y='117' width='10' height='7'/><rect class='ds-predio-janela' x='9' y='130' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='23' y='130' width='10' height='7'/><rect class='ds-predio-janela ds-acesa' x='37' y='130' width='10' height='7'/><rect class='ds-predio-porta' x='22' y='149' width='12' height='11'/></svg><span class='ds-predio-nome'>Solar das Orquídeas</span><span class='ds-predio-adesao'>63% de adesão</span></a></div>",
+      "css": ".ds-rua{position:relative;display:flex;align-items:flex-start;padding:4px 6px 6px;font-family:'Archivo Variable','Archivo',ui-sans-serif,system-ui,sans-serif}.ds-rua::before{content:'';position:absolute;left:0;right:0;top:164px;height:2px;background:var(--fio-controle,#7b8682)}.ds-predio{position:relative;display:flex;flex-direction:column;align-items:center;padding:0 7px 4px;border-radius:4px;color:var(--tinta,#13202d);text-align:center;text-decoration:none}.ds-predio svg{display:block;overflow:visible}.ds-predio-corpo{fill:var(--placa,#0b2e57);transition:filter 120ms cubic-bezier(.16,1,.3,1)}.ds-predio-cornija{fill:var(--placa-2,#123b6b)}.ds-predio-janela{fill:var(--janela-apagada,#1b416e);transition:fill 200ms cubic-bezier(.16,1,.3,1)}.ds-predio-janela.ds-acesa{fill:var(--luz,#f2b84b)}.ds-predio-porta{fill:var(--janela-apagada,#1b416e);stroke:color-mix(in oklab,var(--gravado-2,#b8c6d6) 60%,var(--placa,#0b2e57));stroke-width:1}.ds-predio-mastro{stroke:var(--tinta-2,#45525f);stroke-width:1.5}.ds-predio-bandeira{fill:var(--pendente,#8a5a00)}.ds-predio-nome{display:block;width:76px;min-height:2.125rem;margin-top:12px;font-size:.8125rem;line-height:1.0625rem;text-wrap:balance}.ds-predio-adesao{display:block;margin-top:2px;color:var(--tinta-2,#45525f);font-size:.75rem;line-height:1rem;font-variant-numeric:tabular-nums;white-space:nowrap}.ds-predio:hover .ds-predio-corpo{filter:brightness(1.35)}.ds-predio:hover .ds-predio-nome{text-decoration:underline;text-underline-offset:.2em}.ds-predio:focus-visible{outline:2px solid var(--marca,#0a4a8f);outline-offset:2px}"
+    },
+    {
+      "name": "Aviso de privacidade",
+      "kind": "card",
+      "refersTo": "callout-info",
+      "description": "Topo do detalhe de um diálogo entre vizinhos quando o síndico não é parte: diz o que ele vê e o que fica privado.",
+      "html": "<div class='ds-aviso-privacidade'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect width='18' height='11' x='3' y='11' rx='2' ry='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/></svg><p>A conversa é privada entre os moradores e a SophIA. Você acompanha o andamento, o termo de aceite e, quando há acordo, o termo de acordo.</p></div>",
+      "css": ".ds-aviso-privacidade{display:flex;gap:12px;max-width:72ch;padding:12px 16px;border:1px solid color-mix(in oklab,var(--info,#1d5c99) 35%,transparent);border-radius:6px;background:var(--info-fundo,#e3edf7);color:var(--tinta,#13202d);font-family:'Archivo Variable','Archivo',ui-sans-serif,system-ui,sans-serif;font-size:.9375rem;line-height:1.5rem}.ds-aviso-privacidade svg{width:20px;height:20px;flex:none;margin-top:2px;color:var(--info,#1d5c99)}.ds-aviso-privacidade p{margin:0;text-wrap:pretty}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Sinalização Predial",
+    "overview": "O condomínio é um prédio, não uma planilha. O painel se veste com a sinalização de um edifício residencial: a placa de acrílico azul-marinho da ODRCon (`placa`) forma a barra lateral, a barra superior, o corpo da fachada e os prédios da rua, sempre com o texto gravado em branco (`gravado`); os números de unidade são Archivo em largura condensada, como a placa da porta; o chão é concreto claro e frio (`chao`); as regiões se separam por fios de 1px, sem sombra decorativa. Só uma cor acende, a luz âmbar de janela (`luz`), e ela é dado, não enfeite: unidade com morador cadastrado.\n\nÉ um painel de operação para síndicos de idade variada e para a equipe da ODRCon, no computador e no celular: denso o bastante para ler o prédio inteiro de uma vez, calmo o bastante para ser óbvio na primeira visita. Há dois layouts, escolhidos no seletor \"Visual\" da barra superior. \"Prédio\" (o padrão inicial) faz da fachada do próprio prédio a primeira tela do síndico, unidade por unidade, com o que exige ação marcado nela, e mostra a carteira da ODRCon como uma rua de prédios. \"Padrão\" é o painel administrativo clássico, com faixa de indicadores e gráficos, mantido por pedido explícito do Hugo. A troca muda só a visão geral das duas áreas e o topo do detalhe do condomínio na ODRCon; listas, detalhes e formulários são os mesmos nos dois.\n\nOs estados são sóbrios e nunca dependem só da cor: verde-conta para acordo, âmbar-terra para pendente, ferrugem para sem acordo, azul de aviso para a proposta da SophIA e vermelho só para crítico e erro, cada um com palavra e ícone. O movimento autoral é um só: a janela acende em 200 ms quando os dados chegam ou a seleção muda. A privacidade da conversa entre vizinhos também é uma regra visual: a tela mostra situação, datas, aceites e o termo de acordo, nunca o que foi dito.",
+    "keyCharacteristics": [
+      "Placa azul-marinho com texto gravado como material da moldura: barras, fachada, rua de prédios, painel do login.",
+      "Uma única cor acesa, a luz âmbar de janela, reservada a dados.",
+      "Archivo variável para tudo; numerais de unidade condensados a 75% de largura e tabulares, como placa de porta.",
+      "Chão de concreto claro, superfícies em duas camadas e fios de 1px; sombra só em sobreposição real.",
+      "Fachada e rua de prédios como visualizações de dados, com marcas por forma (anel, aro com canto recortado, bandeira, tijolo, hachura).",
+      "Estados com o rótulo do contrato, fundo claro do tom e ícone.",
+      "Dois layouts, \"Prédio\" (padrão) e \"Padrão\", trocados por um seletor segmentado na barra superior.",
+      "Alvos de 44 px no celular (40 px no computador) e andares da fachada com pelo menos 32 px no toque."
+    ],
+    "rules": [
+      {
+        "name": "A Regra da Luz Única",
+        "body": "`luz` é a única cor acesa e só aparece como luz: janela, lote ou prédio aceso, plaquinha do andar e do final selecionados, foco sobre a placa, seleção de texto (`luz-suave`), o símbolo da marca e a arte do login. Nunca em botão, link, etiqueta de estado ou destaque decorativo.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra da Placa",
+        "body": "O azul-placa é material, não ênfase: barras, fachada, rua, painel do login, placa do síndico e contador. O que fica sobre ele é gravado (`gravado`, `gravado-2`) e o foco ali é âmbar (`.sobre-placa` troca `--anel` para `luz`).",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra do Vermelho Raro",
+        "body": "`critico` só para caso crítico, erro e ação destrutiva; o que espera é âmbar-terra (`pendente`) e o que terminou mal é ferrugem (`sem-acordo`).",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra da Paleta Fechada",
+        "body": "A paleta padrão do Tailwind foi removida (`--color-*: initial`): só os tokens existem, e os gráficos derivam suas marcas dos tokens com `oklch(from …)` e `color-mix`.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra da Placa de Porta",
+        "body": "Todo número de unidade, andar e final é Archivo a 75% de largura, peso 600, algarismos tabulares, numa plaquinha clara com fio de 1px ou gravado na placa; a largura condensada é exclusiva de numerais e sinalização, nunca de frase, título ou botão.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra da Família Única",
+        "body": "Archivo para tudo: a hierarquia vem de tamanho, peso e largura, nunca de uma segunda família.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra do Prédio Primeiro",
+        "body": "No layout \"Prédio\", a fachada (síndico) e a rua (ODRCon) são a estrutura da página; a grade de cartões com número grande existe só na visão geral do layout \"Padrão\", que o Hugo pediu como alternativa.",
+        "section": "layout"
+      },
+      {
+        "name": "A Regra do Fio",
+        "body": "Regiões se separam por um fio de 1px (`fio`, ou `placa-fio` sobre a placa), nunca por sombra; o painel claro (`superficie`, fio e raio de 6px) tem um nível só, nunca painel dentro de painel.",
+        "section": "elevation"
+      },
+      {
+        "name": "A Regra do Canto Pequeno",
+        "body": "Contêineres e controles não passam de 6px de raio; o círculo é do avatar, da linha do tempo e das marcas da fachada.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Faça** cada número de unidade, andar e final em `placa-numero` (Archivo a 75% de largura, 600, algarismos tabulares), numa plaquinha clara com fio de 1px ou gravado na placa.",
+      "**Faça** cada estado com o rótulo do contrato, o texto do tom sobre o fundo claro do tom e o ícone: relógio e balão de resposta em `pendente`, balança em `info`, visto em `acordo`, x em `sem-acordo`.",
+      "**Faça** a separação de regiões com título de seção e fio de 1px (`fio`), conteúdo direto no `chao`; use o painel claro (`superficie`, fio, 6px) com um nível só.",
+      "**Faça** as marcas de dado por forma, além da cor: anel para unidade em diálogo, aro com canto recortado para caso com o síndico, tijolos para unidade desativada, hachura onde não há unidade, bandeira para motivo de atenção.",
+      "**Faça** alvos de 44px abaixo de 1024 px (40px acima) e andares da fachada com pelo menos 32px em moldura estreita ou no toque.",
+      "**Faça** o foco visível com anel de 2px: `marca` sobre fundo claro, `luz` sobre a placa.",
+      "**Faça** a luz acender com transição de 200 ms em `cubic-bezier(0.16, 1, 0.3, 1)` depois que os dados chegam, e desligue a transição com movimento reduzido.",
+      "**Faça** o dado de demonstração identificável com a etiqueta tracejada \"demonstração\" colada ao nome do condomínio.",
+      "**Faça** o aviso de privacidade com cadeado no topo do detalhe de um diálogo em que o síndico não é parte, e mostre a linha do tempo só com passos e horários."
+    ],
+    "donts": [
+      "**Não** use `luz` ou `luz-suave` em botão, link, etiqueta de estado ou destaque: a luz âmbar é só janela acesa, seleção na fachada, foco sobre a placa, seleção de texto, símbolo da marca e arte do login.",
+      "**Não** confunda a luz (`luz`) com o âmbar-terra (`pendente`): a primeira é adesão, o segundo é espera e atenção.",
+      "**Não** use `critico` fora de caso crítico, erro e ação destrutiva.",
+      "**Não** use sombra para separar regiões ou levantar cartões: `shadow-sobreposicao` só em menu, popover, diálogo, painel lateral, toast e dica de botão.",
+      "**Não** ponha painel dentro de painel, nem monte a página como grade de cartões com número grande fora da visão geral do layout \"Padrão\".",
+      "**Não** use cor fora dos tokens: a paleta padrão do Tailwind foi removida.",
+      "**Não** use a largura condensada em texto corrido, títulos ou botões.",
+      "**Não** use `tinta-3` em texto pequeno de peso normal: 4,35:1 sobre o chão só serve a texto grande, negrito ou ícone.",
+      "**Não** mostre ao síndico a conversa, a reclamação original ou trechos dela num diálogo entre vizinhos, nem o relato dos casos críticos à ODRCon.",
+      "**Não** arredonde contêineres e controles além de 6px."
+    ]
+  }
+}
