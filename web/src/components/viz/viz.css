@@ -251,6 +251,9 @@
     coluna leva a janela e um vão de 0,2 × janela + 2 px. Abaixo de 24 px a moldura rola.
     Altura: o passo do andar sai da altura reservada para a torre (--fa-altura), com a janela
     sempre mais larga que alta, como a janela de um apartamento.
+    Proporção: no computador a janela tem no máximo 2,2 × a altura do andar, para uma torre
+    larga (6 finais, 24 andares) continuar lendo como prédio e não como planilha; a torre fica
+    mais estreita e centralizada. No celular e no toque a janela volta a encher a moldura.
   */
   .vz-fachada-rua {
     --fa-r: 28px; /* coluna do número do andar */
@@ -263,11 +266,14 @@
       var(--fa-blocos) * (var(--fa-r) + var(--fa-p)) + (var(--fa-blocos) - 1) * var(--fa-g) + 2 * var(--fa-m) +
         var(--fa-colunas) * 2px
     );
-    --janela-l: clamp(24px, calc((100cqi - var(--fa-f)) / (var(--fa-colunas) * 1.2)), var(--fa-max));
-    --vao: calc(var(--janela-l) * 0.2 + 2px);
+    --fa-preenche: calc((100cqi - var(--fa-f)) / (var(--fa-colunas) * 1.2));
     --fa-passo: calc(var(--fa-altura) / var(--fa-andares));
     --vao-y: clamp(6px, calc(var(--fa-passo) * 0.3), 12px);
-    --janela-a: clamp(12px, calc(var(--fa-passo) - var(--vao-y)), calc(var(--janela-l) * 0.75));
+    /* altura que cada andar comporta, calculada sem depender da largura */
+    --janela-a0: clamp(12px, calc(var(--fa-passo) - var(--vao-y)), 48px);
+    --janela-l: clamp(24px, min(var(--fa-preenche), calc(var(--janela-a0) * 2.2)), var(--fa-max));
+    --vao: calc(var(--janela-l) * 0.2 + 2px);
+    --janela-a: min(var(--janela-a0), calc(var(--janela-l) * 0.75));
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -296,6 +302,7 @@
       --fa-p: 6px;
       --fa-m: 4px;
       --vao-y: 8px;
+      --janela-l: clamp(24px, var(--fa-preenche), var(--fa-max));
       --janela-a: max(32px, min(calc(var(--fa-passo) - var(--vao-y)), calc(var(--janela-l) * 0.75)));
     }
   }
@@ -303,6 +310,7 @@
   @media (pointer: coarse) {
     .vz-fachada-rua {
       --vao-y: 8px;
+      --janela-l: clamp(24px, var(--fa-preenche), var(--fa-max));
       --janela-a: max(32px, min(calc(var(--fa-passo) - var(--vao-y)), calc(var(--janela-l) * 0.75)));
     }
   }
