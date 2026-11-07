@@ -1,6 +1,7 @@
 // Diálogos por mês. Em cada mês, duas colunas lado a lado: os abertos no mês e os
 // encerrados no mês, empilhados em acordo (embaixo) e sem acordo (em cima). Uma escala só.
 // Dica por mês com as três séries; setas no foco percorrem os meses; tabela oculta.
+// O mês em curso (parcial) leva "em curso" no eixo, na dica, na tabela e no resumo falado.
 
 import { Fragment, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 import type { PontoSerie } from '@/api/tipos'
@@ -72,7 +73,9 @@ export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176
     n === 1
       ? `em ${formatarMesExtenso(ultimo.mes)}`
       : `de ${formatarMesExtenso(serie[0].mes)} a ${formatarMesExtenso(ultimo.mes)}`
-  const resumo = `${titulo}, ${periodo}. Em ${formatarMesExtenso(ultimo.mes)}: ${pluralizar(
+  const resumo = `${titulo}, ${periodo}. Em ${formatarMesExtenso(ultimo.mes)}${
+    ultimo.parcial ? ' (em curso, até agora)' : ''
+  }: ${pluralizar(
     ultimo.abertos,
     'aberto',
     'abertos',
@@ -181,6 +184,10 @@ export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176
             const ano = p.mes.slice(0, 4)
             const anterior = i - pularRotulo >= 0 ? serie[i - pularRotulo].mes.slice(0, 4) : null
             const mostrarAno = anterior !== ano
+            // Segunda linha: o ano quando ele muda e, no mês em curso, "em curso" (sem passar da borda).
+            const linha2 = p.parcial ? (mostrarAno ? `${ano} · em curso` : 'em curso') : mostrarAno ? ano : null
+            const meia = linha2 ? medirTexto(linha2, 11) / 2 : 0
+            const x2 = limitar(centro, esquerda + meia, W - meia)
             return (
               <Fragment key={p.mes}>
                 <text
@@ -191,9 +198,9 @@ export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176
                 >
                   {formatarMesCurto(p.mes)}
                 </text>
-                {mostrarAno && (
-                  <text className="vz-eixo-ano" x={centro} y={base + 31} textAnchor="middle">
-                    {ano}
+                {linha2 && (
+                  <text className="vz-eixo-ano" x={x2} y={base + 31} textAnchor="middle">
+                    {linha2}
                   </text>
                 )}
               </Fragment>
@@ -223,7 +230,7 @@ export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176
         legenda={titulo}
         colunas={['Mês', 'Abertos', 'Acordos', 'Sem acordo']}
         linhas={serie.map((p) => [
-          maiuscula(formatarMesExtenso(p.mes)),
+          `${maiuscula(formatarMesExtenso(p.mes))}${p.parcial ? ' (em curso)' : ''}`,
           formatarNumero(p.abertos),
           formatarNumero(p.acordos),
           formatarNumero(p.semAcordo),
@@ -238,7 +245,10 @@ function ConteudoMes({ ponto }: { ponto: PontoSerie }) {
   const encerrados = ponto.acordos + ponto.semAcordo
   return (
     <>
-      <p className="vz-dica-titulo">{maiuscula(formatarMesExtenso(ponto.mes))}</p>
+      <p className="vz-dica-titulo">
+        {maiuscula(formatarMesExtenso(ponto.mes))}
+        {ponto.parcial && ' (em curso)'}
+      </p>
       <div className="vz-dica-tabela">
         {SERIES.map((s) => (
           <Fragment key={s.chave}>
@@ -248,8 +258,11 @@ function ConteudoMes({ ponto }: { ponto: PontoSerie }) {
           </Fragment>
         ))}
       </div>
-      {encerrados > 0 && (
-        <p className="vz-dica-nota">Acordo em {formatarPercentual(ponto.acordos / encerrados)} dos encerrados no mês</p>
+      {(ponto.parcial || encerrados > 0) && (
+        <div className="vz-dica-nota">
+          {ponto.parcial && <p>Contado até agora.</p>}
+          {encerrados > 0 && <p>Acordo em {formatarPercentual(ponto.acordos / encerrados)} dos encerrados no mês</p>}
+        </div>
       )}
     </>
   )

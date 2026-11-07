@@ -36,6 +36,8 @@ export interface TableProps<T> {
   aoOrdenar?: (coluna: string) => void
   /** Linha inteira clicável: o link fica na coluna principal e cobre a linha. */
   linkLinha?: (linha: T) => string
+  /** Estado de navegação do link da linha (ex.: de onde a pessoa veio, para o "voltar" do detalhe). */
+  estadoLink?: (linha: T) => unknown
   /** Rótulo acessível do link da linha (padrão: o texto da célula principal). */
   rotuloLink?: (linha: T) => string
   /** Destaque discreto (ex.: novo, não lido). */
@@ -62,6 +64,7 @@ export function Table<T>({
   ordenacao,
   aoOrdenar,
   linkLinha,
+  estadoLink,
   rotuloLink,
   destacar,
   carregando,
@@ -168,6 +171,7 @@ export function Table<T>({
                           {principal && link ? (
                             <Link
                               to={link}
+                              state={estadoLink?.(linha)}
                               aria-label={rotuloLink?.(linha)}
                               className="font-semibold text-tinta decoration-marca/50 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
                             >

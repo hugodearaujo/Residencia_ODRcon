@@ -1,7 +1,7 @@
 // Chaves do TanStack Query. Hierárquicas: invalidar um prefixo invalida tudo abaixo dele
 // (ex.: chaves.sindico.dialogos(cid) cobre a lista com qualquer filtro e os detalhes).
 
-import type { FiltrosChamadosOdrcon, FiltrosDialogos, FiltrosMoradores, TipoDocumento } from './tipos'
+import type { FiltrosDialogos, FiltrosMoradores, TipoDocumento } from './tipos'
 
 export const chaves = {
   sessao: ['sessao'] as const,
@@ -40,7 +40,8 @@ export const chaves = {
     sindicos: ['odrcon', 'sindicos'] as const,
     listaSindicos: (condominioId?: string) => ['odrcon', 'sindicos', 'lista', condominioId ?? 'todos'] as const,
     chamados: ['odrcon', 'chamados'] as const,
-    listaChamados: (filtros: FiltrosChamadosOdrcon) => ['odrcon', 'chamados', 'lista', filtros] as const,
+    /** `status` já como a API recebe: "aberto,em_atendimento". */
+    listaChamados: (filtros: { status?: string; condominioId?: string }) => ['odrcon', 'chamados', 'lista', filtros] as const,
     chamado: (id: string) => ['odrcon', 'chamados', 'detalhe', id] as const,
   },
 }

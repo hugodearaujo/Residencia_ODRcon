@@ -31,6 +31,17 @@ import type {
 const base = '/api/odrcon'
 const condominio = (id: string) => `${base}/condominios/${seg(id)}`
 
+/** Filtros da lista de chamados: `status` aceita um ou vários (ex.: os pendentes, aberto e em_atendimento). */
+export interface FiltrosChamados extends Omit<FiltrosChamadosOdrcon, 'status'> {
+  status?: StatusChamado | readonly StatusChamado[]
+}
+
+/** Filtros como a API recebe (status separados por vírgula, em ordem fixa) e como a chave do cache guarda. */
+function paramsChamados({ status, condominioId }: FiltrosChamados): { status?: string; condominioId?: string } {
+  const lista = status === undefined ? [] : typeof status === 'string' ? [status] : [...new Set(status)].sort()
+  return { status: lista.length > 0 ? lista.join(',') : undefined, condominioId: condominioId || undefined }
+}
+
 // ───────────── Funções ─────────────
 
 export const apiOdrcon = {
@@ -89,9 +100,8 @@ export const apiOdrcon = {
   desvincularSindico: (condominioId: string, userId: string) =>
     http.delete<void>(`${condominio(condominioId)}/sindicos/${seg(userId)}`),
 
-  /** GET /api/odrcon/chamados?status=&condominioId= (não lidos primeiro, depois atualizadoEm desc) */
-  chamados: (filtros: FiltrosChamadosOdrcon = {}) =>
-    http.get<ChamadoLinha[]>(`${base}/chamados`, { params: { status: filtros.status, condominioId: filtros.condominioId } }),
+  /** GET /api/odrcon/chamados?status=aberto,em_atendimento&condominioId= (não lidos primeiro, depois atualizadoEm desc) */
+  chamados: (filtros: FiltrosChamados = {}) => http.get<ChamadoLinha[]>(`${base}/chamados`, { params: paramsChamados(filtros) }),
 
   /** GET /api/odrcon/chamados/{id} (marca como lido pela ODRCon) */
   chamado: (id: string) => http.get<ChamadoDetalhe>(`${base}/chamados/${seg(id)}`),
@@ -177,9 +187,11 @@ export function useSindico(userId: string | undefined) {
   })
 }
 
-export function useChamadosOdrcon(filtros: FiltrosChamadosOdrcon = {}) {
+/** Chamados, filtrados no servidor. Sem filtros: todos (a mesma consulta do contador do menu). */
+export function useChamadosOdrcon(filtros: FiltrosChamados = {}) {
+  const params = paramsChamados(filtros)
   return useQuery({
-    queryKey: chaves.odrcon.listaChamados(filtros),
+    queryKey: chaves.odrcon.listaChamados(params),
     queryFn: () => apiOdrcon.chamados(filtros),
     placeholderData: keepPreviousData,
   })

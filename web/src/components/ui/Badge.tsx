@@ -118,6 +118,35 @@ export function DemoTag({ sobrePlaca, compacta, className }: { sobrePlaca?: bool
 }
 
 /**
+ * Nome de condomínio com a marca de demonstração colada na última palavra: quando o nome
+ * quebra linha, a marca desce junto com a palavra, nunca sozinha.
+ */
+export function NomeComDemo({
+  nome,
+  demo,
+  compacta,
+  className,
+}: {
+  nome: string
+  demo: boolean
+  compacta?: boolean
+  className?: string
+}) {
+  if (!demo) return <span className={className}>{nome}</span>
+  const texto = nome.trim()
+  const corte = texto.lastIndexOf(' ') + 1
+  return (
+    <span className={className}>
+      {texto.slice(0, corte)}
+      <span className="whitespace-nowrap">
+        {texto.slice(corte)}
+        <DemoTag compacta={compacta} className="ml-2 align-middle" />
+      </span>
+    </span>
+  )
+}
+
+/**
  * Número pequeno ao lado de um rótulo (menu, aba). Com `rotulo`, leitores de tela ouvem a frase
  * ("3 casos esperando você") em vez do número solto.
  */

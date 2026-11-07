@@ -16,6 +16,8 @@
 //   --espera MS           espera extra depois de carregar (padrão 500)
 //   --escala N            deviceScaleFactor (padrão 1)
 //   --chrome CAMINHO      executável do Chrome
+//   --local CHAVE=VALOR   grava no localStorage antes das rotas (pode repetir); ex.: o visual
+//                         "Padrão" da ODRCon: --local odrcon-painel:visual:odrcon=padrao
 //
 // Rotas aceitam {cid}: vira o primeiro condomínio da sessão do síndico.
 // Arquivos: <saida>/<prefixo><rota-em-slug>-<largura>.png. Erros do console da página são listados.
@@ -45,6 +47,7 @@ function lerArgumentos(argv) {
     espera: 500,
     escala: 1,
     chrome: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    local: {},
     rotas: [],
   }
   for (let i = 0; i < argv.length; i++) {
@@ -66,6 +69,13 @@ function lerArgumentos(argv) {
       case '--espera': opcoes.espera = Number(valor()); break
       case '--escala': opcoes.escala = Number(valor()); break
       case '--chrome': opcoes.chrome = valor(); break
+      case '--local': {
+        const par = valor()
+        const igual = par.indexOf('=')
+        if (igual < 1) throw new Error(`Use --local chave=valor (veio "${par}")`)
+        opcoes.local[par.slice(0, igual)] = par.slice(igual + 1)
+        break
+      }
       case '-h':
       case '--help':
         console.log('Uso: node scripts/capturar.mjs [--email E --senha S] [--area sindico|odrcon] <rota> ... (veja o topo do arquivo)')
@@ -139,6 +149,13 @@ async function main() {
       console.log(`Sessão: ${sessao.usuario?.nome} (${sessao.area})`)
     }
     const cid = sessao?.condominios?.[0]?.id
+
+    if (Object.keys(opcoes.local).length) {
+      if (!opcoes.email) await pagina.goto(`${opcoes.base}/`, { waitUntil: 'domcontentloaded' })
+      await pagina.evaluate((pares) => {
+        for (const [chave, valor] of Object.entries(pares)) localStorage.setItem(chave, valor)
+      }, opcoes.local)
+    }
 
     for (const largura of opcoes.larguras) {
       const celular = largura < 768

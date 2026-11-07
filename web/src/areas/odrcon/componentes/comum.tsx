@@ -4,9 +4,12 @@ import { Search, X } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { eApiError, mensagemDeErro } from '@/api/http'
 import type { PeriodoDias } from '@/api/tipos'
-import { Callout, DemoTag, Input, SegmentedControl } from '@/components/ui'
+import { Callout, Input, SegmentedControl } from '@/components/ui'
 import { cx } from '@/lib/cx'
 import { diaNoFuso, formatarMes, paraData } from '@/lib/formato'
+
+/** Nome do condomínio com a marca de demonstração (colada na última palavra) quando for o caso. */
+export { NomeComDemo as NomeCondominio } from '@/components/ui'
 
 /** "Aracaju – SE" (ou só um dos dois; null sem nenhum). */
 export function textoLocal(cidade: string | null | undefined, uf: string | null | undefined): string | null {
@@ -31,26 +34,6 @@ export function normalizar(texto: string | null | undefined): string {
 /** Instante em milissegundos (ou null) para ordenar datas ISO. */
 export function instante(iso: string | null | undefined): number | null {
   return paraData(iso)?.getTime() ?? null
-}
-
-/** Nome do condomínio com a etiqueta de demonstração quando for o caso. */
-export function NomeCondominio({
-  nome,
-  demo,
-  compacta,
-  className,
-}: {
-  nome: string
-  demo: boolean
-  compacta?: boolean
-  className?: string
-}) {
-  return (
-    <span className={className}>
-      {nome}
-      {demo && <DemoTag compacta={compacta} className="ml-2 align-middle" />}
-    </span>
-  )
 }
 
 /**

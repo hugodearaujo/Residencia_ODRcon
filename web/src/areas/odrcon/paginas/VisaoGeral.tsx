@@ -336,7 +336,7 @@ function LayoutPadrao({ dados, dias, consulta }: PropsLayout) {
         </Section>
         <Section
           titulo="Casos críticos"
-          descricao="Encerrados pela SophIA por segurança no período. Só as contagens: o motivo não aparece."
+          descricao="Encerrados pela SophIA por segurança no período. Só a categoria e a contagem; o relato não aparece."
           className="md:col-span-2"
         >
           <BarrasCategoria

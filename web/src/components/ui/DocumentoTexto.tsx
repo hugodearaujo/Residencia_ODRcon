@@ -52,7 +52,7 @@ export function DocumentoTexto({ titulo, subtitulo, texto, children, imprimivel 
       )}
     >
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-fio pb-4">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 id={idTitulo} className="text-xl font-semibold text-tinta">
             {titulo}
           </h2>

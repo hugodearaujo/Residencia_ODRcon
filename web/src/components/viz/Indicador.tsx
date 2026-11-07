@@ -47,28 +47,55 @@ export function formatarValorIndicador(valor: number | null | undefined, formato
   return formatarNumero(valor)
 }
 
-interface Variacao {
+export interface Variacao {
   sentido: 'subiu' | 'caiu' | 'igual'
   avaliacao: 'bom' | 'ruim' | 'neutro'
+  /** "+12% vs. outubro" · "−3 p.p. vs. 30 dias anteriores" · "igual a outubro" */
   texto: string
+  /** Para leitores de tela: "alta de 12% em relação a outubro". */
   falado: string
 }
 
-function calcularVariacao(
+export interface OpcoesVariacao {
+  formato?: FormatoIndicador
+  /** Nome do período anterior: "outubro", "30 dias anteriores". Padrão: "período anterior". */
+  rotuloAnterior?: string
+  /** Subir é bom ("maior"), ruim ("menor") ou só informativo ("neutro"). */
+  melhorQuando?: 'maior' | 'menor' | 'neutro'
+}
+
+/** Ícone de cada sentido da variação (a seta acompanha o texto, nunca só a cor). */
+export const ICONE_VARIACAO = { subiu: ArrowUpRight, caiu: ArrowDownRight, igual: Equal } as const
+
+/**
+ * A preposição concorda com o período: "a outubro", "aos 30 dias anteriores", "aos dias 1 a 6
+ * de outubro", "ao dia 1º de outubro", "ao período anterior".
+ */
+function aoPeriodo(rotulo: string): string {
+  if (/^\d+\s+dias\b/i.test(rotulo)) return `aos ${rotulo}`
+  if (/^\d+º?\s+a\s+\d+/i.test(rotulo)) return `aos dias ${rotulo}`
+  if (/^\d+º?\s+de\b/i.test(rotulo)) return `ao dia ${rotulo}`
+  if (/^(m[eê]s|per[ií]odo|ano|trimestre|semestre)\b/i.test(rotulo)) return `ao ${rotulo}`
+  return `a ${rotulo}`
+}
+
+/**
+ * Variação contra o período anterior, em palavras: percentuais em pontos percentuais, horas
+ * em horas e contagens em %. Null quando falta um dos dois valores.
+ */
+export function calcularVariacao(
   valor: number | null,
   anterior: number | null | undefined,
-  formato: FormatoIndicador,
-  rotuloAnterior: string | undefined,
-  melhorQuando: 'maior' | 'menor' | 'neutro',
+  { formato = 'numero', rotuloAnterior = 'período anterior', melhorQuando = 'maior' }: OpcoesVariacao = {},
 ): Variacao | null {
   if (valor === null || anterior === null || anterior === undefined) return null
-  const contra = rotuloAnterior ? `vs. ${rotuloAnterior}` : 'vs. período anterior'
-  const contraFalado = rotuloAnterior ? `em relação a ${rotuloAnterior}` : 'em relação ao período anterior'
+  const contra = `vs. ${rotuloAnterior}`
+  const contraFalado = `em relação ${aoPeriodo(rotuloAnterior)}`
   const igual = (): Variacao => ({
     sentido: 'igual',
     avaliacao: 'neutro',
-    texto: rotuloAnterior ? `igual a ${rotuloAnterior}` : 'igual ao período anterior',
-    falado: rotuloAnterior ? `igual a ${rotuloAnterior}` : 'igual ao período anterior',
+    texto: `igual ${aoPeriodo(rotuloAnterior)}`,
+    falado: `igual ${aoPeriodo(rotuloAnterior)}`,
   })
   const montar = (subiu: boolean, quanto: string, quantoFalado: string): Variacao => {
     const avaliacao = melhorQuando === 'neutro' ? 'neutro' : subiu === (melhorQuando === 'maior') ? 'bom' : 'ruim'
@@ -116,7 +143,7 @@ export function Indicador({
   className,
 }: IndicadorProps) {
   const texto = formatarValorIndicador(valor, formato)
-  const variacao = calcularVariacao(valor, anterior, formato, rotuloAnterior, melhorQuando)
+  const variacao = calcularVariacao(valor, anterior, { formato, rotuloAnterior, melhorQuando })
 
   if (variante === 'linha') {
     return (
@@ -146,7 +173,7 @@ export function Indicador({
 }
 
 function LinhaVariacao({ variacao }: { variacao: Variacao }) {
-  const Icone = variacao.sentido === 'subiu' ? ArrowUpRight : variacao.sentido === 'caiu' ? ArrowDownRight : Equal
+  const Icone = ICONE_VARIACAO[variacao.sentido]
   return (
     <p className="vz-ind-delta" data-sentido={variacao.avaliacao}>
       <Icone size={15} strokeWidth={2.25} aria-hidden="true" />

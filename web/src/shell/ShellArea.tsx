@@ -17,7 +17,7 @@ export interface ShellAreaProps {
   /** "Painel do síndico" | "Equipe ODRCon" */
   nomeArea: string
   itens: ItemNav[]
-  /** Conteúdo à esquerda da barra superior no computador (nome do condomínio, troca). */
+  /** Conteúdo à esquerda da barra superior no computador (nome do condomínio, troca), sobre a placa. */
   topo?: ReactNode
   /** Conteúdo da barra azul no celular, ao lado do botão de menu. */
   topoCelular?: ReactNode
@@ -25,8 +25,9 @@ export interface ShellAreaProps {
 }
 
 /**
- * Moldura das duas áreas. Computador (≥ 1024 px): barra lateral na placa azul + barra superior clara.
- * Celular: barra azul no topo e a navegação num painel lateral.
+ * Moldura das duas áreas, na placa azul. Computador (≥ 1024 px): barra lateral e barra superior
+ * (o fio sob a marca continua o fio da barra). Celular: barra azul no topo e a navegação num
+ * painel lateral.
  */
 export function ShellArea({ area, sessao, nomeArea, itens, topo, topoCelular, children }: ShellAreaProps) {
   const [menuAberto, setMenuAberto] = useState(false)
@@ -57,7 +58,7 @@ export function ShellArea({ area, sessao, nomeArea, itens, topo, topoCelular, ch
 
       {/* Barra lateral (computador) */}
       <aside className="sobre-placa sticky top-0 hidden h-dvh flex-col lg:flex print:hidden">
-        <div className="border-b border-placa-fio px-5 py-5">
+        <div className="flex h-16 shrink-0 items-center border-b border-placa-fio px-5">
           <Marca subtitulo={nomeArea} />
         </div>
         <nav aria-label="Principal" className="flex-1 overflow-y-auto px-3 py-4">
@@ -98,15 +99,15 @@ export function ShellArea({ area, sessao, nomeArea, itens, topo, topoCelular, ch
               </div>
             </Sheet>
             <div className="flex min-w-0 flex-1 items-center gap-2">{topoCelular}</div>
-            <MenuConta area={area} sessao={sessao} sobrePlaca />
+            <MenuConta area={area} sessao={sessao} sobrePlaca celular />
           </div>
 
-          {/* Computador: barra clara */}
-          <div className="hidden h-16 items-center gap-6 border-b border-fio bg-superficie px-8 lg:flex">
+          {/* Computador: barra na placa, com o nome gravado em branco */}
+          <div className="sobre-placa hidden h-16 items-center gap-6 border-b border-placa-fio px-8 lg:flex">
             <div className="flex min-w-0 flex-1 items-center gap-3">{topo}</div>
-            <SeletorVisual area={area} />
-            <span aria-hidden className="h-6 w-px bg-fio" />
-            <MenuConta area={area} sessao={sessao} />
+            <SeletorVisual area={area} sobrePlaca />
+            <span aria-hidden className="h-6 w-px bg-placa-fio" />
+            <MenuConta area={area} sessao={sessao} sobrePlaca />
           </div>
         </header>
 

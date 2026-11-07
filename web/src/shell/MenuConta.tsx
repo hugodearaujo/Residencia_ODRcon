@@ -6,8 +6,21 @@ import { iniciais } from '@/lib/formato'
 import { VERSAO } from '@/lib/versao'
 import { useSairDaConta } from './useSair'
 
-/** Menu da conta na barra superior: nome, Minha conta, Sair e a versão publicada. */
-export function MenuConta({ area, sessao, sobrePlaca }: { area: Area; sessao: Sessao; sobrePlaca?: boolean }) {
+/**
+ * Menu da conta na barra superior: nome, Minha conta, Sair e a versão publicada.
+ * `celular`: só as iniciais (o nome fica para leitores de tela).
+ */
+export function MenuConta({
+  area,
+  sessao,
+  sobrePlaca,
+  celular,
+}: {
+  area: Area
+  sessao: Sessao
+  sobrePlaca?: boolean
+  celular?: boolean
+}) {
   const { sair } = useSairDaConta(area)
   const { nome, email } = sessao.usuario
   return (
@@ -28,7 +41,7 @@ export function MenuConta({ area, sessao, sobrePlaca }: { area: Area; sessao: Se
         >
           {iniciais(nome)}
         </span>
-        <span className={cx('max-w-[14rem] truncate text-base font-medium', sobrePlaca ? 'sr-only' : 'max-xl:sr-only')}>
+        <span className={cx('max-w-[14rem] truncate text-base font-medium', celular ? 'sr-only' : 'max-xl:sr-only')}>
           {nome}
         </span>
         <ChevronDown className="size-4 shrink-0 opacity-70" aria-hidden />

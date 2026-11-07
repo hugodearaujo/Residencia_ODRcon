@@ -1,8 +1,10 @@
 // Fachada: o prédio do síndico, unidade por unidade (layout "Prédio").
 // Torres viram fachadas azul-placa com uma janela por unidade; casas viram uma planta de
 // lotes; o resto vai para uma lista curta. Janela acesa = unidade com morador cadastrado.
-// Marcas que não dependem de cor: anel (diálogo em andamento) e canto recortado com aro
+// Marcas que não dependem de cor: anel (unidade em diálogo) e canto recortado com aro
 // (caso com o síndico); tijolos = unidade desativada; hachura = não existe unidade ali.
+// Unidade selecionada: cantoneiras em volta da janela (ou do lote) e o número do andar e o
+// final dela acesos na placa.
 
 import {
   Fragment,
@@ -83,7 +85,7 @@ export function Fachada({
       {temTorres && (
         <div>
           {titulos && <p className="vz-secao-titulo">Torres</p>}
-          <Torres blocos={predio.blocos} compacta={compacta} contexto={contexto} />
+          <Torres blocos={predio.blocos} contexto={contexto} />
         </div>
       )}
       {temCasas && (
@@ -105,39 +107,27 @@ export function Fachada({
 
 // ───────────── Torres ─────────────
 
+function temFachada(bloco: BlocoPredio): boolean {
+  return bloco.andares.length > 0 && bloco.finais.length > 0
+}
+
 /**
- * Medidas em variáveis CSS: a largura da janela sai de 100cqi da moldura (container query),
- * entre 22 px (celular, mínimo de toque) e 44 px, e também é limitada pela altura total
- * para uma torre alta não engolir a página. Abaixo de 22 px a moldura rola na horizontal.
+ * Contagens da fachada em variáveis CSS; as medidas saem do viz.css (.vz-fachada-rua): a
+ * largura da janela enche a moldura (100cqi) até um teto, a altura sai da altura reservada
+ * para a torre (janela mais larga que alta) e, em moldura estreita ou no toque, cada andar
+ * tem pelo menos 32 px (a torre pode passar da tela).
  */
-function medidasTorres(blocos: BlocoPredio[], compacta: boolean): CSSProperties {
-  const rotulo = compacta ? 22 : 28
-  const recuo = compacta ? 6 : 10
-  const entreBlocos = compacta ? 10 : 18
-  const margem = 6
-  const b = blocos.length
-  const colunas = Math.max(
-    1,
-    blocos.reduce((s, bl) => s + bl.finais.length, 0),
-  )
-  const andares = Math.max(1, ...blocos.map((bl) => bl.andares.length))
-  const fixo = b * (rotulo + recuo) + 2 * colunas + (b - 1) * entreBlocos + 2 * margem
-  const alturaMaxima = compacta ? 330 : 500
-  const porAltura = Math.max(22, (alturaMaxima / andares - 2) / 1.08)
+function medidasTorres(blocos: BlocoPredio[]): CSSProperties {
+  const visiveis = blocos.filter(temFachada)
   return {
-    '--fa-f': `${fixo}px`,
-    '--fa-k': String(1.3 * colunas),
-    '--fa-h': `${porAltura.toFixed(2)}px`,
-    '--fa-max': compacta ? '30px' : '44px',
-    '--fa-r': `${rotulo}px`,
-    '--fa-p': `${recuo}px`,
-    '--fa-g': `${entreBlocos}px`,
-    '--fa-m': `${margem}px`,
+    '--fa-blocos': String(Math.max(1, visiveis.length)),
+    '--fa-colunas': String(Math.max(1, visiveis.reduce((s, bl) => s + bl.finais.length, 0))),
+    '--fa-andares': String(Math.max(1, ...visiveis.map((bl) => bl.andares.length))),
   } as CSSProperties
 }
 
-function Torres({ blocos, compacta, contexto }: { blocos: BlocoPredio[]; compacta: boolean; contexto: Contexto }) {
-  const estilo = useMemo(() => medidasTorres(blocos, compacta), [blocos, compacta])
+function Torres({ blocos, contexto }: { blocos: BlocoPredio[]; contexto: Contexto }) {
+  const estilo = useMemo(() => medidasTorres(blocos), [blocos])
   return (
     <div
       className="vz-fachada-moldura"
@@ -145,26 +135,25 @@ function Torres({ blocos, compacta, contexto }: { blocos: BlocoPredio[]; compact
     >
       <div className="vz-fachada-rua" style={estilo}>
         {blocos.map((bloco, i) =>
-          bloco.andares.length > 0 && bloco.finais.length > 0 ? (
-            <Bloco key={bloco.nome ?? `bloco-${i}`} bloco={bloco} contexto={contexto} />
-          ) : null,
+          temFachada(bloco) ? <Bloco key={bloco.nome ?? `bloco-${i}`} bloco={bloco} contexto={contexto} /> : null,
         )}
       </div>
     </div>
   )
 }
 
-function posicaoInicial(bloco: BlocoPredio, selecionada: string | undefined): Posicao | null {
+/** Onde está a unidade selecionada neste bloco (null se não estiver aqui) e a primeira unidade. */
+function posicoes(bloco: BlocoPredio, selecionada: string | undefined): { selecionada: Posicao | null; primeira: Posicao | null } {
   let primeira: Posicao | null = null
   for (let l = 0; l < bloco.andares.length; l++) {
     for (let c = 0; c < bloco.finais.length; c++) {
       const u = bloco.andares[l].unidades[c]
       if (!u) continue
-      if (u.nome === selecionada) return [l, c]
+      if (u.nome === selecionada) return { selecionada: [l, c], primeira: primeira ?? [l, c] }
       primeira ??= [l, c]
     }
   }
-  return primeira
+  return { selecionada: null, primeira }
 }
 
 function rotuloAndar(numero: number): { curto: string; longo: string } {
@@ -179,8 +168,8 @@ function Bloco({ bloco, contexto }: { bloco: BlocoPredio; contexto: Contexto }) 
   const linhas = bloco.andares.length
   const colunas = bloco.finais.length
   const unidade = (l: number, c: number) => bloco.andares[l]?.unidades[c] ?? null
-  const inicial = useMemo(() => posicaoInicial(bloco, contexto.selecionada), [bloco, contexto.selecionada])
-  const foco = ativo && unidade(ativo[0], ativo[1]) ? ativo : inicial
+  const { selecionada, primeira } = useMemo(() => posicoes(bloco, contexto.selecionada), [bloco, contexto.selecionada])
+  const foco = ativo && unidade(ativo[0], ativo[1]) ? ativo : (selecionada ?? primeira)
   const nome = bloco.nome ? `Bloco ${bloco.nome}` : null
 
   const aoTeclar = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -206,7 +195,7 @@ function Bloco({ bloco, contexto }: { bloco: BlocoPredio; contexto: Contexto }) 
           const rotulo = rotuloAndar(andar.numero)
           return (
             <div role="row" className="vz-andar" key={`${andar.numero}-${l}`}>
-              <div role="rowheader" className="vz-andar-num">
+              <div role="rowheader" className="vz-andar-num" data-selecionado={selecionada?.[0] === l || undefined}>
                 <span aria-hidden="true">{rotulo.curto}</span>
                 <span className="vz-oculto">{rotulo.longo}</span>
               </div>
@@ -237,8 +226,8 @@ function Bloco({ bloco, contexto }: { bloco: BlocoPredio; contexto: Contexto }) 
       <div className="vz-bloco-base" aria-hidden="true">
         <span className="vz-base-vao" />
         {bloco.finais.map((final, c) => (
-          <span className="vz-final" key={`${final}-${c}`}>
-            {final}
+          <span className="vz-final" data-selecionado={selecionada?.[1] === c || undefined} key={`${final}-${c}`}>
+            <span>{final}</span>
           </span>
         ))}
       </div>
@@ -550,7 +539,7 @@ function LegendaFachada({ predio, area, amostra }: { predio: Predio; area: Area;
     },
     {
       chave: 'dialogo',
-      rotulo: 'Diálogo em andamento',
+      rotulo: 'Unidade em diálogo',
       n: predio.totais.comDialogoAtivo,
       desenho: <Amostra estado="acesa" dialogo />,
     },
@@ -620,8 +609,7 @@ function ConteudoUnidade({ u, area }: { u: UnidadePredio; area: Area }) {
         {u.dialogosAtivos > 0 && (
           <li>
             <span>
-              <strong>{formatarNumero(u.dialogosAtivos)}</strong>{' '}
-              {u.dialogosAtivos === 1 ? 'diálogo em andamento' : 'diálogos em andamento'}
+              Em diálogo: <strong>{formatarNumero(u.dialogosAtivos)}</strong> em andamento
             </span>
           </li>
         )}

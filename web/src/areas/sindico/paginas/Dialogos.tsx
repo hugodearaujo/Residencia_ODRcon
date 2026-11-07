@@ -35,7 +35,7 @@ import {
   TOM_ESTADO,
 } from '@/lib/rotulos'
 import { colunasDialogos, rotuloLinkDialogo } from '../componentes/colunasDialogos'
-import { lembrarBusca } from '../componentes/voltar'
+import { estadoVolta, lembrarBusca } from '../componentes/voltar'
 import { useCondominioAtual } from '../condominio'
 
 const TAMANHO = 20
@@ -105,6 +105,8 @@ export default function Dialogos() {
   useEffect(() => {
     lembrarBusca(`dialogos:${cid}`, search)
   }, [cid, search])
+  // O "voltar" do diálogo volta para esta lista com os mesmos filtros, mesmo depois de recarregar.
+  const volta = estadoVolta(`/sindico/${cid}/dialogos${search}`, 'Diálogos')
 
   const consulta = useDialogos(cid, {
     estado: filtros.estados.length ? filtros.estados : undefined,
@@ -205,6 +207,7 @@ export default function Dialogos() {
               chave={(d) => d.id}
               legenda="Diálogos do condomínio, do mais recente para o mais antigo"
               linkLinha={(d) => `/sindico/${cid}/dialogos/${d.id}`}
+              estadoLink={() => volta}
               rotuloLink={rotuloLinkDialogo}
               destacar={(d) => d.novo}
               carregando={consulta.isPending}

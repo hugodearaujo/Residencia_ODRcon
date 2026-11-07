@@ -215,6 +215,23 @@ export function linkWhatsapp(numero: string, mensagem?: string): string {
   return mensagem ? `${base}?text=${encodeURIComponent(mensagem)}` : base
 }
 
+// Palavras genéricas no começo do nome de condomínio ("Condomínio Residencial", "Edifício",
+// "Cond. Res."), com os conectivos entre elas ("Condomínio do Edifício").
+const GENERICO_CONDOMINIO =
+  /^(?:(?:condom[ií]nio|cond\.|residencial|res\.|edif[ií]cio|ed\.|conjunto|conj\.)(?:\s+(?:d[oae]s?)(?=\s))?\s+)+(?:d[oae]s?\s+)?/i
+
+/**
+ * Nome curto do condomínio, sem o genérico do começo, para onde falta espaço (rua de prédios,
+ * barra do celular): "Condomínio Residencial Mirador do Imbuí" → "Mirador do Imbuí",
+ * "Edifício Solar das Orquídeas" → "Solar das Orquídeas". O nome inteiro vai na dica e no
+ * rótulo acessível. Se sobrar pouco ("Condomínio Residencial II"), devolve o nome inteiro.
+ */
+export function nomeCurto(nome: string): string {
+  const inteiro = nome.trim().replace(/\s+/g, ' ')
+  const curto = inteiro.replace(GENERICO_CONDOMINIO, '')
+  return curto.replace(/[^\p{L}]/gu, '').length >= 3 ? curto : inteiro
+}
+
 /** "Maria José da Silva" → "MS" */
 export function iniciais(nome: string | null | undefined): string {
   const partes = (nome ?? '').trim().split(/\s+/).filter(Boolean)

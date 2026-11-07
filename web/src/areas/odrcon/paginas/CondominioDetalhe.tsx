@@ -147,7 +147,7 @@ export default function CondominioDetalhe() {
         </Section>
         <Section
           titulo="Casos críticos"
-          descricao="Encerrados pela SophIA por segurança, desde a entrada na carteira. Só as contagens: o motivo não aparece."
+          descricao="Encerrados pela SophIA por segurança, desde a entrada na carteira. Só a categoria e a contagem; o relato não aparece."
         >
           {dados.criticos.total === 0 ? (
             <p className="text-base text-tinta-2">Nenhum caso crítico.</p>

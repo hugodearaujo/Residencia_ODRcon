@@ -1,13 +1,15 @@
 // Rua de prédios: a carteira da ODRCon (layout "Prédio"). Cada condomínio é um prédio na
 // mesma linha de rua: altura pela raiz do número de unidades (com mínimo), janelas acesas na
 // fração da adesão, bandeira quando há motivo de atenção. A ordem é a da lista recebida.
+// Embaixo de cada prédio, o nome curto (sem "Condomínio Residencial") em até duas linhas,
+// sem cortar palavra; o nome inteiro fica na dica e no rótulo acessível.
 
 import { Fragment, useMemo, type CSSProperties } from 'react'
 import type { CondominioLinha } from '@/api/tipos'
-import { formatarNumero, formatarPercentual, pluralizar } from '@/lib/formato'
+import { formatarNumero, formatarPercentual, nomeCurto, pluralizar } from '@/lib/formato'
 import { cx } from '@/lib/cx'
 import { Dica, useDica, type ControleDica } from './Dica'
-import { limitar, useAcender, useLargura } from './util'
+import { limitar, medirTexto, pxDeRem, useAcender, useFontesProntas, useLargura } from './util'
 import './viz.css'
 
 export interface RuaDePrediosProps {
@@ -27,6 +29,24 @@ interface Geometria {
 }
 
 const MASTRO = 22
+/** Corpo do nome do prédio em rem (o mesmo de .vz-predio-nome no viz.css). */
+const CORPO_NOME = 0.8125
+
+/**
+ * Menor largura em que o nome cabe em duas linhas sem quebrar palavra: a melhor divisão
+ * entre as palavras (a mesma que o text-wrap: balance escolhe).
+ */
+function larguraEmDuasLinhas(nome: string, tamanho: number): number {
+  const palavras = nome.split(' ')
+  if (palavras.length === 1) return medirTexto(nome, tamanho)
+  let melhor = Infinity
+  for (let i = 1; i < palavras.length; i++) {
+    const linha1 = medirTexto(palavras.slice(0, i).join(' '), tamanho)
+    const linha2 = medirTexto(palavras.slice(i).join(' '), tamanho)
+    melhor = Math.min(melhor, Math.max(linha1, linha2))
+  }
+  return melhor
+}
 
 function calcularGeometria(lista: CondominioLinha[], largura: number): Geometria {
   const n = Math.max(1, lista.length)
@@ -47,7 +67,21 @@ export function RuaDePredios({ condominios, aoSelecionar, className }: RuaDePred
   const [medir, largura] = useLargura<HTMLDivElement>()
   const dica = useDica<CondominioLinha>()
   const acesa = useAcender()
+  const fontes = useFontesProntas()
   const geometria = useMemo(() => calcularGeometria(condominios, largura), [condominios, largura])
+  // Largura do nome de cada prédio: a da rua ou, se o nome curto não couber em duas linhas
+  // nela, a menor que caiba (remedida quando a Archivo termina de carregar).
+  const nomes = useMemo(() => {
+    void fontes
+    const tamanho = pxDeRem(CORPO_NOME)
+    return new Map(
+      condominios.map((c) => {
+        const curto = nomeCurto(c.nome)
+        const largura = Math.max(geometria.larguraTexto, Math.ceil(larguraEmDuasLinhas(curto, tamanho)) + 2)
+        return [c.id, { curto, largura }]
+      }),
+    )
+  }, [condominios, geometria.larguraTexto, fontes])
 
   if (condominios.length === 0) {
     return <p className={cx('vz-vazio-texto', className)}>Nenhum condomínio na carteira ainda.</p>
@@ -64,7 +98,13 @@ export function RuaDePredios({ condominios, aoSelecionar, className }: RuaDePred
         <ul className="vz-rua-lista" style={estilo} aria-label="Condomínios da carteira">
           {condominios.map((c) => (
             <li key={c.id}>
-              <PredioDaRua condominio={c} geometria={geometria} dica={dica} aoSelecionar={aoSelecionar} />
+              <PredioDaRua
+                condominio={c}
+                nome={nomes.get(c.id) ?? { curto: c.nome, largura: geometria.larguraTexto }}
+                geometria={geometria}
+                dica={dica}
+                aoSelecionar={aoSelecionar}
+              />
             </li>
           ))}
         </ul>
@@ -148,11 +188,13 @@ function rotuloCondominio(c: CondominioLinha): string {
 
 function PredioDaRua({
   condominio: c,
+  nome,
   geometria: g,
   dica,
   aoSelecionar,
 }: {
   condominio: CondominioLinha
+  nome: { curto: string; largura: number }
   geometria: Geometria
   dica: ControleDica<CondominioLinha>
   aoSelecionar: ((id: string) => void) | undefined
@@ -213,7 +255,12 @@ function PredioDaRua({
           </>
         )}
       </svg>
-      <span className="vz-predio-nome">{c.nome}</span>
+      <span
+        className="vz-predio-nome"
+        style={nome.largura > g.larguraTexto ? ({ '--predio-texto': `${nome.largura}px` } as CSSProperties) : undefined}
+      >
+        {nome.curto}
+      </span>
       <span className="vz-predio-adesao">
         {c.adesao === null ? 'sem unidades' : `${formatarPercentual(c.adesao)} de adesão`}
       </span>

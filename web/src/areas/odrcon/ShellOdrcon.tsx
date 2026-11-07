@@ -29,7 +29,7 @@ export function ShellOdrcon() {
       sessao={sessao}
       nomeArea="Equipe ODRCon"
       itens={itens}
-      topo={<p className="truncate text-base text-tinta-2">Carteira de condomínios atendidos pela SophIA</p>}
+      topo={<p className="truncate text-base text-gravado-2">Carteira de condomínios atendidos pela SophIA</p>}
       topoCelular={<p className="truncate text-base font-semibold text-gravado">Equipe ODRCon</p>}
     />
   )

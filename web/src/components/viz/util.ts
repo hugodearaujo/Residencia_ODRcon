@@ -57,6 +57,13 @@ export function useFontesProntas(): boolean {
   return prontas
 }
 
+/** Px de um tamanho em rem, seguindo o tamanho de letra que a pessoa escolheu no navegador. */
+export function pxDeRem(rem: number): number {
+  if (typeof document === 'undefined') return 16 * rem
+  const raiz = parseFloat(getComputedStyle(document.documentElement).fontSize)
+  return (Number.isFinite(raiz) && raiz > 0 ? raiz : 16) * rem
+}
+
 let contexto: CanvasRenderingContext2D | null | undefined
 
 /** Largura aproximada de um texto em Archivo (px). Sem canvas, estima pela contagem de letras. */
@@ -200,12 +207,12 @@ export function textoComVoce(area: Area): string {
   return area === 'sindico' ? 'caso aguardando você' : 'caso aguardando o síndico'
 }
 
-/** "Apto 1203: 2 moradores, 1 diálogo em andamento" */
+/** "Apto 1203: 2 moradores, em diálogo (1 em andamento)" */
 export function rotuloAcessivelUnidade(u: UnidadePredio, area: Area): string {
   const partes: string[] = []
   if (!u.ativa) partes.push('unidade desativada')
   partes.push(u.moradores === 0 ? 'nenhum morador cadastrado' : pluralizar(u.moradores, 'morador', 'moradores'))
-  if (u.dialogosAtivos > 0) partes.push(pluralizar(u.dialogosAtivos, 'diálogo em andamento', 'diálogos em andamento'))
+  if (u.dialogosAtivos > 0) partes.push(`em diálogo (${formatarNumero(u.dialogosAtivos)} em andamento)`)
   if (u.comVoce) partes.push(textoComVoce(area))
   return `${rotuloUnidade(u.nome)}: ${partes.join(', ')}`
 }

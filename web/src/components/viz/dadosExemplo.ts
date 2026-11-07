@@ -190,7 +190,7 @@ export const serieSeisMeses: PontoSerie[] = [
   { mes: '2026-08', abertos: 7, acordos: 6, semAcordo: 1 },
   { mes: '2026-09', abertos: 0, acordos: 2, semAcordo: 0 },
   { mes: '2026-10', abertos: 10, acordos: 4, semAcordo: 4 },
-  { mes: '2026-11', abertos: 13, acordos: 8, semAcordo: 2 },
+  { mes: '2026-11', abertos: 13, acordos: 8, semAcordo: 2, parcial: true },
 ]
 
 export const serieOitoMesesViradaDeAno: PontoSerie[] = [
@@ -204,7 +204,7 @@ export const serieOitoMesesViradaDeAno: PontoSerie[] = [
   { mes: '2026-05', abertos: 103, acordos: 61, semAcordo: 22 },
 ]
 
-export const serieUmMes: PontoSerie[] = [{ mes: '2026-11', abertos: 3, acordos: 1, semAcordo: 0 }]
+export const serieUmMes: PontoSerie[] = [{ mes: '2026-11', abertos: 3, acordos: 1, semAcordo: 0, parcial: true }]
 
 export const funilExemplo: VisaoGeral['funil'] = { abertos: 64, responderam: 49, chegaramAProposta: 21, acordos: 30 }
 export const funilVazio: VisaoGeral['funil'] = { abertos: 0, responderam: 0, chegaramAProposta: 0, acordos: 0 }

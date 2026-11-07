@@ -7,9 +7,13 @@ export { BarrasCategoria, type BarrasCategoriaProps, type ItemCategoria } from '
 export {
   Indicador,
   formatarValorIndicador,
+  calcularVariacao,
+  ICONE_VARIACAO,
   type IndicadorProps,
   type FormatoIndicador,
   type PontoHistorico,
+  type Variacao,
+  type OpcoesVariacao,
 } from './Indicador'
 export { Dica, ComDica, useDica, type DicaProps, type ComDicaProps, type ControleDica, type GatilhosDica } from './Dica'
 export { TabelaDados, type TabelaDadosProps } from './TabelaDados'

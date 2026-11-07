@@ -244,10 +244,30 @@
     scrollbar-width: thin;
   }
 
+  /*
+    Medidas da torre. O Fachada.tsx só informa as contagens (--fa-blocos, --fa-colunas,
+    --fa-andares); o resto sai daqui.
+    Largura: as janelas enchem a moldura (100cqi, container query) até o teto --fa-max; cada
+    coluna leva a janela e um vão de 0,2 × janela + 2 px. Abaixo de 24 px a moldura rola.
+    Altura: o passo do andar sai da altura reservada para a torre (--fa-altura), com a janela
+    sempre mais larga que alta, como a janela de um apartamento.
+  */
   .vz-fachada-rua {
-    --janela-l: clamp(22px, min(calc((100cqi - var(--fa-f)) / var(--fa-k)), var(--fa-h)), var(--fa-max));
-    --janela-a: calc(var(--janela-l) * 0.78);
-    --vao: calc(var(--janela-l) * 0.3 + 2px);
+    --fa-r: 28px; /* coluna do número do andar */
+    --fa-p: 10px; /* recuo à direita do bloco */
+    --fa-g: 18px; /* entre blocos */
+    --fa-m: 6px; /* margem da rua */
+    --fa-max: 64px;
+    --fa-altura: 600px;
+    --fa-f: calc(
+      var(--fa-blocos) * (var(--fa-r) + var(--fa-p)) + (var(--fa-blocos) - 1) * var(--fa-g) + 2 * var(--fa-m) +
+        var(--fa-colunas) * 2px
+    );
+    --janela-l: clamp(24px, calc((100cqi - var(--fa-f)) / (var(--fa-colunas) * 1.2)), var(--fa-max));
+    --vao: calc(var(--janela-l) * 0.2 + 2px);
+    --fa-passo: calc(var(--fa-altura) / var(--fa-andares));
+    --vao-y: clamp(6px, calc(var(--fa-passo) * 0.3), 12px);
+    --janela-a: clamp(12px, calc(var(--fa-passo) - var(--vao-y)), calc(var(--janela-l) * 0.75));
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -257,6 +277,34 @@
     padding: 6px var(--fa-m) 2px;
     /* a linha da rua, desenhada no chão sob os blocos */
     background: linear-gradient(var(--fio-controle), var(--fio-controle)) left bottom / 100% 2px no-repeat;
+  }
+
+  /* Compacta (topo do detalhe do condomínio, formulário): fachada mais baixa. */
+  .vz-fachada[data-compacta] .vz-fachada-rua {
+    --fa-r: 22px;
+    --fa-p: 6px;
+    --fa-g: 10px;
+    --fa-max: 48px;
+    --fa-altura: 340px;
+  }
+
+  /* Moldura estreita (celular, coluna estreita) ou tela de toque: cada andar com pelo menos
+     32 px de altura, para o dedo; a torre pode passar da altura da tela. */
+  @container (max-width: 520px) {
+    .vz-fachada-rua {
+      --fa-r: 24px;
+      --fa-p: 6px;
+      --fa-m: 4px;
+      --vao-y: 8px;
+      --janela-a: max(32px, min(calc(var(--fa-passo) - var(--vao-y)), calc(var(--janela-l) * 0.75)));
+    }
+  }
+
+  @media (pointer: coarse) {
+    .vz-fachada-rua {
+      --vao-y: 8px;
+      --janela-a: max(32px, min(calc(var(--fa-passo) - var(--vao-y)), calc(var(--janela-l) * 0.75)));
+    }
   }
 
   .vz-bloco {
@@ -286,7 +334,7 @@
     align-items: center;
     justify-content: center;
     min-height: 14px;
-    padding: 12px 0 calc(var(--vao) + 4px) var(--fa-r);
+    padding: 12px 0 calc(var(--vao-y) + 4px) var(--fa-r);
   }
 
   .vz-placa-bloco {
@@ -328,7 +376,7 @@
   .vz-bloco-grade {
     display: flex;
     flex-direction: column;
-    gap: var(--vao);
+    gap: var(--vao-y);
   }
 
   .vz-andar {
@@ -346,7 +394,6 @@
     align-items: center;
     justify-content: flex-end;
     width: var(--fa-r);
-    padding-right: 1px;
     background: var(--placa);
     color: var(--gravado-2);
     font-size: 0.75rem;
@@ -354,6 +401,22 @@
     font-stretch: 75%;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Número do andar e final como plaquinhas: acendem na unidade selecionada. */
+  .vz-andar-num > [aria-hidden],
+  .vz-final > span {
+    padding: 2px 3px;
+    border-radius: 2px;
+    transition:
+      background-color 200ms var(--vz-saida),
+      color 200ms var(--vz-saida);
+  }
+
+  .vz-andar-num[data-selecionado] > [aria-hidden],
+  .vz-final[data-selecionado] > span {
+    background: var(--luz);
+    color: var(--placa);
   }
 
   /* Rolando no celular, as janelas passam por baixo do número do andar: a máscara cobre
@@ -387,7 +450,7 @@
   .vz-bloco-base {
     display: flex;
     gap: var(--vao);
-    margin: calc(var(--vao) * 0.7) calc(-1 * var(--fa-p)) 0 0;
+    margin: calc(var(--vao-y) * 0.7) calc(-1 * var(--fa-p)) 0 0;
     padding: 5px var(--fa-p) 6px 0;
     border-top: 1px solid var(--placa-fio);
   }
@@ -503,16 +566,19 @@
     pointer-events: none;
   }
 
-  .vz-janela[aria-current]::after {
+  /* Selecionada: cantoneiras gravadas em volta, fora do aro de "com você" (forma, não cor).
+     A máscara deixa só os quatro cantos da borda. */
+  .vz-janela[aria-current]::after,
+  .vz-casa[aria-current]::after {
+    --_canto: 7px;
     content: '';
     position: absolute;
-    left: 50%;
-    bottom: calc(-1 * var(--vao) + 1px);
-    width: 10px;
-    height: 6px;
-    background: var(--luz);
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
-    translate: -50% 0;
+    inset: -6px;
+    border: 2px solid var(--gravado);
+    border-radius: 3px;
+    pointer-events: none;
+    mask: conic-gradient(at var(--_canto) var(--_canto), #0000 75%, #000 0) 0 0 / calc(100% - var(--_canto))
+      calc(100% - var(--_canto));
   }
 
   .vz-fachada[data-selecionavel] button.vz-janela,
@@ -529,7 +595,7 @@
 
   button.vz-janela:focus-visible {
     outline: 2px solid var(--luz);
-    outline-offset: 5px;
+    outline-offset: 4px;
   }
 
   /* ───────────── Lotes (condomínio de casas) ───────────── */
@@ -700,6 +766,12 @@
   .vz-casa[aria-current] .vz-casa-num {
     background: var(--luz);
     color: var(--placa);
+  }
+
+  /* No lote, as cantoneiras ficam por dentro (o lote já encosta nos vizinhos). */
+  .vz-casa[aria-current]::after {
+    --_canto: 9px;
+    inset: 3px;
   }
 
   @media (hover: hover) {
@@ -923,17 +995,19 @@
     }
   }
 
+  /* Nome curto em até duas linhas equilibradas, sem cortar palavra: a largura vem do
+     RuaDePredios (a da rua ou a menor em que o nome cabe em duas linhas). As duas linhas
+     ficam reservadas para a adesão de todos os prédios cair na mesma altura. */
   .vz-predio-nome {
-    display: -webkit-box;
+    display: block;
     width: var(--predio-texto);
+    min-height: calc(2 * 1.0625rem);
     margin-top: 12px;
-    overflow: hidden;
     font-size: 0.8125rem;
     line-height: 1.0625rem;
-    overflow-wrap: break-word;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
+    text-wrap: balance;
+    overflow-wrap: normal;
+    hyphens: manual;
   }
 
   .vz-predio-adesao {

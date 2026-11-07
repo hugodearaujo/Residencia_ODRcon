@@ -8,24 +8,22 @@ import {
   MessagesSquare,
   Users,
 } from 'lucide-react'
+import { useMemo } from 'react'
 import { useLocation } from 'react-router'
 import { useResumo } from '@/api/sindico'
 import type { CondominioResumo } from '@/api/tipos'
 import { useSessaoAtual } from '@/auth/sessao'
 import { DemoTag } from '@/components/ui/Badge'
 import { Menu, MenuContent, MenuLabel, MenuLinkItem, MenuTrigger } from '@/components/ui/Menu'
+import { medirTexto, pxDeRem, useFontesProntas, useLargura } from '@/components/viz/util'
 import { cx } from '@/lib/cx'
+import { nomeCurto } from '@/lib/formato'
 import { ShellArea } from '@/shell/ShellArea'
 import type { ItemNav } from '@/shell/NavLista'
 import { useCondominioAtual } from './condominio'
 
 function local(c: CondominioResumo) {
   return [c.cidade, c.uf].filter(Boolean).join(' · ')
-}
-
-/** "Condomínio Edifício Costa Serena" → "Edifício Costa Serena" (só onde falta espaço; o nome inteiro fica na dica). */
-function nomeCurto(nome: string) {
-  return nome.replace(/^condom[ií]nio\s+/i, '') || nome
 }
 
 /** Mesma seção em outro condomínio: /sindico/A/dialogos/123 → /sindico/B/dialogos */
@@ -35,47 +33,69 @@ function caminhoEmOutroCondominio(pathname: string, cid: string): string {
   return secao ? `/sindico/${cid}/${secao}` : `/sindico/${cid}`
 }
 
-function TrocaCondominio({ sobrePlaca }: { sobrePlaca?: boolean }) {
+/**
+ * O que cabe na barra do computador, medido no lugar que sobra: o nome inteiro e, se ainda
+ * houver lugar, a cidade; sem lugar, o nome curto ("Mirante do Atlântico"), para a parte que
+ * identifica o condomínio nunca ser a cortada. Antes da primeira medida vale o nome inteiro.
+ */
+function useCabeNaBarra(condominio: CondominioResumo, disponivel: number, varios: boolean) {
+  const fontes = useFontesProntas()
+  return useMemo(() => {
+    void fontes
+    if (disponivel <= 0) return { inteiro: true, cidade: false }
+    // Etiqueta de demonstração: texto + ícone, folgas e borda (30 px) e o vão até o nome (12 px).
+    const demo = condominio.demo ? medirTexto('demonstração', pxDeRem(0.8125), 500) + 30 + 12 : 0
+    const troca = varios ? 40 : 0 // folga do botão de troca e o ícone
+    const espaco = disponivel - demo - troca - 2
+    const nome = medirTexto(condominio.nome, pxDeRem(1.0625), 600)
+    const cidade = local(condominio) ? medirTexto(local(condominio), pxDeRem(0.875)) + 12 : 0
+    return { inteiro: nome <= espaco, cidade: cidade > 0 && nome + cidade <= espaco }
+  }, [condominio, disponivel, varios, fontes])
+}
+
+/**
+ * Condomínio atual na barra azul (gravado em branco), com a troca quando há mais de um.
+ * O nome inteiro fica sempre na dica. `celular`: nome curto e a etiqueta de demonstração só
+ * com o ícone.
+ */
+function TrocaCondominio({ celular }: { celular?: boolean }) {
   const sessao = useSessaoAtual()
   const { condominio } = useCondominioAtual()
   const { pathname } = useLocation()
   const varios = sessao.condominios.length > 1
+  const [medir, largura] = useLargura<HTMLDivElement>()
+  const cabe = useCabeNaBarra(condominio, celular ? 0 : largura, varios)
+  const cidade = !celular && cabe.cidade ? local(condominio) : ''
 
   const nome = (
-    <span
-      title={condominio.nome}
-      className={cx('truncate font-semibold', sobrePlaca ? 'text-base text-gravado' : 'text-lg text-tinta')}
-    >
-      {sobrePlaca ? nomeCurto(condominio.nome) : condominio.nome}
+    <span title={condominio.nome} className={cx('truncate font-semibold text-gravado', celular ? 'text-base' : 'text-lg')}>
+      {!celular && cabe.inteiro ? condominio.nome : nomeCurto(condominio.nome)}
     </span>
   )
+  const demo = condominio.demo && <DemoTag sobrePlaca compacta={celular} />
+  const raiz = cx('flex min-w-0 items-center gap-3', !celular && 'w-full')
 
   if (!varios) {
     return (
-      <div className="flex min-w-0 items-center gap-3">
+      <div ref={celular ? undefined : medir} className={raiz}>
         <p className="flex min-w-0 items-baseline gap-3">
           {nome}
-          {!sobrePlaca && local(condominio) && (
-            <span className="shrink-0 text-sm text-tinta-2 max-xl:hidden">{local(condominio)}</span>
-          )}
+          {cidade && <span className="shrink-0 text-sm text-gravado-2">{cidade}</span>}
         </p>
-        {condominio.demo && <DemoTag sobrePlaca={sobrePlaca} compacta={sobrePlaca} />}
+        {demo}
       </div>
     )
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div ref={celular ? undefined : medir} className={raiz}>
       <Menu>
         <MenuTrigger
           aria-label={`Condomínio: ${condominio.nome}. Trocar de condomínio`}
-          className={cx(
-            'flex min-h-11 min-w-0 items-center gap-2 rounded-sm px-2 transition-colors duration-150 lg:-ml-2 lg:min-h-10',
-            sobrePlaca ? 'hover:bg-placa-2' : 'hover:bg-superficie-2',
-          )}
+          className="flex min-h-11 min-w-0 items-center gap-2 rounded-sm px-2 transition-colors duration-150 hover:bg-placa-2 lg:-ml-2 lg:min-h-10"
         >
           {nome}
-          <ChevronsUpDown className={cx('size-4 shrink-0', sobrePlaca ? 'text-gravado-2' : 'text-tinta-2')} aria-hidden />
+          <ChevronsUpDown className="size-4 shrink-0 text-gravado-2" aria-hidden />
         </MenuTrigger>
         <MenuContent align="start" className="w-[22rem]">
           <MenuLabel>Seus condomínios</MenuLabel>
@@ -94,7 +114,7 @@ function TrocaCondominio({ sobrePlaca }: { sobrePlaca?: boolean }) {
           ))}
         </MenuContent>
       </Menu>
-      {condominio.demo && <DemoTag sobrePlaca={sobrePlaca} compacta={sobrePlaca} />}
+      {demo}
     </div>
   )
 }
@@ -137,7 +157,7 @@ export function ShellSindico() {
       nomeArea="Painel do síndico"
       itens={itens}
       topo={<TrocaCondominio />}
-      topoCelular={<TrocaCondominio sobrePlaca />}
+      topoCelular={<TrocaCondominio celular />}
     />
   )
 }

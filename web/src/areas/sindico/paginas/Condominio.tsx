@@ -7,11 +7,11 @@ import type { CondominioDados, CondominioDadosEdicao } from '@/api/tipos'
 import {
   Button,
   Callout,
-  DemoTag,
   DescriptionList,
   ErrorState,
   Field,
   Input,
+  NomeComDemo,
   PageHeader,
   Section,
   Select,
@@ -117,12 +117,7 @@ function Formulario({ cid, dados }: { cid: string; dados: CondominioDados }) {
             {
               id: 'nome',
               termo: 'Nome',
-              valor: (
-                <span className="inline-flex flex-wrap items-center gap-2">
-                  {dados.nome}
-                  {dados.demo && <DemoTag />}
-                </span>
-              ),
+              valor: <NomeComDemo nome={dados.nome} demo={dados.demo} />,
             },
             { id: 'cnpj', termo: 'CNPJ', valor: dados.cnpj ?? <span className="text-tinta-2">Não informado</span> },
             { id: 'desde', termo: 'Na ODRCon desde', valor: formatarData(dados.criadoEm) },

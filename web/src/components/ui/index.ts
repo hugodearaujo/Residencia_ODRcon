@@ -1,7 +1,7 @@
 // Componentes compartilhados do painel. Importe daqui: import { Button, Field, Input } from '@/components/ui'
 // Props em português (titulo, descricao, acoes, variante, carregando...). Veja o comentário de cada componente.
 
-export { Badge, StatusBadge, StatusChamadoBadge, AceiteBadge, DemoTag, Contador, ICONE_ESTADO } from './Badge'
+export { Badge, StatusBadge, StatusChamadoBadge, AceiteBadge, DemoTag, NomeComDemo, Contador, ICONE_ESTADO } from './Badge'
 export type { BadgeProps } from './Badge'
 export { Button, ButtonLink, classesBotao } from './Button'
 export type { ButtonProps, VarianteBotao, TamanhoBotao } from './Button'

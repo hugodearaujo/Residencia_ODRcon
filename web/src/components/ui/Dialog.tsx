@@ -1,6 +1,6 @@
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import { cx } from '@/lib/cx'
 import { Button } from './Button'
 import { IconButton } from './IconButton'
@@ -15,6 +15,8 @@ export interface DialogProps {
   /** Botões do rodapé (ação principal por último). */
   rodape?: ReactNode
   tamanho?: 'md' | 'lg'
+  /** Onde o foco começa ao abrir (padrão: o primeiro controle, o botão Fechar). */
+  focoInicial?: RefObject<HTMLElement | null>
   children?: ReactNode
 }
 
@@ -22,7 +24,17 @@ export interface DialogProps {
  * Diálogo modal. Só quando a tarefa precisa interromper ou proteger o foco
  * (confirmar uma remoção, mostrar a senha temporária uma única vez). O resto vai em linha.
  */
-export function Dialog({ aberto, aoMudar, titulo, descricao, gatilho, rodape, tamanho = 'md', children }: DialogProps) {
+export function Dialog({
+  aberto,
+  aoMudar,
+  titulo,
+  descricao,
+  gatilho,
+  rodape,
+  tamanho = 'md',
+  focoInicial,
+  children,
+}: DialogProps) {
   return (
     <RadixDialog.Root open={aberto} onOpenChange={aoMudar}>
       {gatilho && <RadixDialog.Trigger asChild>{gatilho}</RadixDialog.Trigger>}
@@ -30,6 +42,12 @@ export function Dialog({ aberto, aoMudar, titulo, descricao, gatilho, rodape, ta
         <RadixDialog.Overlay className="fixed inset-0 z-40 bg-veu data-[state=closed]:animate-sumir data-[state=open]:animate-veu" />
         <RadixDialog.Content
           {...(descricao ? {} : { 'aria-describedby': undefined })}
+          onOpenAutoFocus={(evento) => {
+            const alvo = focoInicial?.current
+            if (!alvo) return
+            evento.preventDefault()
+            alvo.focus()
+          }}
           className={cx(
             'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col',
             'rounded-md border border-fio bg-superficie shadow-sobreposicao focus:outline-none',
@@ -77,7 +95,10 @@ export interface ConfirmDialogProps {
   children?: ReactNode
 }
 
-/** Confirmação de ação destrutiva ou irreversível. */
+/**
+ * Confirmação de ação destrutiva ou irreversível. Com `perigo`, o foco começa em "Cancelar":
+ * um Enter apressado não remove nada.
+ */
 export function ConfirmDialog({
   aberto,
   aoMudar,
@@ -90,16 +111,18 @@ export function ConfirmDialog({
   aoConfirmar,
   children,
 }: ConfirmDialogProps) {
+  const cancelarRef = useRef<HTMLButtonElement>(null)
   return (
     <Dialog
       aberto={aberto}
       aoMudar={aoMudar}
       titulo={titulo}
       descricao={descricao}
+      focoInicial={perigo ? cancelarRef : undefined}
       rodape={
         <>
           <DialogFechar>
-            <Button>{cancelar}</Button>
+            <Button ref={cancelarRef}>{cancelar}</Button>
           </DialogFechar>
           <Button variante={perigo ? 'perigo' : 'primario'} carregando={carregando} onClick={aoConfirmar}>
             {confirmar}

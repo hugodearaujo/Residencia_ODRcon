@@ -10,35 +10,40 @@ import { ListaChamados } from '../componentes/ListaChamados'
 
 type Situacao = 'pendentes' | StatusChamado | 'todos'
 
-const SITUACOES: { valor: Situacao; rotulo: string }[] = [
-  { valor: 'pendentes', rotulo: 'Pendentes' },
-  { valor: 'aberto', rotulo: 'Abertos' },
-  { valor: 'em_atendimento', rotulo: 'Em atendimento' },
-  { valor: 'resolvido', rotulo: 'Resolvidos' },
+/** Situações do filtro e os status que cada uma pede à API (sem status: todos). */
+const SITUACOES: { valor: Situacao; rotulo: string; status?: StatusChamado[] }[] = [
+  { valor: 'pendentes', rotulo: 'Pendentes', status: ['aberto', 'em_atendimento'] },
+  { valor: 'aberto', rotulo: 'Abertos', status: ['aberto'] },
+  { valor: 'em_atendimento', rotulo: 'Em atendimento', status: ['em_atendimento'] },
+  { valor: 'resolvido', rotulo: 'Resolvidos', status: ['resolvido'] },
   { valor: 'todos', rotulo: 'Todos' },
 ]
 
+const statusDa = (situacao: Situacao) => SITUACOES.find((s) => s.valor === situacao)?.status
+
+/** Só para as contagens do seletor; a lista mostrada já vem filtrada do servidor. */
 function naSituacao(c: ChamadoLinha, situacao: Situacao): boolean {
-  if (situacao === 'todos') return true
-  if (situacao === 'pendentes') return c.status !== 'resolvido'
-  return c.status === situacao
+  const status = statusDa(situacao)
+  return !status || status.includes(c.status)
 }
 
 export default function Suporte() {
-  // Uma consulta só (a mesma do contador do menu); os filtros são aplicados aqui.
-  const consulta = useChamadosOdrcon()
+  const [filtros, mudar] = useFiltrosUrl({ situacao: 'pendentes', condominio: '' })
+  const situacao = (SITUACOES.some((s) => s.valor === filtros.situacao) ? filtros.situacao : 'pendentes') as Situacao
+  // Todos os chamados (a mesma consulta do contador do menu) dão o resumo e as contagens;
+  // a lista vem do servidor já filtrada pela situação e pelo condomínio.
+  const geral = useChamadosOdrcon()
+  const consulta = useChamadosOdrcon({ status: statusDa(situacao), condominioId: filtros.condominio || undefined })
   const condominios = useCondominios()
   const idSituacao = useId()
   const idCondominio = useId()
-  const [filtros, mudar] = useFiltrosUrl({ situacao: 'pendentes', condominio: '' })
-  const situacao = (SITUACOES.some((s) => s.valor === filtros.situacao) ? filtros.situacao : 'pendentes') as Situacao
-  const todos = consulta.data
+  const todos = geral.data
+  const lista = consulta.data ?? []
 
   const doCondominio = useMemo(
     () => (todos ?? []).filter((c) => !filtros.condominio || c.condominio.id === filtros.condominio),
     [todos, filtros.condominio],
   )
-  const lista = doCondominio.filter((c) => naSituacao(c, situacao))
 
   const opcoesCondominio = useMemo(() => {
     const contagem = new Map<string, { nome: string; n: number }>()
@@ -97,7 +102,7 @@ export default function Suporte() {
               >
                 {SITUACOES.map((s) => (
                   <option key={s.valor} value={s.valor}>
-                    {s.rotulo} ({formatarNumero(doCondominio.filter((c) => naSituacao(c, s.valor)).length)})
+                    {todos ? `${s.rotulo} (${formatarNumero(doCondominio.filter((c) => naSituacao(c, s.valor)).length)})` : s.rotulo}
                   </option>
                 ))}
               </Select>
