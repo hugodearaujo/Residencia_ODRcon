@@ -19,6 +19,7 @@ import {
   TextLink,
   type ItemDescricao,
 } from '@/components/ui'
+import { calcularVariacao } from '@/components/viz'
 import { cx } from '@/lib/cx'
 import {
   deslocarMes,
@@ -184,19 +185,17 @@ function VariacaoTaxa({ atual, anterior, contra }: { atual: number | null; anter
       </span>
     )
   }
-  const pontos = Math.round((atual - anterior) * 100)
-  const Icone = pontos > 0 ? ArrowUpRight : pontos < 0 ? ArrowDownRight : Equal
-  const cor = pontos > 0 ? 'text-acordo' : pontos < 0 ? 'text-sem-acordo' : 'text-tinta-2'
-  const texto = pontos === 0 ? `igual a ${contra}` : `${pontos > 0 ? '+' : '−'}${Math.abs(pontos)} p.p. vs. ${contra}`
-  const falado =
-    pontos === 0
-      ? `igual a ${contra}`
-      : `${pontos > 0 ? 'alta' : 'queda'} de ${Math.abs(pontos)} ${Math.abs(pontos) === 1 ? 'ponto percentual' : 'pontos percentuais'} em relação a ${contra}`
+  // Mesmo cálculo e mesmas palavras do Indicador ("igual aos dias 1 a 6 de outubro").
+  const variacao = calcularVariacao(atual, anterior, { formato: 'percentual', rotuloAnterior: contra })
+  if (!variacao) return null
+  const Icone = variacao.sentido === 'subiu' ? ArrowUpRight : variacao.sentido === 'caiu' ? ArrowDownRight : Equal
+  const cor =
+    variacao.avaliacao === 'bom' ? 'text-acordo' : variacao.avaliacao === 'ruim' ? 'text-sem-acordo' : 'text-tinta-2'
   return (
     <span className={cx('inline-flex items-center gap-1 text-sm font-normal', cor)}>
       <Icone className="size-4 shrink-0" strokeWidth={2.25} aria-hidden />
-      <span aria-hidden>{texto}</span>
-      <span className="sr-only">{falado}</span>
+      <span aria-hidden>{variacao.texto}</span>
+      <span className="sr-only">{variacao.falado}</span>
     </span>
   )
 }
@@ -333,6 +332,7 @@ export function DialogosRecentes({
       chave={(d) => d.id}
       legenda="Diálogos mais recentes do condomínio"
       linkLinha={(d) => `/sindico/${cid}/dialogos/${d.id}`}
+      estadoLink={() => estadoVolta(`/sindico/${cid}`, 'Visão geral')}
       rotuloLink={rotuloLinkDialogo}
       destacar={(d) => d.novo}
       carregando={consulta.isPending}

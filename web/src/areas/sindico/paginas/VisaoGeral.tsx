@@ -26,6 +26,7 @@ import { useVisual } from '@/lib/visual'
 import { Idade, OrigemBadge } from '../componentes/marcas'
 import { acharUnidade } from '../componentes/predio'
 import { nomeUnidade, PlacaUnidade } from '../componentes/Unidades'
+import { estadoVolta } from '../componentes/voltar'
 import {
   ComVoceAgora,
   DialogosRecentes,
@@ -468,6 +469,7 @@ function TabelaComVoce({ cid, consulta }: { cid: string; consulta: ReturnType<ty
       chave={(i) => i.id}
       legenda="Casos com você em andamento"
       linkLinha={(i) => `/sindico/${cid}/dialogos/${i.id}`}
+      estadoLink={() => estadoVolta(`/sindico/${cid}`, 'Visão geral')}
       rotuloLink={(i) => `${i.nomeRequerente}, ${nomeUnidade(i.unidadeRequerente)}, ${rotuloOrigem(i.origem)}`}
       carregando={consulta.isPending}
       linhasEsqueleto={3}
