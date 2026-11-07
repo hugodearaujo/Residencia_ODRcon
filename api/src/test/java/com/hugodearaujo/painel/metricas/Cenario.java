@@ -166,6 +166,23 @@ public class Cenario {
         return this;
     }
 
+    /**
+     * Só o T1 (unidades 101 e 102, P1 e P2 morando nelas, síndico S), sem nenhum diálogo: o teste
+     * abre os seus com {@link #caso} nos instantes que quer conferir e conta janelas exatas.
+     */
+    public Cenario criarSemDialogos() {
+        condominio(t1, "Teste api-b Comparação", agora.minusDays(400), s);
+        unidade(t1, "101", true);
+        unidade(t1, "102", true);
+        perfil(p1, "Morador Um", "(79) 99999-0001");
+        perfil(p2, "Morador Dois", "79999990002");
+        perfil(s, "Síndico Teste api-b", "(79) 99999-0009");
+        jdbc.sql("insert into public.user_roles (user_id, role) values (:u, 'sindico')").param("u", s).update();
+        residencia(t1, p1, "101");
+        residencia(t1, p2, "102");
+        return this;
+    }
+
     /** Apaga tudo o que o cenário criou, inclusive o que os gatilhos da ODRCon gravaram no audit_log. */
     public void apagar() {
         List<UUID> usuarios = usuarios();
@@ -212,7 +229,7 @@ public class Cenario {
                 .param("c", condominio).param("u", user).param("n", unidade).update();
     }
 
-    private UUID caso(UUID requerente, UUID requerido, String unidadeRequerida, OffsetDateTime em) {
+    UUID caso(UUID requerente, UUID requerido, String unidadeRequerida, OffsetDateTime em) {
         UUID id = jdbc.sql("""
                 insert into public.requerimentos (condominio_id, requerente_id, requerido_id, unidade_requerida,
                                                   status, tipo, titulo, descricao, created_at, updated_at)
@@ -231,7 +248,7 @@ public class Cenario {
                 """).param("r", caso).param("u", autor).param("em", em).update();
     }
 
-    private void encerrarComAcordo(UUID caso, OffsetDateTime em, boolean comProposta) {
+    void encerrarComAcordo(UUID caso, OffsetDateTime em, boolean comProposta) {
         jdbc.sql("""
                 update public.requerimentos
                    set status = 'encerrado', encerrado_at = :em, requerente_concordou_em = :em,
@@ -240,7 +257,7 @@ public class Cenario {
                 """).param("em", em).param("p", comProposta).param("id", caso).update();
     }
 
-    private void encerrarSemAcordo(UUID caso, OffsetDateTime em) {
+    void encerrarSemAcordo(UUID caso, OffsetDateTime em) {
         jdbc.sql("update public.requerimentos set status = 'encerrado', encerrado_at = :em where id = :id")
                 .param("em", em).param("id", caso).update();
     }

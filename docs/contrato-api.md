@@ -29,7 +29,14 @@ type CategoriaChamado = 'duvida' | 'problema' | 'regras' | 'cadastro' | 'outro'
 
 interface CondominioResumo { id: string; nome: string; cidade: string | null; uf: string | null; demo: boolean }
 interface Pagina<T> { itens: T[]; total: number; pagina: number; tamanho: number }
+interface PontoSerie {                     // um mês das séries mensais
+  mes: string                              // "AAAA-MM"
+  abertos: number; acordos: number; semAcordo: number   // abertos no mês; encerrados no mês, com e sem acordo
+  parcial: boolean                         // true no mês em curso (America/Maceio): contado só até agora
+}
 ```
+
+Mês em curso nas séries: o último ponto costuma ser o mês atual, ainda pela metade. A tela o rotula como em curso ("nov (em curso)") para a coluna mais baixa não ser lida como queda.
 
 Rótulos das situações na tela: Aguardando resposta · Resposta em avaliação · Proposta da SophIA · Acordo · Sem acordo.
 
@@ -120,16 +127,26 @@ interface Contagens {
 }
 interface ResumoSindico {
   mes: string
-  mesAtual: Contagens; mesAnterior: Contagens
+  mesAtual: Contagens                    // o mês `mes` (no mês em curso, até agora)
+  mesAnterior: Contagens                 // o trecho do mês anterior descrito em `comparacao`
+  comparacao: {
+    parcial: boolean                     // `mes` é o mês em curso: o anterior vai só até o mesmo dia e hora
+    rotulo: string                       // pronto para "vs. …": "1 a 6 de outubro" | "1º de outubro" | "outubro"
+  }
   emAndamento: number                    // abertos agora, de qualquer mês
   comVoce: { total: number; maisAntigoDesde: string | null }   // vez do síndico
-  serie: { mes: string; abertos: number; acordos: number; semAcordo: number }[]  // 6 meses até `mes`
+  serie: PontoSerie[]                    // 6 meses até `mes`; o mês em curso vem com parcial: true
   adesao: { unidades: number; unidadesComMorador: number; moradores: number; moradoresComWhatsapp: number; moradoresQueUsaram: number }
   criticos: { mes: number; ultimos90Dias: number }
   chamados: { abertos: number; naoLidos: number }
   novidades: { desde: string | null; dialogosNovos: number; encerradosDesde: number; respostasSuporte: number }
 }
 ```
+
+Comparação com o mês anterior (`mesAnterior`), sempre o mesmo tempo dos dois lados:
+- Mês já fechado: o mês anterior inteiro. `comparacao = { parcial: false, rotulo: "outubro" }`.
+- Mês em curso (o atual em America/Maceio): o mês anterior do dia 1, 00:00, até o mesmo dia e hora de agora. Em 6 de novembro às 14:03, de 1º de outubro 00:00 até 6 de outubro 14:03: `{ parcial: true, rotulo: "1 a 6 de outubro" }` (no dia 1: "1º de outubro"). Se o mês anterior acaba antes, entra ele inteiro: em 31 de março, "1 a 28 de fevereiro" (29 em ano bissexto).
+- Contagens, taxa de acordo e mediana do anterior saem desse mesmo trecho.
 
 ### O que está com o síndico — `GET .../com-voce`
 
@@ -294,11 +311,12 @@ interface VisaoGeral {
   sindico: { direcionados: number; levados: number; aguardandoSindico: number; aguardandoMaisDe5Dias: number }
   criticos: { total: number; porCategoria: { categoria: string; total: number }[] }
   suporte: { abertos: number; naoLidos: number; semRespostaMaisDe48h: number }
-  serie: { mes: string; abertos: number; acordos: number; semAcordo: number }[]   // 8 meses
+  serie: PontoSerie[]                          // 8 meses até o atual (parcial: true)
   funil: { abertos: number; responderam: number; chegaramAProposta: number; acordos: number }  // no período
   atencao: { condominioId: string; nome: string; demo: boolean; motivos: string[] }[]
 }
 ```
+Período: de 00:00 de (hoje − N + 1) até agora. Período anterior (`dialogosPeriodoAnterior`, `taxaAcordoPeriodoAnterior`): o mesmo trecho N dias antes, de 00:00 de (hoje − 2N + 1) até agora − N dias, para os dois lados terem o mesmo tempo.
 Motivos de atenção (texto pronto para a tela): "Sem diálogos há 30 dias" (condomínio com mais de 30 dias de casa), "Adesão abaixo de 40%", "Acordo abaixo de 50% em 90 dias" (com pelo menos 5 encerrados), "Casos esperando o síndico há mais de 5 dias", "Chamado sem resposta há mais de 48 h".
 
 ### Condomínios
@@ -326,7 +344,7 @@ interface CondominioLinha {
 }
 interface CondominioPainel {
   linha: CondominioLinha
-  serie: { mes: string; abertos: number; acordos: number; semAcordo: number }[]   // 8 meses
+  serie: PontoSerie[]                                   // 8 meses até o atual (parcial: true)
   estados: Record<Estado, number>                       // casos por situação, todos os tempos
   adesao: { unidades: number; unidadesComMorador: number; moradores: number; moradoresComWhatsapp: number; moradoresQueUsaram: number }
   criticos: { total: number; porCategoria: { categoria: string; total: number }[] }

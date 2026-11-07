@@ -10,9 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -88,6 +91,9 @@ class MetricasTest {
         assertEquals(0, anterior.get("levadosAoSindico").asLong());
         assertEquals(1.0, anterior.get("taxaAcordo").asDouble());
         assertEquals(24.0, anterior.get("tempoMedianoAcordoHoras").asDouble());
+        // mês fechado: comparado com o anterior inteiro
+        assertFalse(r.get("comparacao").get("parcial").asBoolean());
+        assertEquals(nomeDoMes(c.m.minusMonths(1)), r.get("comparacao").get("rotulo").asString());
 
         assertEquals(5, r.get("emAndamento").asLong());
         assertEquals(3, r.get("comVoce").get("total").asLong());
@@ -99,6 +105,7 @@ class MetricasTest {
         assertEquals(List.of(0L, 0L, 0L, 0L, 2L, 5L), coluna(serie, "abertos"));
         assertEquals(List.of(0L, 0L, 0L, 0L, 1L, 2L), coluna(serie, "acordos"));
         assertEquals(List.of(0L, 0L, 0L, 0L, 0L, 2L), coluna(serie, "semAcordo"));
+        assertEquals(List.of(false, false, false, false, false, false), marcas(serie, "parcial"));
 
         JsonNode adesao = r.get("adesao");
         assertEquals(5, adesao.get("unidades").asLong());
@@ -122,6 +129,81 @@ class MetricasTest {
         JsonNode agora = getJson("/api/sindico/condominios/" + c.t1 + "/resumo", Quem.sindico(c.s));
         assertEquals(Tempo.mesAtual().toString(), agora.get("mes").asString());
         assertEquals(5, agora.get("emAndamento").asLong());
+        // o mês em curso é comparado com o mesmo trecho do anterior, e a série marca o mês em curso
+        assertTrue(agora.get("comparacao").get("parcial").asBoolean());
+        assertTrue(agora.get("comparacao").get("rotulo").asString()
+                .endsWith(" de " + nomeDoMes(Tempo.mesAtual().minusMonths(1))));
+        assertEquals(List.of(false, false, false, false, false, true), marcas(agora.get("serie"), "parcial"));
+    }
+
+    /**
+     * Mês em curso: o anterior é contado só do dia 1 até o mesmo dia e hora de agora, com a taxa
+     * nesse mesmo trecho. Pedido como mês fechado, o anterior entra inteiro.
+     */
+    @Test
+    void comparacaoDoMesEmCursoUsaOMesmoTrecho() throws Exception {
+        c = new Cenario(jdbc).criarSemDialogos();
+        YearMonth mes = Tempo.mesAtual();
+        OffsetDateTime inicio = Tempo.inicioDoMes(mes);
+        TrechoAnterior trecho = TrechoAnterior.de(mes, c.agora);
+        assertTrue(trecho.parcial());
+        OffsetDateTime de = trecho.inicio();
+        OffsetDateTime ate = trecho.fim();
+
+        // No trecho comparável do mês anterior: A (acordo) e B (sem acordo) abertos e encerrados nele;
+        // D aberto nele e encerrado sem acordo já neste mês. E: aberto neste mês, segue aberto.
+        UUID a = c.caso(c.p1, c.p2, "102", ponto(de, ate, 0.1));
+        c.encerrarComAcordo(a, ponto(de, ate, 0.2), false);
+        UUID b = c.caso(c.p2, c.p1, "101", ponto(de, ate, 0.3));
+        c.encerrarSemAcordo(b, ponto(de, ate, 0.4));
+        UUID d = c.caso(c.p1, c.p2, "102", ponto(de, ate, 0.5));
+        c.encerrarSemAcordo(d, ponto(inicio, c.agora, 0.5));
+        c.caso(c.p2, c.p1, "101", ponto(inicio, c.agora, 0.25));
+        // C: aberto e encerrado com acordo depois do trecho, ainda no mês anterior (quando sobra mês;
+        // em 29 a 31 de março, por exemplo, fevereiro inteiro já é o trecho).
+        boolean sobraMes = ate.isBefore(inicio);
+        if (sobraMes) {
+            UUID depois = c.caso(c.p1, c.p2, "102", ponto(ate, inicio, 0.3));
+            c.encerrarComAcordo(depois, ponto(ate, inicio, 0.6), false);
+        }
+
+        JsonNode r = getJson("/api/sindico/condominios/" + c.t1 + "/resumo", Quem.sindico(c.s));
+        assertEquals(mes.toString(), r.get("mes").asString());
+        assertTrue(r.get("comparacao").get("parcial").asBoolean());
+        assertEquals(trecho.rotulo(), r.get("comparacao").get("rotulo").asString());
+        JsonNode atual = r.get("mesAtual");
+        assertEquals(1, atual.get("abertos").asLong());
+        assertEquals(0, atual.get("acordos").asLong());
+        assertEquals(1, atual.get("semAcordo").asLong());
+        assertEquals(0.0, atual.get("taxaAcordo").asDouble());
+        JsonNode anterior = r.get("mesAnterior");
+        assertEquals(3, anterior.get("abertos").asLong()); // A, B e D; C fica fora
+        assertEquals(1, anterior.get("acordos").asLong());
+        assertEquals(1, anterior.get("semAcordo").asLong());
+        assertEquals(0.5, anterior.get("taxaAcordo").asDouble()); // 1 de 2 encerrados no trecho
+        assertTrue(anterior.get("tempoMedianoAcordoHoras").isNumber()); // só o A
+        JsonNode serie = r.get("serie");
+        assertEquals(mes.toString(), serie.get(5).get("mes").asString());
+        assertTrue(serie.get(5).get("parcial").asBoolean());
+        assertFalse(serie.get(4).get("parcial").asBoolean());
+        assertEquals(sobraMes ? 4 : 3, serie.get(4).get("abertos").asLong()); // a série conta o mês inteiro
+
+        // ?mes= com o mês atual é o mesmo pedido
+        JsonNode explicito = getJson("/api/sindico/condominios/" + c.t1 + "/resumo?mes=" + mes, Quem.sindico(c.s));
+        assertEquals(r.get("mesAnterior"), explicito.get("mesAnterior"));
+
+        // O mês anterior pedido como mês fechado: inteiro, comparado com o seu anterior inteiro
+        JsonNode fechado = getJson("/api/sindico/condominios/" + c.t1 + "/resumo?mes=" + mes.minusMonths(1),
+                Quem.sindico(c.s));
+        assertFalse(fechado.get("comparacao").get("parcial").asBoolean());
+        assertEquals(nomeDoMes(mes.minusMonths(2)), fechado.get("comparacao").get("rotulo").asString());
+        JsonNode inteiro = fechado.get("mesAtual");
+        assertEquals(sobraMes ? 4 : 3, inteiro.get("abertos").asLong());
+        assertEquals(sobraMes ? 2 : 1, inteiro.get("acordos").asLong());
+        assertEquals(1, inteiro.get("semAcordo").asLong()); // B; D foi encerrado neste mês
+        assertEquals(sobraMes ? 0.6667 : 0.5, inteiro.get("taxaAcordo").asDouble());
+        assertEquals(0, fechado.get("mesAnterior").get("abertos").asLong());
+        assertEquals(List.of(false, false, false, false, false, false), marcas(fechado.get("serie"), "parcial"));
     }
 
     @Test
@@ -255,6 +337,24 @@ class MetricasTest {
         assertEquals(2, semResposta); // C8 e C12; C14 e C15 seguem abertos sem resposta
     }
 
+    /**
+     * O período vai até agora (hoje pela metade), então o anterior vai só até a mesma hora de N
+     * dias atrás: um diálogo aberto depois dessa hora, mas antes do período atual, não entra em nenhum.
+     */
+    @Test
+    void visaoGeralComparaOMesmoTrecho() throws Exception {
+        c = new Cenario(jdbc).criarSemDialogos();
+        JsonNode antes = getJson("/api/odrcon/visao-geral?dias=7", Quem.odrcon());
+        OffsetDateTime inicio = Tempo.inicioDosUltimosDias(7);
+        OffsetDateTime inicioAnterior = inicio.minusDays(7);
+        OffsetDateTime fimAnterior = c.agora.minusDays(7);
+        c.caso(c.p1, c.p2, "102", ponto(inicioAnterior, fimAnterior, 0.5));
+        c.caso(c.p2, c.p1, "101", ponto(fimAnterior, inicio, 0.5));
+        JsonNode depois = getJson("/api/odrcon/visao-geral?dias=7", Quem.odrcon());
+        assertEquals(1, numero(depois, "uso.dialogosPeriodoAnterior") - numero(antes, "uso.dialogosPeriodoAnterior"));
+        assertEquals(0, numero(depois, "uso.dialogos") - numero(antes, "uso.dialogos"));
+    }
+
     /** O estado calculado com as conversas agregadas é o mesmo da regra do bot (EstadoSql.ESTADO). */
     @Test
     void estadoIgualAoDoBot() {
@@ -316,6 +416,22 @@ class MetricasTest {
 
     static long soma(JsonNode serie, String campo) {
         return coluna(serie, campo).stream().mapToLong(Long::longValue).sum();
+    }
+
+    static List<Boolean> marcas(JsonNode serie, String campo) {
+        List<Boolean> v = new ArrayList<>();
+        serie.forEach(n -> v.add(n.get(campo).asBoolean()));
+        return v;
+    }
+
+    /** O instante a uma fração do caminho entre {@code de} e {@code ate}. */
+    static OffsetDateTime ponto(OffsetDateTime de, OffsetDateTime ate, double fracao) {
+        return de.plus(Duration.ofMillis((long) (Duration.between(de, ate).toMillis() * fracao)));
+    }
+
+    /** "outubro": o nome do mês pelo próprio Java, para conferir o rótulo do servidor. */
+    static String nomeDoMes(YearMonth mes) {
+        return mes.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, Locale.of("pt", "BR"));
     }
 
     static Map<String, Long> mapa(JsonNode objeto) {

@@ -4,7 +4,7 @@
 import { Building2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useComVoce, useDialogos, usePredio, useResumo } from '@/api/sindico'
-import type { ItemComVoce, ResumoSindico } from '@/api/tipos'
+import type { Comparacao, ItemComVoce, PontoSerie, ResumoSindico } from '@/api/tipos'
 import {
   EmptyState,
   ErrorState,
@@ -54,6 +54,19 @@ const LUZ_PREDIO: Record<'TORRES' | 'CASAS' | 'MISTO', string> = {
 
 function maiuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
+/**
+ * Com que trecho do mês anterior o resumo compara, só quando ele já é o do mês na tela (enquanto
+ * troca de mês, o resumo esmaecido ainda é o do mês de antes).
+ */
+function comparacaoDoMes(resumo: ReturnType<typeof useResumo>, mes: string): Comparacao | undefined {
+  return resumo.data?.mes === mes ? resumo.data.comparacao : undefined
+}
+
+/** "nov", ou "nov (em curso)" no mês ainda pela metade. */
+function rotuloDoMes(p: PontoSerie): string {
+  return p.parcial ? `${formatarMesCurto(p.mes)} (em curso)` : formatarMesCurto(p.mes)
 }
 
 export default function VisaoGeral() {
@@ -152,6 +165,7 @@ function VisaoPredio({
   const predio = usePredio(cid)
   const escolhida = acharUnidade(predio.data, unidade)
   const semDialogos = recentes.data?.total === 0
+  const comparacao = comparacaoDoMes(resumo, mesTela)
 
   return (
     <>
@@ -213,6 +227,7 @@ function VisaoPredio({
 
         <Section
           titulo={`${maiuscula(nomeDoMes(mesTela))} em números`}
+          descricao={comparacao?.parcial ? `Mês em curso, comparado com ${comparacao.rotulo}.` : undefined}
           className={cx('lg:col-start-2', escolhida ? 'lg:row-start-3' : 'lg:row-start-2')}
           acoes={<SeletorMes mes={mesTela} aoMudar={mudarMes} />}
         >
@@ -242,13 +257,21 @@ function fracao(parte: number, todo: number): number | null {
   return todo > 0 ? parte / todo : null
 }
 
+function descricaoDoMes(mes: string, comparacao: Comparacao | undefined): string {
+  const nome = formatarMesExtenso(mes)
+  if (!comparacao) return `Os números de ${nome}.`
+  return comparacao.parcial
+    ? `Os números de ${nome} até agora (mês em curso), comparados com ${comparacao.rotulo}.`
+    : `Os números de ${nome}, comparados com ${comparacao.rotulo}.`
+}
+
 function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: PropsVisao) {
   const semDialogos = recentes.data?.total === 0
   return (
     <>
       <PageHeader
         titulo="Visão geral"
-        descricao={`Os números de ${formatarMesExtenso(mesTela)}, comparados com o mês anterior.`}
+        descricao={descricaoDoMes(mesTela, comparacaoDoMes(resumo, mesTela))}
         acoes={<SeletorMes mes={mesTela} aoMudar={mudarMes} />}
       >
         {temNovidades(resumo.data) && <Novidades cid={cid} resumo={resumo.data} />}
@@ -359,10 +382,11 @@ function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: Prop
 }
 
 function Indicadores({ r }: { r: ResumoSindico }) {
-  const anterior = nomeDoMes(r.serie.length > 1 ? r.serie[r.serie.length - 2].mes : r.mes)
-  const historicoAbertos: PontoHistorico[] = r.serie.map((p) => ({ rotulo: formatarMesCurto(p.mes), valor: p.abertos }))
+  // No mês em curso, "vs. 1 a 6 de outubro": o anterior foi contado no mesmo trecho.
+  const anterior = r.comparacao.rotulo
+  const historicoAbertos: PontoHistorico[] = r.serie.map((p) => ({ rotulo: rotuloDoMes(p), valor: p.abertos }))
   const historicoTaxa: PontoHistorico[] = r.serie.map((p) => ({
-    rotulo: formatarMesCurto(p.mes),
+    rotulo: rotuloDoMes(p),
     valor: taxa(p.acordos, p.semAcordo),
   }))
   return (

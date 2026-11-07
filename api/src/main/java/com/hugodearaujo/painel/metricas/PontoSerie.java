@@ -8,9 +8,10 @@ import java.util.Map;
 
 /**
  * Um mês da série: diálogos abertos no mês e encerrados no mês (com e sem acordo), contados no
- * fuso de Sergipe. { mes: "AAAA-MM", abertos, acordos, semAcordo }.
+ * fuso de Sergipe. { mes: "AAAA-MM", abertos, acordos, semAcordo, parcial }, com parcial = true no
+ * mês em curso (contado só até agora), para a tela não ler a queda do mês pela metade como real.
  */
-public record PontoSerie(String mes, long abertos, long acordos, long semAcordo) {
+public record PontoSerie(String mes, long abertos, long acordos, long semAcordo, boolean parcial) {
 
     /** Os {@code meses} meses que terminam em {@code ultimo} (inclusive), do mais antigo ao mais novo. */
     public static List<PontoSerie> de(List<Caso> casos, YearMonth ultimo, int meses) {
@@ -30,8 +31,9 @@ public record PontoSerie(String mes, long abertos, long acordos, long semAcordo)
                 }
             }
         }
+        YearMonth emCurso = Tempo.mesAtual();
         List<PontoSerie> serie = new ArrayList<>(meses);
-        porMes.forEach((mes, n) -> serie.add(new PontoSerie(mes.toString(), n[0], n[1], n[2])));
+        porMes.forEach((mes, n) -> serie.add(new PontoSerie(mes.toString(), n[0], n[1], n[2], mes.equals(emCurso))));
         return serie;
     }
 }

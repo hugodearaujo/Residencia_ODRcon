@@ -75,7 +75,10 @@ public class CarteiraService {
         }
         OffsetDateTime agora = Tempo.agora();
         OffsetDateTime inicio = Tempo.inicioDosUltimosDias(dias);
+        // O período vai até agora (hoje pela metade): o anterior é o mesmo trecho N dias antes,
+        // de 00:00 até a mesma hora, para os dois lados terem o mesmo tempo.
         OffsetDateTime inicioAnterior = inicio.minusDays(dias);
+        OffsetDateTime fimAnterior = agora.minusDays(dias);
         List<Caso> todos = casos.todos();
         List<CarteiraRepo.Base> bases = carteira.bases();
         List<Chamado> todosChamados = chamados.todos();
@@ -88,12 +91,12 @@ public class CarteiraService {
                 Fracao.de(comMorador, unidades));
 
         List<Caso> abertosNoPeriodo = todos.stream().filter(c -> c.abertoEntre(inicio, null)).toList();
-        long abertosAntes = todos.stream().filter(c -> c.abertoEntre(inicioAnterior, inicio)).count();
+        long abertosAntes = todos.stream().filter(c -> c.abertoEntre(inicioAnterior, fimAnterior)).count();
         var uso = new VisaoGeral.Uso(abertosNoPeriodo.size(), abertosAntes,
                 Fracao.por100(abertosNoPeriodo.size(), unidades), carteira.moradoresAtivosDesde(inicio));
 
         Resultado r = Resultado.de(todos, inicio, null);
-        Resultado antes = Resultado.de(todos, inicioAnterior, inicio);
+        Resultado antes = Resultado.de(todos, inicioAnterior, fimAnterior);
         long responderam = abertosNoPeriodo.stream().filter(Caso::respondido).count();
         long semResposta = abertosNoPeriodo.stream().filter(c -> !c.respondido() && !c.aberto()).count();
         var resultado = new VisaoGeral.ResultadoPeriodo(r.encerrados(), r.acordos(), r.taxaAcordo(),

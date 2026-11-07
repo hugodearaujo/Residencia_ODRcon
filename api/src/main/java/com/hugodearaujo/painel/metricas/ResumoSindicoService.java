@@ -14,7 +14,7 @@ import com.hugodearaujo.painel.suporte.Chamado;
 import com.hugodearaujo.painel.suporte.ChamadosRepo;
 import com.hugodearaujo.painel.suporte.Papel;
 
-/** O resumo do condomínio para o síndico: o mês escolhido, o anterior e o que está com ele agora. */
+/** O resumo do condomínio para o síndico: o mês escolhido, o mesmo trecho do anterior e o que está com ele agora. */
 @Service
 public class ResumoSindicoService {
 
@@ -36,7 +36,8 @@ public class ResumoSindicoService {
         List<Caso> lista = casos.doCondominio(condominioId);
         OffsetDateTime inicio = Tempo.inicioDoMes(mes);
         OffsetDateTime fim = Tempo.inicioDoMes(mes.plusMonths(1));
-        OffsetDateTime inicioAnterior = Tempo.inicioDoMes(mes.minusMonths(1));
+        // No mês em curso, o anterior só até o mesmo dia e hora: os dois lados com o mesmo tempo.
+        TrechoAnterior anterior = TrechoAnterior.de(mes, Tempo.agora());
 
         List<Caso> comVoce = lista.stream()
                 .filter(c -> c.comSindico() && sindicoId.equals(c.requeridoId()) && c.vezDoRequerido())
@@ -48,7 +49,8 @@ public class ResumoSindicoService {
 
         List<Chamado> doCondominio = chamados.doCondominio(condominioId);
 
-        return new ResumoSindico(mes.toString(), contagens(lista, inicio, fim), contagens(lista, inicioAnterior, inicio),
+        return new ResumoSindico(mes.toString(), contagens(lista, inicio, fim),
+                contagens(lista, anterior.inicio(), anterior.fim()), anterior.comparacao(),
                 lista.stream().filter(Caso::aberto).count(),
                 new ResumoSindico.ComVoce(comVoce.size(), maisAntigo),
                 PontoSerie.de(lista, mes, 6),

@@ -168,21 +168,30 @@ export function ComVoceAgora({
 
 // ───────────── O mês em números ─────────────
 
-function VariacaoTaxa({ atual, anterior, mesAnterior }: { atual: number | null; anterior: number | null; mesAnterior: string }) {
-  if (atual === null || anterior === null) {
-    return <span className="text-sm font-normal text-tinta-2">sem base em {nomeDoMes(mesAnterior)}</span>
+/**
+ * Variação da taxa contra o trecho comparado (`comparacao.rotulo`): "1 a 6 de outubro" no mês em
+ * curso, em que o anterior foi contado só até o mesmo dia e hora; "outubro" num mês fechado.
+ */
+function VariacaoTaxa({ atual, anterior, contra }: { atual: number | null; anterior: number | null; contra: string }) {
+  if (atual === null) {
+    return <span className="text-sm font-normal text-tinta-2">nenhum encerrado no mês</span>
+  }
+  if (anterior === null) {
+    return (
+      <span className="text-sm font-normal text-tinta-2">
+        <span aria-hidden>sem encerrados em {contra}</span>
+        <span className="sr-only">sem diálogos encerrados em {contra} para comparar</span>
+      </span>
+    )
   }
   const pontos = Math.round((atual - anterior) * 100)
   const Icone = pontos > 0 ? ArrowUpRight : pontos < 0 ? ArrowDownRight : Equal
   const cor = pontos > 0 ? 'text-acordo' : pontos < 0 ? 'text-sem-acordo' : 'text-tinta-2'
-  const texto =
-    pontos === 0
-      ? `igual a ${nomeDoMes(mesAnterior)}`
-      : `${pontos > 0 ? '+' : '−'}${Math.abs(pontos)} p.p. vs. ${nomeDoMes(mesAnterior)}`
+  const texto = pontos === 0 ? `igual a ${contra}` : `${pontos > 0 ? '+' : '−'}${Math.abs(pontos)} p.p. vs. ${contra}`
   const falado =
     pontos === 0
-      ? `igual a ${nomeDoMes(mesAnterior)}`
-      : `${pontos > 0 ? 'alta' : 'queda'} de ${Math.abs(pontos)} ${Math.abs(pontos) === 1 ? 'ponto percentual' : 'pontos percentuais'} em relação a ${nomeDoMes(mesAnterior)}`
+      ? `igual a ${contra}`
+      : `${pontos > 0 ? 'alta' : 'queda'} de ${Math.abs(pontos)} ${Math.abs(pontos) === 1 ? 'ponto percentual' : 'pontos percentuais'} em relação a ${contra}`
   return (
     <span className={cx('inline-flex items-center gap-1 text-sm font-normal', cor)}>
       <Icone className="size-4 shrink-0" strokeWidth={2.25} aria-hidden />
@@ -194,7 +203,6 @@ function VariacaoTaxa({ atual, anterior, mesAnterior }: { atual: number | null; 
 
 export function MesEmNumeros({ resumo }: { resumo: ResumoSindico }) {
   const m = resumo.mesAtual
-  const anterior = deslocarMes(resumo.mes, -1)
   const itens: ItemDescricao[] = [
     { id: 'abertos', termo: 'Diálogos abertos', valor: formatarNumero(m.abertos) },
     { id: 'acordos', termo: 'Acordos', valor: formatarNumero(m.acordos) },
@@ -207,7 +215,7 @@ export function MesEmNumeros({ resumo }: { resumo: ResumoSindico }) {
       valor: (
         <span className="flex flex-col items-end">
           <span>{formatarPercentual(m.taxaAcordo)}</span>
-          <VariacaoTaxa atual={m.taxaAcordo} anterior={resumo.mesAnterior.taxaAcordo} mesAnterior={anterior} />
+          <VariacaoTaxa atual={m.taxaAcordo} anterior={resumo.mesAnterior.taxaAcordo} contra={resumo.comparacao.rotulo} />
         </span>
       ),
     },

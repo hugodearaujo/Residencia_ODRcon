@@ -96,6 +96,11 @@ export interface PontoSerie {
   abertos: number
   acordos: number
   semAcordo: number
+  /**
+   * true no mês em curso (America/Maceio): contado só até agora. O servidor sempre manda;
+   * opcional aqui só para os dados de exemplo da galeria.
+   */
+  parcial?: boolean
 }
 
 export interface Adesao {
@@ -106,13 +111,22 @@ export interface Adesao {
   moradoresQueUsaram: number
 }
 
+/** Com que trecho do mês anterior `mesAnterior` foi contado. */
+export interface Comparacao {
+  /** `mes` é o mês em curso: o anterior vai só até o mesmo dia e hora de agora. */
+  parcial: boolean
+  /** Pronto para "vs. …": "1 a 6 de outubro" | "1º de outubro" | "outubro" (mês inteiro). */
+  rotulo: string
+}
+
 export interface ResumoSindico {
   mes: string
-  mesAtual: Contagens
-  mesAnterior: Contagens
+  mesAtual: Contagens // o mês `mes` (no mês em curso, até agora)
+  mesAnterior: Contagens // o trecho do mês anterior descrito em `comparacao`
+  comparacao: Comparacao
   emAndamento: number // abertos agora, de qualquer mês
   comVoce: { total: number; maisAntigoDesde: string | null } // vez do síndico
-  serie: PontoSerie[] // 6 meses até `mes`
+  serie: PontoSerie[] // 6 meses até `mes`; o mês em curso vem com parcial: true
   adesao: Adesao
   criticos: { mes: number; ultimos90Dias: number }
   chamados: { abertos: number; naoLidos: number }
@@ -400,7 +414,7 @@ export interface VisaoGeral {
   sindico: { direcionados: number; levados: number; aguardandoSindico: number; aguardandoMaisDe5Dias: number }
   criticos: CriticosPorCategoria
   suporte: { abertos: number; naoLidos: number; semRespostaMaisDe48h: number }
-  serie: PontoSerie[] // 8 meses
+  serie: PontoSerie[] // 8 meses até o atual (parcial: true)
   funil: { abertos: number; responderam: number; chegaramAProposta: number; acordos: number } // no período
   atencao: ItemAtencao[]
 }
@@ -427,7 +441,7 @@ export interface CondominioLinha {
 
 export interface CondominioPainel {
   linha: CondominioLinha
-  serie: PontoSerie[] // 8 meses
+  serie: PontoSerie[] // 8 meses até o atual (parcial: true)
   estados: Record<Estado, number> // casos por situação, todos os tempos
   adesao: Adesao
   criticos: CriticosPorCategoria
