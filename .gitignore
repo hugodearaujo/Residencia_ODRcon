@@ -3,6 +3,7 @@
 
 # Builds
 api/target/
+api/target-*/
 web/node_modules/
 web/dist/
 *.log
