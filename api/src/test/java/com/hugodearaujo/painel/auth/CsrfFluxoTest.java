@@ -3,6 +3,7 @@ package com.hugodearaujo.painel.auth;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -82,5 +83,19 @@ class CsrfFluxoTest {
                         .header("X-XSRF-TOKEN", novo))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/auth/sessao").session(sessao)).andExpect(status().isUnauthorized());
+    }
+
+    /** Sem Set-Cookie nos arquivos estáticos, o Cloudflare pode guardá-los; as telas e a API seguem com o cookie. */
+    @Test
+    void arquivosEstaticosSaemSemCookie() throws Exception {
+        mvc.perform(get("/assets/react-abc123.js"))
+                .andExpect(cookie().doesNotExist("XSRF-TOKEN"))
+                .andExpect(header().doesNotExist("Set-Cookie"));
+        mvc.perform(get("/favicon.svg"))
+                .andExpect(cookie().doesNotExist("XSRF-TOKEN"))
+                .andExpect(header().doesNotExist("Set-Cookie"));
+
+        mvc.perform(get("/sindico/entrar")).andExpect(cookie().exists("XSRF-TOKEN"));
+        mvc.perform(get("/api/auth/csrf")).andExpect(cookie().exists("XSRF-TOKEN"));
     }
 }

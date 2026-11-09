@@ -4,12 +4,16 @@ import java.io.IOException;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderNotFoundException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
@@ -29,6 +33,24 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Configuration
 public class SegurancaConfig {
+
+    /**
+     * Arquivos estáticos das telas (os de /assets têm hash no nome; o favicon): sem cookie de CSRF,
+     * sem sessão e sem os cabeçalhos de "não guarde". Resposta com Set-Cookie não entra no cache do
+     * Cloudflare, e com o XSRF-TOKEN em tudo o pacote vinha sempre do Mac pelo túnel.
+     */
+    @Bean
+    @Order(Ordered.HIGHEST_PRECEDENCE)
+    SecurityFilterChain arquivosEstaticos(HttpSecurity http) throws Exception {
+        http
+                .securityMatcher("/assets/**", "/favicon.svg")
+                .authorizeHttpRequests(a -> a.anyRequest().permitAll())
+                .csrf(AbstractHttpConfigurer::disable)
+                .requestCache(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(h -> h.cacheControl(HeadersConfigurer.CacheControlConfig::disable));
+        return http.build();
+    }
 
     @Bean
     SecurityFilterChain seguranca(HttpSecurity http, CookieCsrfTokenRepository csrf,
