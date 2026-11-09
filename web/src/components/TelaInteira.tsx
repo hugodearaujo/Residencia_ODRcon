@@ -3,7 +3,7 @@ import { mensagemDeErro } from '@/api/http'
 import { Button } from './ui/Button'
 import { Marca } from './Marca'
 
-/** Enquanto a sessão carrega: o esqueleto do shell, sem piscar conteúdo. */
+/** Enquanto a sessão carrega: o esqueleto do shell (barras na placa, como o painel de verdade), sem piscar conteúdo. */
 export function TelaCarregando() {
   return (
     <div role="status" className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -11,7 +11,7 @@ export function TelaCarregando() {
       <div className="sobre-placa hidden lg:block" />
       <div className="flex flex-col">
         <div className="sobre-placa h-14 lg:hidden" />
-        <div className="hidden h-16 border-b border-fio bg-superficie lg:block" />
+        <div className="sobre-placa hidden h-16 border-b border-placa-fio lg:block" />
       </div>
     </div>
   )

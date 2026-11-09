@@ -40,13 +40,15 @@ export function Badge({ tom = 'neutro', icone: Icone, children, className, title
     <span
       title={title}
       className={cx(
-        'inline-flex max-w-full items-center gap-1 rounded-xs px-1.5 py-px text-sm leading-5 font-medium whitespace-nowrap',
+        // Abaixo de 1024 px (celular, zoom, texto grande) o rótulo quebra em vez de ser cortado;
+        // no computador continua numa linha, como nas tabelas.
+        'inline-flex max-w-full items-start gap-1 rounded-xs px-1.5 py-px text-sm leading-5 font-medium lg:whitespace-nowrap',
         CLASSE_TOM[tom],
         className,
       )}
     >
-      {Icone && <Icone className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden />}
-      <span className="truncate">{children}</span>
+      {Icone && <Icone className="mt-[3px] size-3.5 shrink-0" strokeWidth={2.25} aria-hidden />}
+      <span className="min-w-0 [overflow-wrap:break-word] lg:truncate">{children}</span>
     </span>
   )
 }
@@ -99,20 +101,34 @@ export function AceiteBadge({ aceite, className }: { aceite: AceiteRequerido; cl
   )
 }
 
-/** Marca de condomínio de demonstração (dados fictícios). `compacta`: só o ícone (barras estreitas). */
-export function DemoTag({ sobrePlaca, compacta, className }: { sobrePlaca?: boolean; compacta?: boolean; className?: string }) {
+/**
+ * Marca de condomínio de demonstração (dados fictícios). `compacta`: só o ícone (`true`: sempre, como
+ * na barra do celular; `'celular'`: abaixo de 1024 px, com a etiqueta inteira a partir daí). O texto
+ * "demonstração" continua para leitores de tela.
+ */
+export function DemoTag({
+  sobrePlaca,
+  compacta,
+  className,
+}: {
+  sobrePlaca?: boolean
+  compacta?: boolean | 'celular'
+  className?: string
+}) {
+  const sempre = compacta === true
+  const celular = compacta === 'celular'
   return (
     <span
       title="Condomínio de demonstração: dados fictícios"
       className={cx(
         'inline-flex shrink-0 items-center gap-1 rounded-xs border border-dashed text-xs leading-5 font-medium',
-        compacta ? 'px-1 py-0.5' : 'px-1.5',
+        sempre ? 'px-1 py-0.5' : celular ? 'px-1 py-0.5 lg:px-1.5 lg:py-0' : 'px-1.5',
         sobrePlaca ? 'border-gravado-2 text-gravado-2' : 'border-tinta-3 text-tinta-2',
         className,
       )}
     >
       <FlaskConical className="size-3" aria-hidden />
-      <span className={compacta ? 'sr-only' : undefined}>demonstração</span>
+      <span className={sempre ? 'sr-only' : celular ? 'max-lg:sr-only' : undefined}>demonstração</span>
     </span>
   )
 }
@@ -129,7 +145,8 @@ export function NomeComDemo({
 }: {
   nome: string
   demo: boolean
-  compacta?: boolean
+  /** Como em DemoTag: `true` só o ícone; `'celular'` só o ícone abaixo de 1024 px. */
+  compacta?: boolean | 'celular'
   className?: string
 }) {
   if (!demo) return <span className={className}>{nome}</span>

@@ -56,9 +56,10 @@ export function SegmentedControl<V extends string>({
       aria-label={rotulo}
       onKeyDown={mover}
       className={cx(
-        'gap-0.5 rounded-sm border p-0.5',
+        // Com texto grande, as opções descem para a linha de baixo em vez de vazar.
+        'flex-wrap gap-0.5 rounded-sm border p-0.5',
         sobrePlaca ? 'border-placa-fio bg-placa' : 'border-fio-controle bg-superficie',
-        larguraTotal ? 'flex w-full' : 'inline-flex w-fit',
+        larguraTotal ? 'flex w-full' : 'inline-flex w-fit max-w-full',
         className,
       )}
     >
@@ -78,18 +79,22 @@ export function SegmentedControl<V extends string>({
             onClick={() => aoMudar(opcao.valor)}
             className={cx(
               'inline-flex items-center justify-center gap-1.5 rounded-xs font-medium whitespace-nowrap transition-colors duration-150',
+              // No toque, 44 px; no mouse, a densidade de sempre.
               tamanho === 'md' ? 'min-h-10 px-3 text-sm lg:min-h-8' : 'min-h-8 px-2.5 text-sm lg:min-h-7',
+              'pointer-coarse:min-h-11',
               larguraTotal && 'flex-1',
               selecionada
-                ? sobrePlaca
-                  ? 'bg-gravado text-placa'
-                  : 'bg-placa text-gravado'
+                ? cx(
+                    sobrePlaca ? 'bg-gravado text-placa' : 'bg-placa text-gravado',
+                    // No alto contraste do Windows o fundo some: a opção escolhida vira o realce do sistema.
+                    'forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none',
+                  )
                 : sobrePlaca
                   ? 'text-gravado-2 hover:bg-placa-2 hover:text-gravado'
                   : 'text-tinta-2 hover:bg-superficie-2 hover:text-tinta',
             )}
           >
-            {Icone && <Icone className="size-4" aria-hidden />}
+            {Icone && <Icone className="size-4 shrink-0" aria-hidden />}
             {opcao.rotulo}
           </button>
         )

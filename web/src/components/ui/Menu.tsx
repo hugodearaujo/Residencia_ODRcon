@@ -31,8 +31,10 @@ export function MenuContent({ className, align = 'end', sideOffset = 6, ...props
   )
 }
 
+// Item destacado: fundo superficie-2 (mouse e teclado) e, pelo teclado, o anel de 2px `marca` por
+// dentro do item (7,7:1 sobre o fundo; o fundo sozinho dava 1,16:1 e não bastava como indicador).
 const CLASSE_ITEM =
-  'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-base text-tinta outline-none select-none lg:min-h-10 data-[disabled]:pointer-events-none data-[disabled]:opacity-55 data-[highlighted]:bg-superficie-2'
+  'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-base text-tinta outline-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid lg:min-h-10 data-[disabled]:pointer-events-none data-[disabled]:opacity-55 data-[highlighted]:bg-superficie-2'
 
 export interface MenuItemProps extends ComponentProps<typeof RadixMenu.Item> {
   icone?: LucideIcon

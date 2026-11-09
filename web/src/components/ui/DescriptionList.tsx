@@ -26,9 +26,11 @@ export function DescriptionList({ itens, variante = 'grade', className }: Descri
       <dl className={cx('flex flex-col', className)}>
         {itens.map((item, i) => (
           <div key={item.id ?? i} className="flex min-h-9 items-baseline gap-2 py-1">
-            <dt className="shrink-0 text-base text-tinta-2">{item.termo}</dt>
+            {/* Em tela estreita: rótulo curto nunca quebra por causa do valor; rótulo longo quebra a partir de 60%;
+                o valor encolhe e quebra (a variação vai para a linha de baixo). O fio pontilhado continua entre os dois. */}
+            <dt className="max-w-[60%] shrink-0 text-base text-tinta-2">{item.termo}</dt>
             <span aria-hidden className="min-w-4 flex-1 translate-y-[-0.3em] border-b border-dotted border-fio-controle" />
-            <dd className="shrink-0 text-right text-lg font-semibold text-tinta tabular-nums">{item.valor}</dd>
+            <dd className="min-w-0 text-right text-lg font-semibold text-tinta tabular-nums">{item.valor}</dd>
           </div>
         ))}
       </dl>

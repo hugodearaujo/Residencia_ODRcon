@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router'
 import { useSair } from '@/api/auth'
 import type { Area } from '@/api/tipos'
+import { esquecerSessao } from '@/lib/armazenamento'
 
 /** Encerra a sessão e volta para o login da área (mesmo se o servidor não responder). */
 export function useSairDaConta(area: Area) {
@@ -9,7 +10,10 @@ export function useSairDaConta(area: Area) {
   return {
     sair: () =>
       sair.mutate(undefined, {
-        onSettled: () => navegar(`/${area}/entrar`, { replace: true }),
+        onSettled: () => {
+          esquecerSessao()
+          navegar(`/${area}/entrar`, { replace: true })
+        },
       }),
     saindo: sair.isPending,
   }

@@ -85,14 +85,18 @@ export function Toaster() {
             </div>
             <RadixToast.Close
               aria-label="Fechar aviso"
-              className="-m-1 inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-tinta-2 hover:bg-superficie-2 hover:text-tinta"
+              className="-m-1 inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-tinta-2 hover:bg-superficie-2 hover:text-tinta pointer-coarse:-m-2.5 pointer-coarse:size-11"
             >
               <X className="size-4" aria-hidden />
             </RadixToast.Close>
           </RadixToast.Root>
         )
       })}
-      <RadixToast.Viewport className="pointer-events-none fixed right-0 bottom-0 z-[60] flex w-full max-w-md flex-col gap-2 p-4 outline-none lg:p-6" />
+      {/* A região dos avisos (F8 leva até ela) com nome em português; o padrão do Radix é "Notifications (F8)". */}
+      <RadixToast.Viewport
+        label="Avisos ({hotkey})"
+        className="pointer-events-none fixed right-0 bottom-0 z-[60] flex w-full max-w-md flex-col gap-2 p-4 outline-none lg:p-6"
+      />
     </RadixToast.Provider>
   )
 }

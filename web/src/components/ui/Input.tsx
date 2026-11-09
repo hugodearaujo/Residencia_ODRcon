@@ -1,7 +1,7 @@
 import { Check, ChevronDown } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { cx } from '@/lib/cx'
-import { descritoPor, useCampo } from './Field'
+import { descritoPor, obrigatorioAria, useCampo } from './Field'
 
 /** Classes base dos controles de texto (também para quem precisar montar um controle próprio). */
 export const CLASSE_CONTROLE = cx(
@@ -17,7 +17,7 @@ export interface InputProps extends ComponentProps<'input'> {
   invalido?: boolean
 }
 
-/** Campo de texto. Dentro de <Field> recebe id, aria-describedby e aria-invalid sozinho. */
+/** Campo de texto. Dentro de <Field> recebe id, aria-describedby, aria-invalid e aria-required sozinho. */
 export function Input({ id, invalido, className, 'aria-describedby': extra, ...props }: InputProps) {
   const campo = useCampo()
   const erro = invalido ?? campo?.invalido ?? false
@@ -25,6 +25,7 @@ export function Input({ id, invalido, className, 'aria-describedby': extra, ...p
     <input
       id={id ?? campo?.id}
       aria-invalid={erro || undefined}
+      aria-required={obrigatorioAria(campo, props)}
       aria-describedby={descritoPor(campo, erro, extra)}
       className={cx(CLASSE_CONTROLE, 'min-h-11 py-2 read-only:bg-superficie-2 lg:min-h-10', erro && CLASSE_INVALIDO, className)}
       {...props}
@@ -44,6 +45,7 @@ export function Textarea({ id, invalido, className, rows = 4, 'aria-describedby'
       id={id ?? campo?.id}
       rows={rows}
       aria-invalid={erro || undefined}
+      aria-required={obrigatorioAria(campo, props)}
       aria-describedby={descritoPor(campo, erro, extra)}
       className={cx(CLASSE_CONTROLE, 'resize-y py-2.5 leading-6 read-only:bg-superficie-2', erro && CLASSE_INVALIDO, className)}
       {...props}
@@ -64,6 +66,7 @@ export function Select({ id, invalido, className, children, 'aria-describedby': 
       <select
         id={id ?? campo?.id}
         aria-invalid={erro || undefined}
+        aria-required={obrigatorioAria(campo, props)}
         aria-describedby={descritoPor(campo, erro, extra)}
         className={cx(CLASSE_CONTROLE, 'min-h-11 cursor-pointer appearance-none py-2 pr-10 lg:min-h-10', erro && CLASSE_INVALIDO)}
         {...props}

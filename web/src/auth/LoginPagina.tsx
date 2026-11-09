@@ -1,17 +1,20 @@
 import { Eye, EyeOff, LogIn } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useConfigPublica, useEntrar, useSessaoQuery } from '@/api/auth'
 import { ApiError, mensagemDeErro } from '@/api/http'
 import type { Area } from '@/api/tipos'
 import { Marca } from '@/components/Marca'
 import { MotivoLogin } from '@/components/MotivoLogin'
+import { TelaCarregando } from '@/components/TelaInteira'
 import { Button } from '@/components/ui/Button'
 import { Callout } from '@/components/ui/Callout'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { useTituloDocumento } from '@/components/ui/PageHeader'
 import { TextLink } from '@/components/ui/TextLink'
+import { esquecerSessao, lembrarSessao, sessaoProvavel } from '@/lib/armazenamento'
+import { cx } from '@/lib/cx'
 import { linkWhatsapp } from '@/lib/formato'
 import { VERSAO } from '@/lib/versao'
 import { destinoAposLogin } from './sessao'
@@ -77,9 +80,18 @@ export function LoginPagina({ area }: { area: Area }) {
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [errosLocais, setErrosLocais] = useState<{ email?: string; senha?: string }>({})
 
+  // Quem provavelmente já entrou nesta área (palpite guardado no navegador) espera a checagem da
+  // sessão no esqueleto do painel: o formulário não pisca antes do redirecionamento. Quem não entrou
+  // (o caso comum) vê o formulário na hora, sem esperar a rede.
+  const [esperarSessao] = useState(() => sessaoProvavel() === area)
+  useEffect(() => {
+    if (sessao.data === null) esquecerSessao()
+  }, [sessao.data])
+
   if (sessao.data && sessao.data.area === area && !entrar.isPending && !entrar.isSuccess) {
     return <Navigate to={destinoAposLogin(sessao.data, voltar)} replace />
   }
+  if (esperarSessao && sessao.isPending) return <TelaCarregando />
 
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
@@ -95,7 +107,12 @@ export function LoginPagina({ area }: { area: Area }) {
     }
     entrar.mutate(
       { email: emailLimpo, senha, area },
-      { onSuccess: (nova) => navegar(destinoAposLogin(nova, voltar), { replace: true }) },
+      {
+        onSuccess: (nova) => {
+          lembrarSessao(nova.area)
+          navegar(destinoAposLogin(nova, voltar), { replace: true })
+        },
+      },
     )
   }
 
@@ -108,7 +125,8 @@ export function LoginPagina({ area }: { area: Area }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-      <section className="sobre-placa flex flex-col px-6 pt-5 pb-7 sm:px-10 lg:min-h-dvh lg:px-14 lg:pt-12 lg:pb-10">
+      {/* A placa da marca é o cabeçalho da página (banner): todo o conteúdo fica dentro de um marco. */}
+      <header className="sobre-placa flex flex-col px-6 pt-5 pb-7 sm:px-10 lg:min-h-dvh lg:px-14 lg:pt-12 lg:pb-10">
         <Marca />
         <div className="mt-7 lg:mt-[12vh]">
           <p className="text-2xl font-semibold tracking-[-0.01em] text-gravado lg:text-3xl">{textos.nome}</p>
@@ -117,7 +135,7 @@ export function LoginPagina({ area }: { area: Area }) {
         <div className="mt-auto hidden h-[min(30rem,52vh)] pt-10 lg:block">
           <MotivoLogin area={area} />
         </div>
-      </section>
+      </header>
 
       <main className="flex flex-col px-6 py-10 sm:px-10 lg:min-h-dvh lg:justify-center lg:px-16">
         <div className="mx-auto w-full max-w-sm">
@@ -160,7 +178,11 @@ export function LoginPagina({ area }: { area: Area }) {
                   onClick={() => setMostrarSenha((v) => !v)}
                   aria-pressed={mostrarSenha}
                   aria-label={mostrarSenha ? 'Esconder senha' : 'Mostrar senha'}
-                  className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-xs text-tinta-2 hover:bg-superficie-2 hover:text-tinta"
+                  className={cx(
+                    'absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-xs text-tinta-2 hover:bg-superficie-2 hover:text-tinta',
+                    // No toque o alvo cresce para 44 px (até a borda do campo) sem mudar o desenho.
+                    'pointer-coarse:after:absolute pointer-coarse:after:-inset-1',
+                  )}
                 >
                   {mostrarSenha ? <EyeOff className="size-[1.125rem]" aria-hidden /> : <Eye className="size-[1.125rem]" aria-hidden />}
                 </button>

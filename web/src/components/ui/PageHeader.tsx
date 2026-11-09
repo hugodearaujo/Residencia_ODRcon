@@ -1,7 +1,34 @@
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { cx } from '@/lib/cx'
+
+// Último título que uma página definiu. O anunciador de rota (ShellArea) ouve daqui, então anuncia
+// o título de verdade quando ele chega (detalhes só o têm depois dos dados), nunca o genérico.
+export interface TituloDaPagina {
+  texto: string
+  /** Conta as definições: o mesmo texto definido de novo também é uma mudança. */
+  vez: number
+}
+
+let tituloAtual: TituloDaPagina | null = null
+const ouvintesTitulo = new Set<() => void>()
+
+function assinarTitulo(ouvinte: () => void) {
+  ouvintesTitulo.add(ouvinte)
+  return () => {
+    ouvintesTitulo.delete(ouvinte)
+  }
+}
+
+/** O último título definido por useTituloDocumento (null até a primeira página definir um). */
+export function useTituloDaPagina(): TituloDaPagina | null {
+  return useSyncExternalStore(
+    assinarTitulo,
+    () => tituloAtual,
+    () => null,
+  )
+}
 
 /** Define o título da aba do navegador: "Diálogos · Painel ODRCon". */
 export function useTituloDocumento(titulo: string | undefined) {
@@ -9,6 +36,8 @@ export function useTituloDocumento(titulo: string | undefined) {
     if (!titulo) return
     const anterior = document.title
     document.title = `${titulo} · Painel ODRCon`
+    tituloAtual = { texto: titulo, vez: (tituloAtual?.vez ?? 0) + 1 }
+    for (const ouvinte of ouvintesTitulo) ouvinte()
     return () => {
       document.title = anterior
     }
@@ -43,14 +72,14 @@ export function PageHeader({ titulo, descricao, acoes, voltar, children, tituloD
         {voltar && (
           <Link
             to={voltar.para}
-            className="-ml-1 mb-3 inline-flex min-h-8 items-center gap-1.5 rounded-xs px-1 text-sm font-medium text-marca hover:underline"
+            className="-ml-1 mb-3 inline-flex min-h-8 items-center gap-1.5 rounded-xs px-1 text-sm font-medium text-marca hover:underline pointer-coarse:mb-1.5 pointer-coarse:min-h-11"
           >
             <ArrowLeft className="size-4" aria-hidden />
             {voltar.rotulo}
           </Link>
         )}
         <h1 className="text-2xl font-semibold tracking-[-0.01em] text-tinta lg:text-3xl">{titulo}</h1>
-        {descricao && <p className="mt-2 max-w-[68ch] text-base text-tinta-2">{descricao}</p>}
+        {descricao && <p className="mt-2 max-w-[58ch] text-base text-pretty text-tinta-2">{descricao}</p>}
         {children && <div className="mt-3 flex flex-wrap items-center gap-2">{children}</div>}
       </div>
       {acoes && <div className="flex shrink-0 flex-wrap items-center gap-2">{acoes}</div>}

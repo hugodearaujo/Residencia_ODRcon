@@ -24,7 +24,8 @@ export function Pagination({ pagina, tamanho, total, aoMudar, className }: Pagin
       <p className="text-sm text-tinta-2 tabular-nums">
         {formatarNumero(inicio)}–{formatarNumero(fim)} de {formatarNumero(total)}
       </p>
-      <div className="flex items-center gap-2">
+      {/* Com texto grande, "Próxima" desce para a linha de baixo em vez de vazar. */}
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           tamanho="sm"
           icone={ChevronLeft}

@@ -46,7 +46,8 @@ export function DocumentoTexto({ titulo, subtitulo, texto, children, imprimivel 
       aria-labelledby={idTitulo}
       lang="pt-BR"
       className={cx(
-        'documento max-w-[72ch] rounded-md border border-fio bg-superficie px-5 py-6 sm:px-8 lg:px-10 lg:py-9',
+        // A medida vale para o texto (box-content: a folga fica por fora dos 58ch), cerca de 65 caracteres por linha.
+        'documento box-content max-w-[58ch] rounded-md border border-fio bg-superficie px-5 py-6 sm:px-8 lg:px-10 lg:py-9',
         'print:max-w-none print:border-0 print:bg-transparent print:p-0',
         className,
       )}

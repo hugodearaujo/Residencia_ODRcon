@@ -47,10 +47,10 @@ export function formatarHora(valor: DataEntrada): string {
   return data ? fmtHora.format(data) : VAZIO
 }
 
-/** 06/11/2026 às 14:03 */
+/** 06/11/2026 às 14:03 (com espaços que não quebram: a data e a hora nunca ficam em linhas separadas) */
 export function formatarDataHora(valor: DataEntrada): string {
   const data = paraData(valor)
-  return data ? `${fmtData.format(data)} às ${fmtHora.format(data)}` : VAZIO
+  return data ? `${fmtData.format(data)} às ${fmtHora.format(data)}` : VAZIO
 }
 
 /** 6 de novembro de 2026 */

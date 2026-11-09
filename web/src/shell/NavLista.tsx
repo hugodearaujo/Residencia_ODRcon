@@ -34,7 +34,8 @@ export function NavLista({ itens, aoNavegar }: { itens: ItemNav[]; aoNavegar?: (
                 cx(
                   'group flex min-h-11 items-center gap-3 rounded-sm px-3 text-base transition-colors duration-150 lg:min-h-10',
                   isActive
-                    ? 'bg-gravado font-semibold text-placa'
+                    ? // No alto contraste do Windows o fundo some: o item atual vira o realce do sistema.
+                      'bg-gravado font-semibold text-placa forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none'
                     : 'text-gravado-2 hover:bg-placa-2 hover:text-gravado',
                 )
               }

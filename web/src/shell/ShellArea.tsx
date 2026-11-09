@@ -1,10 +1,12 @@
-import { LogOut, Menu as IconeMenu, UserRound } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { LogOut, Menu as IconeMenu, UserRound, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import type { Area, Sessao } from '@/api/tipos'
 import { Marca } from '@/components/Marca'
-import { Sheet } from '@/components/ui/Dialog'
+import { Sheet, SheetFechar } from '@/components/ui/Dialog'
 import { IconButton } from '@/components/ui/IconButton'
+import { useTituloDaPagina } from '@/components/ui/PageHeader'
+import { lembrarSessao } from '@/lib/armazenamento'
 import { VERSAO } from '@/lib/versao'
 import { MenuConta } from './MenuConta'
 import { BotaoNav, NavLista, type ItemNav } from './NavLista'
@@ -31,16 +33,31 @@ export interface ShellAreaProps {
  */
 export function ShellArea({ area, sessao, nomeArea, itens, topo, topoCelular, children }: ShellAreaProps) {
   const [menuAberto, setMenuAberto] = useState(false)
+  const fecharMenu = () => setMenuAberto(false)
+  const fecharMenuRef = useRef<HTMLButtonElement>(null)
   const { pathname } = useLocation()
   const { sair } = useSairDaConta(area)
 
-  // Leitores de tela ouvem o nome da página nova a cada navegação (o foco fica onde estava).
-  const [anuncio, setAnuncio] = useState('')
   useEffect(() => {
     setMenuAberto(false)
-    const t = window.setTimeout(() => setAnuncio(document.title.replace(/ · Painel ODRCon$/, '')), 150)
-    return () => window.clearTimeout(t)
   }, [pathname])
+
+  // O login da área fica lembrado: quem volta à página de login com a sessão válida não vê o formulário piscar.
+  useEffect(() => {
+    lembrarSessao(area)
+  }, [area])
+
+  // Leitores de tela ouvem o nome da página nova quando a página o define (o foco fica onde estava).
+  // Detalhes definem o título quando os dados chegam: o anúncio espera por ele, e o título genérico
+  // ("Painel ODRCon") nunca é anunciado.
+  const titulo = useTituloDaPagina()
+  const [vezInicial] = useState(() => titulo?.vez ?? 0)
+  const [anuncio, setAnuncio] = useState('')
+  useEffect(() => {
+    if (!titulo || titulo.vez <= vezInicial) return
+    const t = window.setTimeout(() => setAnuncio(titulo.texto), 400)
+    return () => window.clearTimeout(t)
+  }, [titulo, vezInicial])
 
   const itensConta: ItemNav[] = [{ para: `/${area}/conta`, rotulo: 'Minha conta', icone: UserRound }]
 
@@ -56,19 +73,19 @@ export function ShellArea({ area, sessao, nomeArea, itens, topo, topoCelular, ch
         Pular para o conteúdo
       </a>
 
-      {/* Barra lateral (computador) */}
-      <aside className="sobre-placa sticky top-0 hidden h-dvh flex-col lg:flex print:hidden">
+      {/* Barra lateral (computador): é a navegação inteira, com a marca no topo e a conta no pé */}
+      <nav aria-label="Principal" className="sobre-placa sticky top-0 hidden h-dvh flex-col lg:flex print:hidden">
         <div className="flex h-16 shrink-0 items-center border-b border-placa-fio px-5">
           <Marca subtitulo={nomeArea} />
         </div>
-        <nav aria-label="Principal" className="flex-1 overflow-y-auto px-3 py-4">
+        <div className="flex-1 overflow-y-auto px-3 py-4">
           <NavLista itens={itens} />
-        </nav>
+        </div>
         <div className="border-t border-placa-fio px-3 py-3">
           <NavLista itens={itensConta} />
           <BotaoNav icone={LogOut} rotulo="Sair" aoClicar={sair} />
         </div>
-      </aside>
+      </nav>
 
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-30 print:hidden">
@@ -81,19 +98,23 @@ export function ShellArea({ area, sessao, nomeArea, itens, topo, topoCelular, ch
               tituloVisivel={false}
               lado="esquerda"
               sobrePlaca
+              focoInicial={fecharMenuRef}
               gatilho={<IconButton icone={IconeMenu} rotulo="Abrir menu" variante="placa" dica={false} />}
             >
-              <div className="border-b border-placa-fio px-5 py-5">
-                <Marca subtitulo={nomeArea} />
+              <div className="flex items-center justify-between gap-3 border-b border-placa-fio py-4 pr-3 pl-5">
+                <Marca subtitulo={nomeArea} className="min-w-0" />
+                <SheetFechar>
+                  <IconButton ref={fecharMenuRef} icone={X} rotulo="Fechar menu" variante="placa" dica={false} />
+                </SheetFechar>
               </div>
               <nav aria-label="Principal" className="flex-1 overflow-y-auto px-3 py-4">
-                <NavLista itens={itens} />
+                <NavLista itens={itens} aoNavegar={fecharMenu} />
               </nav>
               <div className="border-t border-placa-fio px-5 py-4">
                 <SeletorVisual area={area} sobrePlaca larguraTotal />
               </div>
               <div className="border-t border-placa-fio px-3 py-3">
-                <NavLista itens={itensConta} />
+                <NavLista itens={itensConta} aoNavegar={fecharMenu} />
                 <BotaoNav icone={LogOut} rotulo="Sair" aoClicar={sair} />
                 <p className="px-3 pt-2 text-xs text-gravado-2">Versão {VERSAO}</p>
               </div>

@@ -16,9 +16,11 @@ const VARIANTES: Record<VarianteBotao, string> = {
   placa: 'border border-placa-fio text-gravado hover:bg-placa-2 active:bg-placa-2',
 }
 
+// O pequeno tem 44 px no toque (alvo do celular) e mantém 36/32 px com mouse. A folga vertical só
+// aparece quando o rótulo quebra em duas linhas: numa linha (mesmo com o fio de 1px), a altura mínima manda.
 const TAMANHOS: Record<TamanhoBotao, string> = {
-  md: 'min-h-11 px-4 text-base lg:min-h-10',
-  sm: 'min-h-9 px-3 text-sm lg:min-h-8',
+  md: 'min-h-11 px-4 py-1.5 text-base lg:min-h-10',
+  sm: 'min-h-9 px-3 py-1 text-sm lg:min-h-8 pointer-coarse:min-h-11',
 }
 
 export interface OpcoesClassesBotao {
@@ -30,7 +32,9 @@ export interface OpcoesClassesBotao {
 /** Classes do botão, para estilizar outros elementos (ex.: <a>) do mesmo jeito. */
 export function classesBotao({ variante = 'secundario', tamanho = 'md', larguraTotal }: OpcoesClassesBotao = {}) {
   return cx(
-    'inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-sm font-medium whitespace-nowrap',
+    // Abaixo de 1024 px (celular, zoom, texto grande) o rótulo quebra quando a linha não comporta o
+    // botão inteiro, em vez de vazar; no computador fica numa linha, como sempre.
+    'inline-flex max-w-full shrink-0 select-none items-center justify-center gap-2 rounded-sm text-center font-medium lg:whitespace-nowrap',
     'transition-[background-color,color,filter] duration-150 ease-out',
     'disabled:pointer-events-none disabled:opacity-55',
     TAMANHOS[tamanho],
@@ -52,7 +56,7 @@ function Conteudo({
   children?: ReactNode
   tamanho?: TamanhoBotao
 }) {
-  const classeIcone = tamanho === 'sm' ? 'size-4' : 'size-[1.125rem]'
+  const classeIcone = cx('shrink-0', tamanho === 'sm' ? 'size-4' : 'size-[1.125rem]')
   return (
     <>
       {carregando ? (

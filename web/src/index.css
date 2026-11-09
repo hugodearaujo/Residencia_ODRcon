@@ -16,6 +16,14 @@
     font-optical-sizing: auto;
     scrollbar-color: var(--fio-controle) var(--chao);
     -webkit-tap-highlight-color: transparent;
+    /* Foco e âncoras param abaixo da barra superior fixa: 56 px no celular + 8 px de folga */
+    scroll-padding-top: calc(3.5rem + 0.5rem);
+  }
+  /* A partir de 1024 px a barra tem 64 px */
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-top: calc(4rem + 0.5rem);
+    }
   }
 
   body {

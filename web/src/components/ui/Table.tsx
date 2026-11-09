@@ -99,18 +99,22 @@ export function Table<T>({
                   )}
                 >
                   {ordenavel ? (
-                    <button
-                      type="button"
-                      onClick={() => aoOrdenar?.(coluna.id)}
-                      className={cx(
-                        '-mx-1.5 inline-flex min-h-8 items-center gap-1.5 rounded-xs px-1.5 hover:bg-fio/60 hover:text-tinta',
-                        ativa && 'text-tinta',
-                        coluna.alinhar === 'direita' && 'flex-row-reverse',
-                      )}
-                    >
-                      {coluna.cabecalho}
-                      <IconeOrdem className={cx('size-3.5', !ativa && 'opacity-60')} aria-hidden />
-                    </button>
+                    <>
+                      {/* Abaixo de 1024 px o cabeçalho fica só para leitores de tela: sem botão, sem parada de Tab invisível. */}
+                      <button
+                        type="button"
+                        onClick={() => aoOrdenar?.(coluna.id)}
+                        className={cx(
+                          '-mx-1.5 inline-flex min-h-8 items-center gap-1.5 rounded-xs px-1.5 hover:bg-fio/60 hover:text-tinta max-lg:hidden',
+                          ativa && 'text-tinta',
+                          coluna.alinhar === 'direita' && 'flex-row-reverse',
+                        )}
+                      >
+                        {coluna.cabecalho}
+                        <IconeOrdem className={cx('size-3.5', !ativa && 'opacity-60')} aria-hidden />
+                      </button>
+                      <span className="lg:hidden">{coluna.cabecalho}</span>
+                    </>
                   ) : (
                     coluna.cabecalho
                   )}
@@ -159,15 +163,21 @@ export function Table<T>({
                           className={cx(
                             'px-4 py-3 align-middle tabular-nums',
                             ALINHAMENTO[coluna.alinhar ?? 'esquerda'],
-                            'max-lg:flex max-lg:min-h-8 max-lg:items-baseline max-lg:justify-between max-lg:gap-4 max-lg:px-0 max-lg:py-1',
-                            // No celular, o valor fica à direita do rótulo; a coluna principal vira o título do bloco, à esquerda.
-                            !principal &&
-                              'max-lg:text-right max-lg:before:shrink-0 max-lg:before:text-left max-lg:before:text-sm max-lg:before:text-tinta-2 max-lg:before:content-[attr(data-rotulo)]',
-                            principal && 'max-lg:pb-1.5 max-lg:text-left max-lg:text-lg max-lg:font-semibold',
+                            'max-lg:flex max-lg:min-h-8 max-lg:items-baseline max-lg:gap-x-4 max-lg:px-0 max-lg:py-1',
+                            // No celular, o valor fica à direita do rótulo; quando os dois não cabem lado a lado,
+                            // o valor desce para a linha de baixo e pode quebrar. A coluna principal vira o título do bloco.
+                            !principal && 'max-lg:flex-wrap max-lg:justify-end max-lg:gap-y-0.5 max-lg:text-right max-lg:[&>*]:min-w-0',
+                            principal && 'max-lg:justify-between max-lg:pb-1.5 max-lg:text-left max-lg:text-lg max-lg:font-semibold',
                             coluna.ocultarNoMobile && 'max-lg:hidden',
                             coluna.className,
                           )}
                         >
+                          {/* Rótulo visível só no celular; leitores de tela já ouvem o cabeçalho da coluna. */}
+                          {!principal && rotulo && (
+                            <span aria-hidden className="mr-auto max-w-full shrink-0 text-left text-sm text-tinta-2 lg:hidden">
+                              {rotulo}
+                            </span>
+                          )}
                           {principal && link ? (
                             <Link
                               to={link}
