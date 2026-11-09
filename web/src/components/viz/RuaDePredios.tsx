@@ -2,19 +2,28 @@
 // mesma linha de rua: altura pela raiz do número de unidades (com mínimo), janelas acesas na
 // fração da adesão, bandeira quando há motivo de atenção. A ordem é a da lista recebida.
 // Embaixo de cada prédio, o nome curto (sem "Condomínio Residencial") em até duas linhas,
-// sem cortar palavra; o nome inteiro fica na dica e no rótulo acessível.
+// sem cortar palavra, com o frasco tracejado da demonstração colado à última palavra; o nome
+// inteiro fica na dica e no rótulo acessível (que começa pelo que está escrito embaixo).
+// Com `linkPara`, cada prédio é um link de verdade (abre em outra aba).
 
-import { Fragment, useMemo, type CSSProperties } from 'react'
+import { FlaskConical } from 'lucide-react'
+import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import type { CondominioLinha } from '@/api/tipos'
 import { formatarNumero, formatarPercentual, nomeCurto, pluralizar } from '@/lib/formato'
 import { cx } from '@/lib/cx'
-import { Dica, useDica, type ControleDica } from './Dica'
+import { Dica, useDica, type GatilhosDica } from './Dica'
 import { limitar, medirTexto, pxDeRem, useAcender, useFontesProntas, useLargura } from './util'
 import './viz.css'
 
 export interface RuaDePrediosProps {
   condominios: CondominioLinha[]
-  /** Clique, Enter ou Espaço num prédio (ex.: abrir o detalhe do condomínio). */
+  /**
+   * Endereço do condomínio (ex.: `/odrcon/condominios/${id}`): cada prédio vira um link, que
+   * abre com clique, Enter ou em outra aba. Tem precedência sobre `aoSelecionar`.
+   */
+  linkPara?: (id: string) => string
+  /** Clique, Enter ou Espaço num prédio, quando não há `linkPara` (vira um botão). */
   aoSelecionar?: (id: string) => void
   className?: string
 }
@@ -31,18 +40,21 @@ interface Geometria {
 const MASTRO = 22
 /** Corpo do nome do prédio em rem (o mesmo de .vz-predio-nome no viz.css). */
 const CORPO_NOME = 0.8125
+/** Frasco da demonstração e o vão até a palavra, em px (.vz-marca-demo: 4 + 1 + 3 + 12 + 3 + 1). */
+const MARCA_DEMO = 24
 
 /**
  * Menor largura em que o nome cabe em duas linhas sem quebrar palavra: a melhor divisão
- * entre as palavras (a mesma que o text-wrap: balance escolhe).
+ * entre as palavras (a mesma que o text-wrap: balance escolhe). `extra` vai colado à última
+ * palavra (o frasco da demonstração).
  */
-function larguraEmDuasLinhas(nome: string, tamanho: number): number {
+function larguraEmDuasLinhas(nome: string, tamanho: number, extra = 0): number {
   const palavras = nome.split(' ')
-  if (palavras.length === 1) return medirTexto(nome, tamanho)
+  if (palavras.length === 1) return medirTexto(nome, tamanho) + extra
   let melhor = Infinity
   for (let i = 1; i < palavras.length; i++) {
     const linha1 = medirTexto(palavras.slice(0, i).join(' '), tamanho)
-    const linha2 = medirTexto(palavras.slice(i).join(' '), tamanho)
+    const linha2 = medirTexto(palavras.slice(i).join(' '), tamanho) + extra
     melhor = Math.min(melhor, Math.max(linha1, linha2))
   }
   return melhor
@@ -63,12 +75,19 @@ function calcularGeometria(lista: CondominioLinha[], largura: number): Geometria
   }
 }
 
-export function RuaDePredios({ condominios, aoSelecionar, className }: RuaDePrediosProps) {
+export function RuaDePredios({ condominios, linkPara, aoSelecionar, className }: RuaDePrediosProps) {
   const [medir, largura] = useLargura<HTMLDivElement>()
   const dica = useDica<CondominioLinha>()
   const acesa = useAcender()
   const fontes = useFontesProntas()
   const geometria = useMemo(() => calcularGeometria(condominios, largura), [condominios, largura])
+  // Os prédios são memorizados (abrir a dica não redesenha a rua): recebem só valores estáveis.
+  const { gatilhos } = dica
+  const aoSelecionarRef = useRef(aoSelecionar)
+  useLayoutEffect(() => {
+    aoSelecionarRef.current = aoSelecionar
+  })
+  const selecionar = useCallback((id: string) => aoSelecionarRef.current?.(id), [])
   // Largura do nome de cada prédio: a da rua ou, se o nome curto não couber em duas linhas
   // nela, a menor que caiba (remedida quando a Archivo termina de carregar).
   const nomes = useMemo(() => {
@@ -77,7 +96,8 @@ export function RuaDePredios({ condominios, aoSelecionar, className }: RuaDePred
     return new Map(
       condominios.map((c) => {
         const curto = nomeCurto(c.nome)
-        const largura = Math.max(geometria.larguraTexto, Math.ceil(larguraEmDuasLinhas(curto, tamanho)) + 2)
+        const minima = larguraEmDuasLinhas(curto, tamanho, c.demo ? MARCA_DEMO : 0)
+        const largura = Math.max(geometria.larguraTexto, Math.ceil(minima) + 2)
         return [c.id, { curto, largura }]
       }),
     )
@@ -102,14 +122,15 @@ export function RuaDePredios({ condominios, aoSelecionar, className }: RuaDePred
                 condominio={c}
                 nome={nomes.get(c.id) ?? { curto: c.nome, largura: geometria.larguraTexto }}
                 geometria={geometria}
-                dica={dica}
-                aoSelecionar={aoSelecionar}
+                gatilhos={gatilhos}
+                href={linkPara?.(c.id)}
+                aoSelecionar={aoSelecionar ? selecionar : undefined}
               />
             </li>
           ))}
         </ul>
       </div>
-      <LegendaRua />
+      <LegendaRua demo={condominios.some((c) => c.demo)} />
       <Dica {...dica.propsDica}>{dica.atual && <ConteudoCondominio c={dica.atual.dado} />}</Dica>
     </div>
   )
@@ -174,29 +195,63 @@ function pct(valor: number | null): string {
   return valor === null ? 'sem dados' : formatarPercentual(valor)
 }
 
-function rotuloCondominio(c: CondominioLinha): string {
+/** A linha de baixo do prédio: "58% de adesão" (ou "sem unidades"). */
+function textoAdesao(c: CondominioLinha): string {
+  return c.adesao === null ? 'sem unidades' : `${formatarPercentual(c.adesao)} de adesão`
+}
+
+/**
+ * Começa pelo que está escrito embaixo do prédio ("Costa Serena, 58% de adesão", WCAG 2.5.3)
+ * e segue com o nome inteiro e os números da dica.
+ */
+function rotuloCondominio(c: CondominioLinha, curto: string): string {
   const partes = [
     pluralizar(c.unidades, 'unidade', 'unidades'),
-    `adesão ${pct(c.adesao)}`,
     `${pluralizar(c.dialogos30d, 'diálogo', 'diálogos')} em 30 dias`,
     `acordo em 90 dias ${pct(c.taxaAcordo90d)}`,
     `${formatarNumero(c.aguardandoSindico)} aguardando o síndico`,
   ]
   const atencao = c.motivosAtencao.length > 0 ? `. Precisa de atenção: ${c.motivosAtencao.join('; ')}` : ''
-  return `${c.nome}${c.demo ? ' (demonstração)' : ''}: ${partes.join(', ')}${atencao}`
+  return `${curto}, ${textoAdesao(c)}. ${c.nome}${c.demo ? ' (demonstração)' : ''}: ${partes.join(', ')}${atencao}`
 }
 
-function PredioDaRua({
+/** Frasco no fio tracejado: a etiqueta "demonstração" em versão de ícone (explicada na legenda). */
+function MarcaDemo() {
+  return (
+    <span className="vz-marca-demo" aria-hidden="true">
+      <FlaskConical size={12} strokeWidth={2} />
+    </span>
+  )
+}
+
+/** Nome curto com o frasco colado à última palavra: se o nome quebra, o frasco desce junto. */
+function NomePredio({ curto, demo }: { curto: string; demo: boolean }) {
+  if (!demo) return <>{curto}</>
+  const corte = curto.lastIndexOf(' ') + 1
+  return (
+    <>
+      {curto.slice(0, corte)}
+      <span className="vz-nome-fim">
+        {curto.slice(corte)}
+        <MarcaDemo />
+      </span>
+    </>
+  )
+}
+
+const PredioDaRua = memo(function PredioDaRua({
   condominio: c,
   nome,
   geometria: g,
-  dica,
+  gatilhos,
+  href,
   aoSelecionar,
 }: {
   condominio: CondominioLinha
   nome: { curto: string; largura: number }
   geometria: Geometria
-  dica: ControleDica<CondominioLinha>
+  gatilhos: (c: CondominioLinha) => GatilhosDica
+  href: string | undefined
   aoSelecionar: ((id: string) => void) | undefined
 }) {
   const largura = g.larguraPredio
@@ -208,15 +263,8 @@ function PredioDaRua({
   const atencao = c.motivosAtencao.length > 0
   const mastroX = largura - 7
 
-  return (
-    <button
-      type="button"
-      className="vz-predio"
-      data-clicavel={aoSelecionar ? true : undefined}
-      aria-label={rotuloCondominio(c)}
-      onClick={aoSelecionar ? () => aoSelecionar(c.id) : undefined}
-      {...dica.gatilhos(c)}
-    >
+  const conteudo: ReactNode = (
+    <>
       <svg
         width={largura}
         height={g.alturaSvg}
@@ -259,14 +307,34 @@ function PredioDaRua({
         className="vz-predio-nome"
         style={nome.largura > g.larguraTexto ? ({ '--predio-texto': `${nome.largura}px` } as CSSProperties) : undefined}
       >
-        {nome.curto}
+        <NomePredio curto={nome.curto} demo={c.demo} />
       </span>
-      <span className="vz-predio-adesao">
-        {c.adesao === null ? 'sem unidades' : `${formatarPercentual(c.adesao)} de adesão`}
-      </span>
-    </button>
+      <span className="vz-predio-adesao">{textoAdesao(c)}</span>
+    </>
   )
-}
+  const comum = { className: 'vz-predio', 'aria-label': rotuloCondominio(c, nome.curto), ...gatilhos(c) }
+
+  if (href !== undefined) {
+    return (
+      <Link to={href} data-clicavel {...comum}>
+        {conteudo}
+      </Link>
+    )
+  }
+  if (aoSelecionar) {
+    return (
+      <button type="button" data-clicavel onClick={() => aoSelecionar(c.id)} {...comum}>
+        {conteudo}
+      </button>
+    )
+  }
+  // Sem destino: um desenho com rótulo, focável só para a dica (nada de botão que não faz nada).
+  return (
+    <div role="img" tabIndex={0} {...comum}>
+      {conteudo}
+    </div>
+  )
+})
 
 function ConteudoCondominio({ c }: { c: CondominioLinha }) {
   const local = [c.cidade, c.uf].filter(Boolean).join(' – ')
@@ -304,7 +372,7 @@ function ConteudoCondominio({ c }: { c: CondominioLinha }) {
   )
 }
 
-function LegendaRua() {
+function LegendaRua({ demo }: { demo: boolean }) {
   return (
     <ul className="vz-legenda" aria-label="Legenda">
       <li>
@@ -335,6 +403,14 @@ function LegendaRua() {
         </span>
         <span>Bandeira: precisa de atenção</span>
       </li>
+      {demo && (
+        <li>
+          <span className="vz-amostra-clara" aria-hidden="true">
+            <MarcaDemo />
+          </span>
+          <span>Frasco: condomínio de demonstração</span>
+        </li>
+      )}
     </ul>
   )
 }

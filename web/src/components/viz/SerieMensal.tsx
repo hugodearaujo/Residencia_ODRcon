@@ -9,7 +9,7 @@ import { formatarMesCurto, formatarMesExtenso, formatarNumero, formatarPercentua
 import { cx } from '@/lib/cx'
 import { Dica, useDica } from './Dica'
 import { TabelaDados } from './TabelaDados'
-import { caminhoBarra, escalaBonita, limitar, medirTexto, useLargura } from './util'
+import { caminhoBarra, escalaBonita, limitar, medirTexto, pxDeRem, useLargura } from './util'
 import './viz.css'
 
 export interface SerieMensalProps {
@@ -29,6 +29,9 @@ const SERIES = [
 ] as const
 
 const VAO = 2
+/** Corpo do eixo em rem (.vz-eixo e .vz-eixo-ano no viz.css): 12 e 11 px na raiz de 16 px. */
+const CORPO_EIXO = 0.75
+const CORPO_ANO = 0.6875
 
 function maiuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1)
@@ -54,9 +57,12 @@ export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176
   const marcas: number[] = []
   for (let v = 0; v <= teto; v += passo) marcas.push(v)
 
-  const esquerda = Math.ceil(medirTexto(formatarNumero(teto), 12)) + 10
+  // O texto do eixo segue o tamanho de letra do navegador; as medidas do eixo vão junto.
+  const corpoEixo = pxDeRem(CORPO_EIXO)
+  const escala = corpoEixo / 12
+  const esquerda = Math.ceil(medirTexto(formatarNumero(teto), corpoEixo)) + 10
   const topo = 6
-  const baixo = 38
+  const baixo = Math.round(38 * escala)
   const plotW = Math.max(40, W - esquerda - 2)
   const H = topo + altura + baixo
   const faixa = plotW / n
@@ -65,7 +71,7 @@ export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176
   const base = topo + altura
   const y = (v: number) => base - (v / teto) * altura
   const alturaDe = (v: number) => (v > 0 ? Math.max(2, (v / teto) * altura) : 0)
-  const pularRotulo = faixa < 26 ? 2 : 1
+  const pularRotulo = faixa < 26 * escala ? 2 : 1
   const ativo = dica.atual?.dado ?? null
 
   const ultimo = serie[n - 1]
@@ -186,20 +192,20 @@ export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176
             const mostrarAno = anterior !== ano
             // Segunda linha: o ano quando ele muda e, no mês em curso, "em curso" (sem passar da borda).
             const linha2 = p.parcial ? (mostrarAno ? `${ano} · em curso` : 'em curso') : mostrarAno ? ano : null
-            const meia = linha2 ? medirTexto(linha2, 11) / 2 : 0
+            const meia = linha2 ? medirTexto(linha2, pxDeRem(CORPO_ANO)) / 2 : 0
             const x2 = limitar(centro, esquerda + meia, W - meia)
             return (
               <Fragment key={p.mes}>
                 <text
                   className={cx('vz-eixo', i === n - 1 && 'vz-eixo-forte')}
                   x={centro}
-                  y={base + 17}
+                  y={base + 17 * escala}
                   textAnchor="middle"
                 >
                   {formatarMesCurto(p.mes)}
                 </text>
                 {linha2 && (
-                  <text className="vz-eixo-ano" x={x2} y={base + 31} textAnchor="middle">
+                  <text className="vz-eixo-ano" x={x2} y={base + 31 * escala} textAnchor="middle">
                     {linha2}
                   </text>
                 )}

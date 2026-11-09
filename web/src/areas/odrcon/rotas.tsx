@@ -2,16 +2,25 @@ import type { RouteObject } from 'react-router'
 import { ExigirSessao } from '@/auth/sessao'
 import { pagina } from '@/lib/rotas'
 import { ErroRota, NaoEncontrada } from '@/paginas/Erros'
-import { ShellOdrcon } from './ShellOdrcon'
 
-/** Área da equipe ODRCon. Páginas em ./paginas (um arquivo por rota, export default). */
+/**
+ * Área da equipe ODRCon. Páginas em ./paginas (um arquivo por rota, export default).
+ * A casca (barras e menus) vem sob demanda, junto e em paralelo com a página.
+ */
 export const rotasOdrcon: RouteObject = {
   path: 'odrcon',
-  element: (
-    <ExigirSessao area="odrcon">
-      <ShellOdrcon />
-    </ExigirSessao>
-  ),
+  lazy: async () => {
+    const { ShellOdrcon } = await import('./ShellOdrcon')
+    return {
+      Component: function AreaOdrcon() {
+        return (
+          <ExigirSessao area="odrcon">
+            <ShellOdrcon />
+          </ExigirSessao>
+        )
+      },
+    }
+  },
   children: [
     {
       errorElement: <ErroRota />,

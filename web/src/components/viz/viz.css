@@ -250,7 +250,8 @@
     Largura: as janelas enchem a moldura (100cqi, container query) até o teto --fa-max; cada
     coluna leva a janela e um vão de 0,2 × janela + 2 px. Abaixo de 24 px a moldura rola.
     Altura: o passo do andar sai da altura reservada para a torre (--fa-altura), com a janela
-    sempre mais larga que alta, como a janela de um apartamento.
+    sempre mais larga que alta, como a janela de um apartamento. De um andar ao outro há pelo
+    menos 24 px (WCAG 2.5.8), mesmo na versão compacta de uma torre alta.
     Proporção: no computador a janela tem no máximo 2,2 × a altura do andar, para uma torre
     larga (6 finais, 24 andares) continuar lendo como prédio e não como planilha; a torre fica
     mais estreita e centralizada. No celular e no toque a janela volta a encher a moldura.
@@ -269,8 +270,8 @@
     --fa-preenche: calc((100cqi - var(--fa-f)) / (var(--fa-colunas) * 1.2));
     --fa-passo: calc(var(--fa-altura) / var(--fa-andares));
     --vao-y: clamp(6px, calc(var(--fa-passo) * 0.3), 12px);
-    /* altura que cada andar comporta, calculada sem depender da largura */
-    --janela-a0: clamp(12px, calc(var(--fa-passo) - var(--vao-y)), 48px);
+    /* altura que cada andar comporta, calculada sem depender da largura; janela + vão ≥ 24 px */
+    --janela-a0: clamp(calc(24px - var(--vao-y)), calc(var(--fa-passo) - var(--vao-y)), 48px);
     --janela-l: clamp(24px, min(var(--fa-preenche), calc(var(--janela-a0) * 2.2)), var(--fa-max));
     --vao: calc(var(--janela-l) * 0.2 + 2px);
     --janela-a: min(var(--janela-a0), calc(var(--janela-l) * 0.75));
@@ -307,11 +308,15 @@
     }
   }
 
+  /* Toque: janela com pelo menos 32 × 32 px e andar com 44 px de passo (o vão cresce em vez da
+     janela, que continua mais larga que alta quando cabe); o alvo de cada unidade cobre a
+     metade do vão em volta dela (.vz-alvo-unidade::before), 44 px de altura. Uma rua larga demais
+     para a tela rola de lado em vez de apertar as janelas. */
   @media (pointer: coarse) {
     .vz-fachada-rua {
-      --vao-y: 8px;
-      --janela-l: clamp(24px, var(--fa-preenche), var(--fa-max));
-      --janela-a: max(32px, min(calc(var(--fa-passo) - var(--vao-y)), calc(var(--janela-l) * 0.75)));
+      --janela-l: clamp(32px, var(--fa-preenche), var(--fa-max));
+      --janela-a: max(32px, min(calc(var(--fa-passo) - 12px), calc(var(--janela-l) * 0.75)));
+      --vao-y: max(8px, calc(44px - var(--janela-a)));
     }
   }
 
@@ -501,9 +506,7 @@
     box-shadow: var(--_moldura, 0 0 transparent), var(--_aro, 0 0 transparent);
     color: inherit;
     font: inherit;
-    cursor: default;
     appearance: none;
-    -webkit-tap-highlight-color: transparent;
     transition:
       background-color 200ms var(--vz-saida),
       box-shadow 200ms var(--vz-saida),
@@ -542,8 +545,8 @@
   }
 
   /* Com seleção, as outras luzes baixam e a selecionada fica acesa. */
-  .vz-fachada[data-com-selecao] button.vz-janela[data-estado='acesa']:not([aria-current]),
-  .vz-fachada[data-com-selecao] .vz-outra:not([aria-current]) .vz-janela[data-estado='acesa'] {
+  .vz-fachada[data-com-selecao] .vz-alvo-unidade > .vz-janela[data-estado='acesa']:not([data-selecionada]),
+  .vz-fachada[data-com-selecao] .vz-outra:not([data-selecionada]) .vz-janela[data-estado='acesa'] {
     --_fundo: var(--vz-luz-atenuada);
   }
 
@@ -576,8 +579,8 @@
 
   /* Selecionada: cantoneiras gravadas em volta, fora do aro de "com você" (forma, não cor).
      A máscara deixa só os quatro cantos da borda. */
-  .vz-janela[aria-current]::after,
-  .vz-casa[aria-current]::after {
+  .vz-janela[data-selecionada]::after,
+  .vz-casa[data-selecionada]::after {
     --_canto: 7px;
     content: '';
     position: absolute;
@@ -589,21 +592,53 @@
       calc(100% - var(--_canto));
   }
 
-  .vz-fachada[data-selecionavel] button.vz-janela,
+  /* Alvo da unidade: o botão em volta da janela (fachada escolhível) ou a própria célula da
+     grade (fachada só para olhar). Foco âmbar a 4 px, como todo foco sobre a placa. */
+  .vz-alvo-unidade {
+    position: relative;
+    border-radius: 2px;
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .vz-alvo-botao {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    appearance: none;
+  }
+
+  .vz-fachada[data-selecionavel] .vz-alvo-unidade,
   .vz-fachada[data-selecionavel] .vz-casa,
   .vz-fachada[data-selecionavel] .vz-outra {
     cursor: pointer;
   }
 
   @media (hover: hover) {
-    button.vz-janela:hover {
+    .vz-alvo-unidade:hover > .vz-janela {
       filter: brightness(1.18);
     }
   }
 
-  button.vz-janela:focus-visible {
+  .vz-alvo-unidade:focus-visible {
     outline: 2px solid var(--luz);
     outline-offset: 4px;
+  }
+
+  /* No toque, o alvo cobre a metade do vão em volta da janela: o andar inteiro (44 px) e a
+     coluna inteira respondem ao dedo, sem invadir o vizinho. */
+  @media (pointer: coarse) {
+    .vz-alvo-unidade::before {
+      content: '';
+      position: absolute;
+      inset: calc(var(--vao-y) / -2) calc(var(--vao) / -2);
+    }
   }
 
   /* ───────────── Lotes (condomínio de casas) ───────────── */
@@ -722,7 +757,7 @@
     --_contorno: var(--vz-moldura-apagada);
   }
 
-  .vz-fachada[data-com-selecao] .vz-casa:not([aria-current]) .vz-casa-svg[data-estado='acesa'] {
+  .vz-fachada[data-com-selecao] .vz-casa:not([data-selecionada]) .vz-casa-svg[data-estado='acesa'] {
     --_corpo: var(--vz-luz-atenuada);
     --_contorno: var(--vz-luz-atenuada);
   }
@@ -771,13 +806,13 @@
       color 200ms var(--vz-saida);
   }
 
-  .vz-casa[aria-current] .vz-casa-num {
+  .vz-casa[data-selecionada] .vz-casa-num {
     background: var(--luz);
     color: var(--placa);
   }
 
   /* No lote, as cantoneiras ficam por dentro (o lote já encosta nos vizinhos). */
-  .vz-casa[aria-current]::after {
+  .vz-casa[data-selecionada]::after {
     --_canto: 9px;
     inset: 3px;
   }
@@ -788,9 +823,15 @@
     }
   }
 
-  .vz-casa:focus-visible {
+  .vz-casa:focus-visible,
+  .vz-alvo-lote:focus-visible {
     outline: 2px solid var(--luz);
     outline-offset: -3px;
+  }
+
+  .vz-alvo-lote {
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* ───────────── Outras unidades ───────────── */
@@ -831,9 +872,15 @@
     }
   }
 
-  .vz-outra[aria-current] {
+  .vz-outra[data-selecionada] {
     border-color: var(--marca);
     background: var(--marca-fundo);
+  }
+
+  @media (pointer: coarse) {
+    .vz-outra {
+      min-height: 44px;
+    }
   }
 
   /* Amostra: uma janela sobre um pedaço de placa (legenda, chips). */
@@ -1018,6 +1065,30 @@
     hyphens: manual;
   }
 
+  /* A última palavra do nome e o frasco da demonstração não se separam. */
+  .vz-nome-fim {
+    white-space: nowrap;
+  }
+
+  /* Etiqueta "demonstração" em versão de ícone (a legenda da rua explica o frasco): fio
+     tracejado tinta-3, frasco de 12 px em tinta-2, colada à última palavra do nome. */
+  .vz-marca-demo {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 4px;
+    padding: 1px 3px;
+    border: 1px dashed var(--tinta-3);
+    border-radius: 2px;
+    color: var(--tinta-2);
+    line-height: 0;
+    vertical-align: -3px;
+  }
+
+  .vz-amostra-clara > .vz-marca-demo {
+    margin-left: 0;
+    vertical-align: baseline;
+  }
+
   .vz-predio-adesao {
     margin-top: 2px;
     color: var(--tinta-2);
@@ -1106,9 +1177,10 @@
     color: var(--tinta-2);
   }
 
+  /* Texto dos gráficos em rem: segue o tamanho de letra do navegador (o TSX mede com pxDeRem). */
   .vz-eixo {
     fill: var(--tinta-2);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
   }
 
@@ -1117,9 +1189,10 @@
     font-weight: 600;
   }
 
+  /* Segunda linha do eixo (ano, "em curso"): texto pequeno, então grafite (7,0:1), nunca tinta-3. */
   .vz-eixo-ano {
-    fill: var(--tinta-3);
-    font-size: 11px;
+    fill: var(--tinta-2);
+    font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
   }
 
@@ -1150,12 +1223,12 @@
 
   .vz-rotulo-barra {
     fill: var(--tinta);
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
 
   .vz-valor-barra {
     fill: var(--tinta);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -1227,6 +1300,11 @@
 
   .vz-ind-delta[data-sentido='ruim'] {
     --_cor: var(--sem-acordo);
+  }
+
+  /* "melhora" / "piora": o juízo escrito, além da cor. */
+  .vz-ind-julgamento {
+    font-weight: 600;
   }
 
   .vz-ind-detalhe {

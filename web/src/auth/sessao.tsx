@@ -37,7 +37,13 @@ export function ExigirSessao({ area, children }: { area: Area; children: ReactNo
   if (erro) return <TelaFalha erro={erro} aoTentarDeNovo={() => void recarregar()} />
   if (!sessao) {
     const voltar = encodeURIComponent(local.pathname + local.search)
-    return <Navigate to={`/${area}/entrar?voltar=${voltar}`} replace />
+    // O esqueleto fica na tela até o login aparecer (nada de página vazia no meio do caminho).
+    return (
+      <>
+        <TelaCarregando />
+        <Navigate to={`/${area}/entrar?voltar=${voltar}`} replace />
+      </>
+    )
   }
   return <ContextoSessao.Provider value={sessao}>{children}</ContextoSessao.Provider>
 }

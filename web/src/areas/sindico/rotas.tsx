@@ -3,19 +3,27 @@ import { ExigirSessao } from '@/auth/sessao'
 import { pagina } from '@/lib/rotas'
 import { ErroRota, NaoEncontrada } from '@/paginas/Erros'
 import { IrParaCondominio, ValidarCondominio } from './condominio'
-import { ShellSindico } from './ShellSindico'
 
 /**
  * Área do síndico. Páginas em ./paginas (um arquivo por rota, export default).
  * Dentro delas: useCondominioAtual() → { cid, condominio }; useParams() para :id.
+ * A casca (barras e menus) também vem sob demanda: o login não baixa o Radix dos menus, e o
+ * React Router busca a casca e a página juntas, em paralelo.
  */
 export const rotasSindico: RouteObject = {
   path: 'sindico',
-  element: (
-    <ExigirSessao area="sindico">
-      <ShellSindico />
-    </ExigirSessao>
-  ),
+  lazy: async () => {
+    const { ShellSindico } = await import('./ShellSindico')
+    return {
+      Component: function AreaSindico() {
+        return (
+          <ExigirSessao area="sindico">
+            <ShellSindico />
+          </ExigirSessao>
+        )
+      },
+    }
+  },
   children: [
     {
       errorElement: <ErroRota />,

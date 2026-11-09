@@ -4,7 +4,7 @@
 
 import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Dica, useDica } from './Dica'
-import { caberTexto, caminhoBarra, medirTexto, useFontesProntas, useLargura } from './util'
+import { caberTexto, caminhoBarra, medirTexto, pxDeRem, useFontesProntas, useLargura } from './util'
 
 export interface LinhaBarra {
   chave: string
@@ -27,6 +27,8 @@ interface Props {
 }
 
 const ESPESSURA = 18
+/** Corpo do rótulo e do valor em rem (.vz-rotulo-barra e .vz-valor-barra): 13 px na raiz de 16 px. */
+const CORPO = 0.8125
 
 export function BarrasHorizontais({ linhas, rotuloAcessivel, maximo }: Props) {
   const [medir, largura] = useLargura<HTMLDivElement>()
@@ -36,16 +38,19 @@ export function BarrasHorizontais({ linhas, rotuloAcessivel, maximo }: Props) {
   const W = largura > 0 ? largura : 480
   const n = linhas.length
 
-  const maiorRotulo = Math.max(0, ...linhas.map((l) => medirTexto(l.rotulo, 13)))
+  // O texto segue o tamanho de letra do navegador; linhas e recuos crescem junto.
+  const corpo = pxDeRem(CORPO)
+  const escala = corpo / 13
+  const maiorRotulo = Math.max(0, ...linhas.map((l) => medirTexto(l.rotulo, corpo)))
   const maiorValor = Math.max(
     0,
-    ...linhas.map((l) => medirTexto(l.textoValor, 13, 600) + (l.complemento ? medirTexto(l.complemento, 13) : 0)),
+    ...linhas.map((l) => medirTexto(l.textoValor, corpo, 600) + (l.complemento ? medirTexto(l.complemento, corpo) : 0)),
   )
   const largo = W >= 400 && maiorRotulo <= W * 0.4
   const xBarra = largo ? Math.ceil(maiorRotulo) + 16 : 0
   const espacoValor = Math.ceil(maiorValor) + 10
   const barraMax = Math.max(24, Math.min(560, W - xBarra - espacoValor))
-  const passo = largo ? 34 : 50
+  const passo = Math.round((largo ? 34 : 50) * Math.max(1, escala))
   const H = n * passo - (largo ? 8 : 6)
   const teto = Math.max(maximo ?? 0, ...linhas.map((l) => l.valor)) || 1
   const ativo = dica.atual?.dado ?? null
@@ -80,7 +85,7 @@ export function BarrasHorizontais({ linhas, rotuloAcessivel, maximo }: Props) {
       >
         {linhas.map((linha, i) => {
           const topo = i * passo
-          const yBarra = largo ? topo + (passo - 8 - ESPESSURA) / 2 : topo + 20
+          const yBarra = largo ? topo + (passo - 8 - ESPESSURA) / 2 : topo + 20 * escala
           const comprimento = linha.valor > 0 ? Math.max(2, (linha.valor / teto) * barraMax) : 0
           const yTexto = yBarra + ESPESSURA / 2
           return (
@@ -95,8 +100,8 @@ export function BarrasHorizontais({ linhas, rotuloAcessivel, maximo }: Props) {
                   rx="4"
                 />
               )}
-              <text className="vz-rotulo-barra" x={0} y={largo ? yTexto : topo + 9} dy="0.35em">
-                {largo ? linha.rotulo : caberTexto(linha.rotulo, W, 13)}
+              <text className="vz-rotulo-barra" x={0} y={largo ? yTexto : topo + 9 * escala} dy="0.35em">
+                {largo ? linha.rotulo : caberTexto(linha.rotulo, W, corpo)}
               </text>
               {comprimento > 0 && (
                 <path d={caminhoBarra(xBarra, yBarra, comprimento, ESPESSURA, 'direita')} fill={linha.cor} />

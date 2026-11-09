@@ -112,12 +112,12 @@ export default function Galeria() {
             titulo="Blocos A e B, 15 andares com 4 finais (clique numa janela para selecionar)"
             nota={
               selecionada ? (
-                <>
+                <span id="galeria-unidade-escolhida">
                   Selecionada: {rotuloUnidade(selecionada)}.{' '}
                   <button type="button" className="underline" onClick={() => setSelecionada(undefined)}>
                     Limpar seleção
                   </button>
-                </>
+                </span>
               ) : (
                 'Nenhuma unidade selecionada.'
               )
@@ -126,6 +126,7 @@ export default function Galeria() {
             <Fachada
               predio={torres}
               unidadeSelecionada={selecionada}
+              idPainelUnidade="galeria-unidade-escolhida"
               aoSelecionarUnidade={(u) => setSelecionada((atual) => (atual === u.nome ? undefined : u.nome))}
             />
           </Quadro>
@@ -171,14 +172,17 @@ export default function Galeria() {
 
       <Secao titulo="Rua de prédios">
         <Quadro
-          titulo="Carteira com 12 condomínios (um com adesão 0%, um sem unidades)"
+          titulo="Carteira com 12 condomínios (um com adesão 0%, um sem unidades, um sem a marca de demonstração)"
           nota={condominio ? `Abrir condomínio ${condominio}` : 'Clique num prédio para abrir.'}
         >
           <RuaDePredios condominios={condominios} aoSelecionar={setCondominio} />
         </Quadro>
         <Par>
-          <Quadro titulo="Quatro condomínios">
-            <RuaDePredios condominios={condominios.slice(0, 4)} />
+          <Quadro
+            titulo="Quatro condomínios, com links"
+            nota="Cada prédio é um link para /odrcon/condominios/:id (Ctrl ou ⌘ abre em outra aba)."
+          >
+            <RuaDePredios condominios={condominios.slice(0, 4)} linkPara={(id) => `/odrcon/condominios/${id}`} />
           </Quadro>
           <Quadro titulo="Celular" estreito>
             <RuaDePredios condominios={condominios} />

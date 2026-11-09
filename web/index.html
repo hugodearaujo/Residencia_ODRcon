@@ -7,6 +7,9 @@
     <meta name="color-scheme" content="light" />
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Sem preload da Archivo: no 4G ela disputa banda com o JS e atrasa a 1ª pintura em ~0,1 s -->
+    <!-- Versão publicada, fora do JS para não mudar o hash dos pedaços (src/lib/versao.ts) -->
+    <meta name="versao" content="%VITE_VERSAO%" />
     <title>Painel ODRCon</title>
   </head>
   <body>

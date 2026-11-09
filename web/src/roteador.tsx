@@ -1,5 +1,12 @@
 import type { ComponentType } from 'react'
-import { createBrowserRouter, Outlet, ScrollRestoration, type RouteObject } from 'react-router'
+import {
+  createBrowserRouter,
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useNavigation,
+  type RouteObject,
+} from 'react-router'
 import { rotasOdrcon } from '@/areas/odrcon/rotas'
 import { rotasSindico } from '@/areas/sindico/rotas'
 import { LoginPagina } from '@/auth/LoginPagina'
@@ -9,10 +16,27 @@ import { pagina } from '@/lib/rotas'
 import { Escolha } from '@/paginas/Escolha'
 import { ErroRota, NaoEncontrada } from '@/paginas/Erros'
 
+const LOGIN = /^\/(sindico|odrcon)\/entrar\/?$/
+const AREA = /^\/(sindico|odrcon)(\/|$)/
+
+/**
+ * Do login para dentro da área (entrou agora, ou já tinha sessão): enquanto a casca e a página
+ * chegam (as duas vêm sob demanda), o esqueleto do painel, e não o formulário parado nem uma
+ * tela vazia. O login em si continua no pedaço de entrada: sob demanda, ele custava ~120 ms a
+ * mais de LCP no 4G (um pedido a mais antes do formulário).
+ */
+function useEntrandoNaArea(): boolean {
+  const navegacao = useNavigation()
+  const { pathname } = useLocation()
+  const destino = navegacao.location?.pathname
+  return navegacao.state === 'loading' && LOGIN.test(pathname) && !!destino && AREA.test(destino) && !LOGIN.test(destino)
+}
+
 function Raiz() {
+  const entrando = useEntrandoNaArea()
   return (
     <>
-      <Outlet />
+      {entrando ? <TelaCarregando /> : <Outlet />}
       <ScrollRestoration />
     </>
   )

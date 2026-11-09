@@ -1,6 +1,6 @@
 // Autenticação, conta e configuração pública.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { chaves } from './chaves'
 import { ApiError, http, prepararCsrf } from './http'
 import type { ConfigPublica, Conta, ContaEntrada, LoginEntrada, Sessao, TrocaSenhaEntrada } from './tipos'
@@ -55,14 +55,20 @@ export const CONFIG_PUBLICA_PADRAO: ConfigPublica = {
 
 // ───────────── Hooks ─────────────
 
+/**
+ * A consulta da sessão: a mesma definição serve ao hook e ao pedido que o main.tsx faz na
+ * partida, junto com os pedaços da rota, em vez de esperar a guarda da rota montar.
+ */
+export const consultaSessao = queryOptions({
+  queryKey: chaves.sessao,
+  queryFn: apiAuth.sessaoOuNula,
+  staleTime: 5 * 60_000,
+  retry: (falhas, erro) => !(erro instanceof ApiError && erro.status < 500 && erro.status !== 0) && falhas < 2,
+})
+
 /** Sessão atual (qualquer área) ou null. Para telas protegidas use useSessaoAtual() (src/auth). */
 export function useSessaoQuery() {
-  return useQuery({
-    queryKey: chaves.sessao,
-    queryFn: apiAuth.sessaoOuNula,
-    staleTime: 5 * 60_000,
-    retry: (falhas, erro) => !(erro instanceof ApiError && erro.status < 500 && erro.status !== 0) && falhas < 2,
-  })
+  return useQuery(consultaSessao)
 }
 
 export function useEntrar() {

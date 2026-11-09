@@ -89,7 +89,14 @@ export function LoginPagina({ area }: { area: Area }) {
   }, [sessao.data])
 
   if (sessao.data && sessao.data.area === area && !entrar.isPending && !entrar.isSuccess) {
-    return <Navigate to={destinoAposLogin(sessao.data, voltar)} replace />
+    // O esqueleto continua na tela no quadro em que o redirecionamento ainda não começou; depois
+    // o roteador o mantém enquanto a casca e a página da área chegam.
+    return (
+      <>
+        <TelaCarregando />
+        <Navigate to={destinoAposLogin(sessao.data, voltar)} replace />
+      </>
+    )
   }
   if (esperarSessao && sessao.isPending) return <TelaCarregando />
 

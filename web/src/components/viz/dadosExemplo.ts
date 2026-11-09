@@ -168,7 +168,8 @@ export function condominiosExemplo(): CondominioLinha[] {
     nome,
     cidade,
     uf: 'SE',
-    demo: true,
+    // Um sem a marca, para a galeria mostrar o frasco da demonstração ao lado de um prédio sem ele.
+    demo: i !== 1,
     desde: '2025-03-10T09:00:00-03:00',
     unidades,
     moradores: Math.round(unidades * (adesao ?? 0) * 1.6),

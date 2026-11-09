@@ -1,7 +1,7 @@
-// Indicador: rótulo, valor, variação contra o período anterior (ícone + palavras) e, se
-// houver, um histórico curto em barrinhas com o mês atual em destaque. Compacto e
-// alinhado à esquerda. A variante "linha" é a do mês em números: rótulo, fio pontilhado
-// e valor numa linha só.
+// Indicador: rótulo, valor, variação contra o período anterior (ícone + palavras, e o juízo
+// "melhora"/"piora" escrito, não só na cor) e, se houver, um histórico curto em barrinhas
+// com o mês atual em destaque. Compacto e alinhado à esquerda. A variante "linha" é a do mês
+// em números: rótulo, fio pontilhado e valor numa linha só.
 
 import { ArrowDownRight, ArrowUpRight, Equal } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -54,6 +54,11 @@ export interface Variacao {
   texto: string
   /** Para leitores de tela: "alta de 12% em relação a outubro". */
   falado: string
+  /**
+   * O juízo da avaliação em palavra, para não depender da cor: "melhora" (bom), "piora" (ruim)
+   * ou null (neutro ou igual). Mostre junto do texto e diga junto do falado.
+   */
+  julgamento: 'melhora' | 'piora' | null
 }
 
 export interface OpcoesVariacao {
@@ -96,6 +101,7 @@ export function calcularVariacao(
     avaliacao: 'neutro',
     texto: `igual ${aoPeriodo(rotuloAnterior)}`,
     falado: `igual ${aoPeriodo(rotuloAnterior)}`,
+    julgamento: null,
   })
   const montar = (subiu: boolean, quanto: string, quantoFalado: string): Variacao => {
     const avaliacao = melhorQuando === 'neutro' ? 'neutro' : subiu === (melhorQuando === 'maior') ? 'bom' : 'ruim'
@@ -104,6 +110,7 @@ export function calcularVariacao(
       avaliacao,
       texto: `${subiu ? '+' : MENOS}${quanto} ${contra}`,
       falado: `${subiu ? 'alta' : 'queda'} de ${quantoFalado} ${contraFalado}`,
+      julgamento: avaliacao === 'bom' ? 'melhora' : avaliacao === 'ruim' ? 'piora' : null,
     }
   }
 
@@ -172,13 +179,19 @@ export function Indicador({
   )
 }
 
+/** "↗ +12% vs. outubro · melhora": a seta diz o sentido, a palavra diz se é bom ou ruim. */
 function LinhaVariacao({ variacao }: { variacao: Variacao }) {
   const Icone = ICONE_VARIACAO[variacao.sentido]
   return (
     <p className="vz-ind-delta" data-sentido={variacao.avaliacao}>
       <Icone size={15} strokeWidth={2.25} aria-hidden="true" />
-      <span aria-hidden="true">{variacao.texto}</span>
-      <span className="vz-oculto">{variacao.falado}</span>
+      <span aria-hidden="true">
+        {variacao.texto}
+        {variacao.julgamento && <span className="vz-ind-julgamento"> · {variacao.julgamento}</span>}
+      </span>
+      <span className="vz-oculto">
+        {variacao.julgamento ? `${variacao.falado}, ${variacao.julgamento}` : variacao.falado}
+      </span>
     </p>
   )
 }

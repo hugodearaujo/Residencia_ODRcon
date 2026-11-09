@@ -5,21 +5,28 @@
 // (caso com o síndico); tijolos = unidade desativada; hachura = não existe unidade ali.
 // Unidade selecionada: cantoneiras em volta da janela (ou do lote) e o número do andar e o
 // final dela acesos na placa.
+// Com aoSelecionarUnidade, cada unidade é um botão dentro da célula da grade (aria-selected na
+// célula); sem ele (só para olhar), a própria célula é que recebe o foco, sem papel de botão.
+// Janelas, blocos e lotes são memorizados: abrir e fechar a dica não redesenha o prédio.
 
 import {
   Fragment,
+  memo,
+  useCallback,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
 import type { Area, BlocoPredio, Predio, UnidadePredio } from '@/api/tipos'
 import { formatarNumero, pluralizar } from '@/lib/formato'
 import { cx } from '@/lib/cx'
-import { Dica, useDica, type ControleDica } from './Dica'
+import { Dica, useDica, type GatilhosDica } from './Dica'
 import {
   estadoUnidade,
   limitar,
@@ -37,10 +44,18 @@ import './viz.css'
 
 export interface FachadaProps {
   predio: Predio
-  /** Clique, Enter ou Espaço numa unidade. Sem ele, as unidades só mostram a dica. */
+  /**
+   * Clique, Enter ou Espaço numa unidade. Sem ele, as unidades não são botões: só recebem o
+   * foco (setas) e mostram a dica.
+   */
   aoSelecionarUnidade?: (u: UnidadePredio) => void
   /** `nome` da unidade selecionada: as outras luzes baixam e ela ganha a marca de seleção. */
   unidadeSelecionada?: string
+  /**
+   * `id` do painel que mostra a unidade escolhida (com aoSelecionarUnidade). Cada unidade diz
+   * se o painel está aberto para ela (aria-expanded) e a escolhida aponta para ele (aria-controls).
+   */
+  idPainelUnidade?: string
   /** Janelas menores e fachada mais baixa (topo do detalhe do condomínio, coluna estreita). */
   compacta?: boolean
   /** Quem olha. Na ODRCon "Com você" vira "Aguardando o síndico". */
@@ -48,17 +63,30 @@ export interface FachadaProps {
   className?: string
 }
 
+/** O que toda unidade precisa saber. Estável entre renderizações (só muda com a seleção). */
 interface Contexto {
-  dica: ControleDica<UnidadePredio>
+  gatilhos: (u: UnidadePredio) => GatilhosDica
   area: Area
   selecionada: string | undefined
-  aoSelecionar: ((u: UnidadePredio) => void) | undefined
+  /** null: a fachada é só para olhar (sem botões). */
+  aoSelecionar: ((u: UnidadePredio) => void) | null
+  idPainel: string | undefined
+}
+
+/** Atributos de seleção de uma unidade escolhível: estado no botão, ligação com o painel. */
+function ariaDaEscolha(contexto: Contexto, selecionada: boolean) {
+  if (!contexto.idPainel) return {}
+  return {
+    'aria-expanded': selecionada,
+    'aria-controls': selecionada ? contexto.idPainel : undefined,
+  }
 }
 
 export function Fachada({
   predio,
   aoSelecionarUnidade,
   unidadeSelecionada,
+  idPainelUnidade,
   compacta = false,
   area = 'sindico',
   className,
@@ -67,7 +95,26 @@ export function Fachada({
   const acesa = useAcender()
   const nomes = useMemo(() => nomesDasUnidades(predio), [predio])
   const temSelecao = unidadeSelecionada !== undefined && nomes.has(unidadeSelecionada)
-  const contexto: Contexto = { dica, area, selecionada: unidadeSelecionada, aoSelecionar: aoSelecionarUnidade }
+
+  // A página costuma passar uma função nova a cada renderização: guardamos a última e
+  // entregamos às unidades uma função estável, para a memorização valer.
+  const aoSelecionarRef = useRef(aoSelecionarUnidade)
+  useLayoutEffect(() => {
+    aoSelecionarRef.current = aoSelecionarUnidade
+  })
+  const selecionarEstavel = useCallback((u: UnidadePredio) => aoSelecionarRef.current?.(u), [])
+  const selecionavel = aoSelecionarUnidade !== undefined
+  const { gatilhos } = dica
+  const contexto = useMemo<Contexto>(
+    () => ({
+      gatilhos,
+      area,
+      selecionada: unidadeSelecionada,
+      aoSelecionar: selecionavel ? selecionarEstavel : null,
+      idPainel: idPainelUnidade,
+    }),
+    [gatilhos, area, unidadeSelecionada, selecionavel, selecionarEstavel, idPainelUnidade],
+  )
 
   const temTorres = predio.blocos.some((b) => b.andares.length > 0 && b.finais.length > 0)
   const temCasas = predio.casas.length > 0
@@ -114,8 +161,9 @@ function temFachada(bloco: BlocoPredio): boolean {
 /**
  * Contagens da fachada em variáveis CSS; as medidas saem do viz.css (.vz-fachada-rua): a
  * largura da janela enche a moldura (100cqi) até um teto, a altura sai da altura reservada
- * para a torre (janela mais larga que alta) e, em moldura estreita ou no toque, cada andar
- * tem pelo menos 32 px (a torre pode passar da tela).
+ * para a torre (janela mais larga que alta), de um andar ao outro há pelo menos 24 px e, em
+ * moldura estreita ou no toque, cada andar tem pelo menos 32 px (44 px de passo no toque; a
+ * torre pode passar da tela e a moldura rola de lado).
  */
 function medidasTorres(blocos: BlocoPredio[]): CSSProperties {
   const visiveis = blocos.filter(temFachada)
@@ -126,7 +174,7 @@ function medidasTorres(blocos: BlocoPredio[]): CSSProperties {
   } as CSSProperties
 }
 
-function Torres({ blocos, contexto }: { blocos: BlocoPredio[]; contexto: Contexto }) {
+const Torres = memo(function Torres({ blocos, contexto }: { blocos: BlocoPredio[]; contexto: Contexto }) {
   const estilo = useMemo(() => medidasTorres(blocos), [blocos])
   return (
     <div
@@ -140,7 +188,7 @@ function Torres({ blocos, contexto }: { blocos: BlocoPredio[]; contexto: Context
       </div>
     </div>
   )
-}
+})
 
 /** Onde está a unidade selecionada neste bloco (null se não estiver aqui) e a primeira unidade. */
 function posicoes(bloco: BlocoPredio, selecionada: string | undefined): { selecionada: Posicao | null; primeira: Posicao | null } {
@@ -162,7 +210,7 @@ function rotuloAndar(numero: number): { curto: string; longo: string } {
   return { curto: String(numero), longo: `${numero}º andar` }
 }
 
-function Bloco({ bloco, contexto }: { bloco: BlocoPredio; contexto: Contexto }) {
+const Bloco = memo(function Bloco({ bloco, contexto }: { bloco: BlocoPredio; contexto: Contexto }) {
   const gradeRef = useRef<HTMLDivElement>(null)
   const [ativo, setAtivo] = useState<Posicao | null>(null)
   const linhas = bloco.andares.length
@@ -171,6 +219,7 @@ function Bloco({ bloco, contexto }: { bloco: BlocoPredio; contexto: Contexto }) 
   const { selecionada, primeira } = useMemo(() => posicoes(bloco, contexto.selecionada), [bloco, contexto.selecionada])
   const foco = ativo && unidade(ativo[0], ativo[1]) ? ativo : (selecionada ?? primeira)
   const nome = bloco.nome ? `Bloco ${bloco.nome}` : null
+  const aoFocar = useCallback((l: number, c: number) => setAtivo((a) => (a && a[0] === l && a[1] === c ? a : [l, c])), [])
 
   const aoTeclar = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!foco || !teclaDeGrade(e.key)) return
@@ -201,21 +250,21 @@ function Bloco({ bloco, contexto }: { bloco: BlocoPredio; contexto: Contexto }) 
               </div>
               {bloco.finais.map((final, c) => {
                 const u = andar.unidades[c] ?? null
-                return (
+                return u ? (
+                  <Janela
+                    key={`${final}-${c}`}
+                    u={u}
+                    l={l}
+                    c={c}
+                    focavel={foco !== null && foco[0] === l && foco[1] === c}
+                    contexto={contexto}
+                    aoFocar={aoFocar}
+                  />
+                ) : (
                   <div role="gridcell" className="vz-celula" key={`${final}-${c}`}>
-                    {u ? (
-                      <Janela
-                        u={u}
-                        pos={[l, c]}
-                        focavel={foco !== null && foco[0] === l && foco[1] === c}
-                        contexto={contexto}
-                        aoFocar={() => setAtivo([l, c])}
-                      />
-                    ) : (
-                      <span className="vz-sem-unidade">
-                        <span className="vz-oculto">Sem unidade</span>
-                      </span>
-                    )}
+                    <span className="vz-sem-unidade">
+                      <span className="vz-oculto">Sem unidade</span>
+                    </span>
                   </div>
                 )
               })}
@@ -233,47 +282,75 @@ function Bloco({ bloco, contexto }: { bloco: BlocoPredio; contexto: Contexto }) 
       </div>
     </div>
   )
-}
+})
 
-function Janela({
+/**
+ * Uma unidade da torre, já na sua célula da grade. Escolhível: um botão dentro da célula, e a
+ * célula leva o aria-selected. Só para olhar: a célula recebe o foco e o rótulo, sem botão.
+ */
+const Janela = memo(function Janela({
   u,
-  pos,
+  l,
+  c,
   focavel,
   contexto,
   aoFocar,
 }: {
   u: UnidadePredio
-  pos: Posicao
+  l: number
+  c: number
   focavel: boolean
   contexto: Contexto
-  aoFocar: () => void
+  aoFocar: (l: number, c: number) => void
 }) {
-  const g = contexto.dica.gatilhos(u)
+  const g = contexto.gatilhos(u)
   const selecionada = contexto.selecionada === u.nome
   const aoSelecionar = contexto.aoSelecionar
-  return (
-    <button
-      type="button"
+  const alvo = {
+    'data-pos': `${l}-${c}`,
+    tabIndex: focavel ? 0 : -1,
+    'aria-label': rotuloAcessivelUnidade(u, contexto.area),
+    onPointerEnter: g.onPointerEnter,
+    onPointerLeave: g.onPointerLeave,
+    onFocus: (e: FocusEvent<HTMLElement>) => {
+      aoFocar(l, c)
+      g.onFocus(e)
+    },
+    onBlur: g.onBlur,
+  }
+  const desenho = (
+    <span
       className="vz-janela"
       data-estado={estadoUnidade(u)}
       data-com-voce={u.comVoce || undefined}
-      data-pos={`${pos[0]}-${pos[1]}`}
-      tabIndex={focavel ? 0 : -1}
-      aria-label={rotuloAcessivelUnidade(u, contexto.area)}
-      aria-current={selecionada || undefined}
-      onClick={aoSelecionar ? () => aoSelecionar(u) : undefined}
-      onPointerEnter={g.onPointerEnter}
-      onPointerLeave={g.onPointerLeave}
-      onFocus={(e) => {
-        aoFocar()
-        g.onFocus(e)
-      }}
-      onBlur={g.onBlur}
+      data-selecionada={selecionada || undefined}
+      aria-hidden="true"
     >
-      {u.dialogosAtivos > 0 && <span className="vz-marca-dialogo" aria-hidden="true" />}
-    </button>
+      {u.dialogosAtivos > 0 && <span className="vz-marca-dialogo" />}
+    </span>
   )
-}
+
+  if (!aoSelecionar) {
+    return (
+      <div role="gridcell" className="vz-celula vz-alvo-unidade" {...alvo}>
+        {desenho}
+      </div>
+    )
+  }
+  return (
+    <div role="gridcell" className="vz-celula" aria-selected={selecionada}>
+      <button
+        type="button"
+        className="vz-alvo-unidade vz-alvo-botao"
+        {...alvo}
+        {...ariaDaEscolha(contexto, selecionada)}
+        onClick={() => aoSelecionar(u)}
+      >
+        {desenho}
+      </button>
+    </div>
+  )
+})
 
 // ───────────── Casas (planta de lotes) ─────────────
 
@@ -306,7 +383,7 @@ function compararCasas(a: UnidadePredio, b: UnidadePredio): number {
   return a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true })
 }
 
-function Lotes({ casas, compacta, contexto }: { casas: UnidadePredio[]; compacta: boolean; contexto: Contexto }) {
+const Lotes = memo(function Lotes({ casas, compacta, contexto }: { casas: UnidadePredio[]; compacta: boolean; contexto: Contexto }) {
   const [medir, largura] = useLargura<HTMLDivElement>()
   const gradeRef = useRef<HTMLDivElement>(null)
   const [ativo, setAtivo] = useState<number | null>(null)
@@ -325,6 +402,7 @@ function Lotes({ casas, compacta, contexto }: { casas: UnidadePredio[]; compacta
 
   const selecionada = ordenadas.findIndex((u) => u.nome === contexto.selecionada)
   const foco = ativo !== null && ativo < total ? ativo : Math.max(0, selecionada)
+  const aoFocar = useCallback((indice: number) => setAtivo(indice), [])
 
   const aoTeclar = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!teclaDeGrade(e.key)) return
@@ -371,15 +449,14 @@ function Lotes({ casas, compacta, contexto }: { casas: UnidadePredio[]; compacta
                     const u = ordenadas[indice]
                     if (!u) return <div className="vz-lote vz-lote-vazio" aria-hidden="true" key={`vazio-${c}`} />
                     return (
-                      <div role="gridcell" className="vz-lote" key={u.nome}>
-                        <Casa
-                          u={u}
-                          indice={indice}
-                          focavel={indice === foco}
-                          contexto={contexto}
-                          aoFocar={() => setAtivo(indice)}
-                        />
-                      </div>
+                      <Casa
+                        key={u.nome}
+                        u={u}
+                        indice={indice}
+                        focavel={indice === foco}
+                        contexto={contexto}
+                        aoFocar={aoFocar}
+                      />
                     )
                   })}
                 </div>
@@ -390,9 +467,10 @@ function Lotes({ casas, compacta, contexto }: { casas: UnidadePredio[]; compacta
       </div>
     </div>
   )
-}
+})
 
-function Casa({
+/** Um lote da planta, já na sua célula da grade (mesma regra da janela: botão só se escolhível). */
+const Casa = memo(function Casa({
   u,
   indice,
   focavel,
@@ -403,38 +481,60 @@ function Casa({
   indice: number
   focavel: boolean
   contexto: Contexto
-  aoFocar: () => void
+  aoFocar: (indice: number) => void
 }) {
-  const g = contexto.dica.gatilhos(u)
+  const g = contexto.gatilhos(u)
+  const selecionada = contexto.selecionada === u.nome
   const aoSelecionar = contexto.aoSelecionar
-  return (
-    <button
-      type="button"
-      className="vz-casa"
-      data-indice={indice}
-      tabIndex={focavel ? 0 : -1}
-      aria-label={rotuloAcessivelUnidade(u, contexto.area)}
-      aria-current={contexto.selecionada === u.nome || undefined}
-      onClick={aoSelecionar ? () => aoSelecionar(u) : undefined}
-      onPointerEnter={g.onPointerEnter}
-      onPointerLeave={g.onPointerLeave}
-      onFocus={(e) => {
-        aoFocar()
-        g.onFocus(e)
-      }}
-      onBlur={g.onBlur}
-    >
+  const alvo = {
+    'data-indice': indice,
+    tabIndex: focavel ? 0 : -1,
+    'aria-label': rotuloAcessivelUnidade(u, contexto.area),
+    onPointerEnter: g.onPointerEnter,
+    onPointerLeave: g.onPointerLeave,
+    onFocus: (e: FocusEvent<HTMLElement>) => {
+      aoFocar(indice)
+      g.onFocus(e)
+    },
+    onBlur: g.onBlur,
+  }
+  const desenho = (
+    <>
       <DesenhoCasa estado={estadoUnidade(u)} dialogo={u.dialogosAtivos > 0} comVoce={u.comVoce} />
       <span className="vz-casa-num" aria-hidden="true">
         {numeroCasa(u.nome)}
       </span>
-    </button>
+    </>
   )
-}
+
+  if (!aoSelecionar) {
+    return (
+      <div role="gridcell" className="vz-lote vz-alvo-lote" {...alvo}>
+        <span className="vz-casa" data-selecionada={selecionada || undefined}>
+          {desenho}
+        </span>
+      </div>
+    )
+  }
+  return (
+    <div role="gridcell" className="vz-lote" aria-selected={selecionada}>
+      <button
+        type="button"
+        className="vz-casa"
+        data-selecionada={selecionada || undefined}
+        {...alvo}
+        {...ariaDaEscolha(contexto, selecionada)}
+        onClick={() => aoSelecionar(u)}
+      >
+        {desenho}
+      </button>
+    </div>
+  )
+})
 
 // ───────────── Outras unidades ─────────────
 
-function Outras({ outras, contexto }: { outras: UnidadePredio[]; contexto: Contexto }) {
+const Outras = memo(function Outras({ outras, contexto }: { outras: UnidadePredio[]; contexto: Contexto }) {
   const id = useId()
   const aoSelecionar = contexto.aoSelecionar
   return (
@@ -444,19 +544,41 @@ function Outras({ outras, contexto }: { outras: UnidadePredio[]; contexto: Conte
       </p>
       <ul className="vz-outras" aria-labelledby={id}>
         {outras.map((u) => {
-          const g = contexto.dica.gatilhos(u)
+          const g = contexto.gatilhos(u)
+          const selecionada = contexto.selecionada === u.nome
+          const conteudo = (
+            <>
+              <AmostraJanela estado={estadoUnidade(u)} dialogo={u.dialogosAtivos > 0} comVoce={u.comVoce} />
+              <span>{u.nome}</span>
+            </>
+          )
+          // Só para olhar: o item da lista recebe o foco (para a dica), sem papel de botão.
+          if (!aoSelecionar) {
+            return (
+              <li
+                key={u.nome}
+                className="vz-outra"
+                tabIndex={0}
+                aria-label={rotuloAcessivelUnidade(u, contexto.area)}
+                data-selecionada={selecionada || undefined}
+                {...g}
+              >
+                {conteudo}
+              </li>
+            )
+          }
           return (
             <li key={u.nome}>
               <button
                 type="button"
                 className="vz-outra"
                 aria-label={rotuloAcessivelUnidade(u, contexto.area)}
-                aria-current={contexto.selecionada === u.nome || undefined}
-                onClick={aoSelecionar ? () => aoSelecionar(u) : undefined}
+                data-selecionada={selecionada || undefined}
+                {...(contexto.idPainel ? ariaDaEscolha(contexto, selecionada) : { 'aria-pressed': selecionada })}
+                onClick={() => aoSelecionar(u)}
                 {...g}
               >
-                <AmostraJanela estado={estadoUnidade(u)} dialogo={u.dialogosAtivos > 0} comVoce={u.comVoce} />
-                <span>{u.nome}</span>
+                {conteudo}
               </button>
             </li>
           )
@@ -464,7 +586,7 @@ function Outras({ outras, contexto }: { outras: UnidadePredio[]; contexto: Conte
       </ul>
     </div>
   )
-}
+})
 
 // ───────────── Legenda ─────────────
 
@@ -521,7 +643,15 @@ function contarUnidades(predio: Predio) {
   return { semMorador, desativadas, inexistentes }
 }
 
-function LegendaFachada({ predio, area, amostra }: { predio: Predio; area: Area; amostra: 'janela' | 'casa' }) {
+const LegendaFachada = memo(function LegendaFachada({
+  predio,
+  area,
+  amostra,
+}: {
+  predio: Predio
+  area: Area
+  amostra: 'janela' | 'casa'
+}) {
   const contagem = useMemo(() => contarUnidades(predio), [predio])
   const Amostra = amostra === 'casa' ? AmostraCasa : AmostraJanela
   const itens: { chave: string; rotulo: string; n: number | null; desenho: ReactNode }[] = [
@@ -581,7 +711,7 @@ function LegendaFachada({ predio, area, amostra }: { predio: Predio; area: Area;
       ))}
     </ul>
   )
-}
+})
 
 // ───────────── Dica da unidade ─────────────
 
