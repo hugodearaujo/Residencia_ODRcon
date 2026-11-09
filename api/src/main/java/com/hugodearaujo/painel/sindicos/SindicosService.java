@@ -156,7 +156,9 @@ public class SindicosService {
     public SindicoLinha editar(UUID userId, EdicaoSindico pedido, UUID por) {
         String nome = limpo(pedido == null ? null : pedido.nome());
         String telefoneInformado = limpo(pedido == null ? null : pedido.telefone());
-        String telefone = telefoneInformado == null ? null : Telefones.mascara(telefoneInformado);
+        // Telefone que não mudou fica como está, mesmo fora do padrão (os de demonstração usam DDD 00).
+        String telefone = telefoneInformado == null ? null
+                : Telefones.mascaraOuAtual(telefoneInformado, repo.telefoneGravado(userId));
         Map<String, String> erros = new LinkedHashMap<>();
         erroDeNome(nome, erros);
         if (telefoneInformado != null && telefone == null) {

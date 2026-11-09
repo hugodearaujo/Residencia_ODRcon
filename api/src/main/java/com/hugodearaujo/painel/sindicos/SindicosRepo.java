@@ -97,6 +97,12 @@ public class SindicosRepo {
         return pessoa(userId).isPresent();
     }
 
+    /** O telefone como está gravado no perfil (sem máscara aplicada), ou null. */
+    String telefoneGravado(UUID userId) {
+        return jdbc.sql("select phone from public.profiles where user_id = :u").param("u", userId)
+                .query(String.class).optional().orElse(null);
+    }
+
     Optional<UUID> usuarioPorEmail(String email) {
         return jdbc.sql("select id from auth.users where lower(email) = lower(:e) order by created_at limit 1")
                 .param("e", email).query(UUID.class).optional();

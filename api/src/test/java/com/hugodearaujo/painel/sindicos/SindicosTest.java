@@ -204,6 +204,14 @@ class SindicosTest {
         assertTrue(erro.get("campos").has("nome") && erro.get("campos").has("telefone"));
         chamar(put("/api/odrcon/sindicos/" + UUID.randomUUID()), Quem.odrcon(), status().isNotFound(),
                 Map.of("nome", "Ninguém"));
+        // telefone de demonstração (DDD 00) que não mudou: a edição passa e o número fica como está;
+        // trocar por outro número inválido continua barrado
+        jdbc.sql("update public.profiles set phone = '(00) 91234-5678' where user_id = :u").param("u", ana).update();
+        linha = chamar(put("/api/odrcon/sindicos/" + ana), Quem.odrcon(), status().isOk(),
+                Map.of("nome", "Ana Maria Teste", "telefone", "(00) 91234-5678"));
+        assertEquals("(00) 91234-5678", linha.get("telefone").asString());
+        chamar(put("/api/odrcon/sindicos/" + ana), Quem.odrcon(), status().isBadRequest(),
+                Map.of("nome", "Ana Maria Teste", "telefone", "(00) 91234-0000"));
 
         // nova senha: a antiga para de funcionar
         String nova = chamar(post("/api/odrcon/sindicos/" + ana + "/senha"), Quem.odrcon(), status().isOk(), null)
