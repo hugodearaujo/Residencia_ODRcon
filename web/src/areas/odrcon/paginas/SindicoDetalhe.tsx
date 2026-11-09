@@ -31,7 +31,7 @@ import {
 import { formatarData, formatarNumero, formatarTelefone } from '@/lib/formato'
 import { AvisoDeErro, EmailQuebravel, NomeCondominio, camposDoErro, textoLocal } from '../componentes/comum'
 import { mascararTelefoneBr, telefoneAceito } from '../componentes/dadosCondominio'
-import { focarPrimeiroErro } from '../componentes/foco'
+import { focarPrimeiroErro } from '@/lib/foco'
 import { PainelSenha, mensagemDeAcesso } from '../componentes/PainelSenha'
 
 export default function SindicoDetalhe() {

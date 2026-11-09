@@ -6,7 +6,7 @@ import { Button, Checkbox, ErrorState, Field, Input, PageHeader, Section, Skelet
 import { formatarTelefone } from '@/lib/formato'
 import { AvisoDeErro, EmailQuebravel, camposDoErro } from '../componentes/comum'
 import { mascararTelefoneBr, telefoneAceito } from '../componentes/dadosCondominio'
-import { focarPrimeiroErro } from '../componentes/foco'
+import { focarPrimeiroErro } from '@/lib/foco'
 
 export default function Conta() {
   const conta = useConta()

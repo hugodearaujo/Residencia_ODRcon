@@ -21,7 +21,7 @@ import {
 import { formatarData } from '@/lib/formato'
 import { ROTULO_TIPO_DOCUMENTO } from '@/lib/rotulos'
 import { AvisoDeErro, camposDoErro, formatarDiaIso } from './comum'
-import { focarPrimeiroCampo, focarPrimeiroErro, useFormularioNoLugar } from './foco'
+import { focarPrimeiroCampo, focarPrimeiroErro, useFormularioNoLugar } from '@/lib/foco'
 
 const TIPOS: TipoDocumento[] = ['regimento', 'estatuto']
 

@@ -6,7 +6,7 @@ import type { SindicoCriado } from '@/api/tipos'
 import { Button, ButtonLink, Callout, Field, Input, PageHeader, Select } from '@/components/ui'
 import { AvisoDeErro, EmailQuebravel, camposDoErro } from '../componentes/comum'
 import { emailValido, mascararTelefoneBr, telefoneValido } from '../componentes/dadosCondominio'
-import { focarPrimeiroErro } from '../componentes/foco'
+import { focarPrimeiroErro } from '@/lib/foco'
 import { PainelSenha, mensagemDeAcesso } from '../componentes/PainelSenha'
 
 interface FormSindico {

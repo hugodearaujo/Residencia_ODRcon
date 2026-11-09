@@ -26,6 +26,7 @@ import {
   toast,
 } from '@/components/ui'
 import { cx } from '@/lib/cx'
+import { focarPrimeiroCampo, useFormularioNoLugar } from '@/lib/foco'
 import { diaNoFuso, formatarData, formatarDataHora } from '@/lib/formato'
 import { ROTULO_TIPO_DOCUMENTO } from '@/lib/rotulos'
 import { useFiltrosUrl } from '@/lib/url'
@@ -47,11 +48,15 @@ export default function Regras() {
   const tipo: TipoDocumento = filtros.tipo === 'estatuto' ? 'estatuto' : 'regimento'
   const regras = useRegras(cid)
   const versoes = useVersoesRegras(cid, tipo)
-  const [editando, setEditando] = useState(false)
+  // O editor abre no lugar do botão: o foco vai ao primeiro campo e, ao cancelar ou publicar, volta ao botão.
+  const editor = useFormularioNoLugar<'cabecalho' | 'vazio'>('cabecalho')
+  const editando = editor.aberto
+  const descartarEditor = editor.descartar
   const [vendoId, setVendoId] = useState<string | null>(null)
 
   useEffect(() => {
-    setEditando(false)
+    // Só ao trocar de condomínio ou de documento: fecha o editor sem mexer no foco.
+    descartarEditor()
     setVendoId(null)
   }, [cid, tipo])
 
@@ -67,7 +72,12 @@ export default function Regras() {
         acoes={
           !editando &&
           ativo && (
-            <Button variante="primario" icone={FilePlus2} onClick={() => setEditando(true)}>
+            <Button
+              ref={editor.refBotao('cabecalho')}
+              variante="primario"
+              icone={FilePlus2}
+              onClick={() => editor.abrir('cabecalho')}
+            >
               Publicar nova versão
             </Button>
           )
@@ -92,11 +102,11 @@ export default function Regras() {
             cid={cid}
             tipo={tipo}
             atual={ativo}
-            aoFechar={() => setEditando(false)}
+            aoFechar={editor.fechar}
             aoPublicar={() => {
-              setEditando(false)
+              // O foco vai ao "Publicar nova versão" do cabeçalho, que leva a página ao topo.
+              editor.salvou()
               setVendoId(null)
-              window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
           />
         ) : !ativo ? (
@@ -105,7 +115,12 @@ export default function Regras() {
             titulo={`Nenhum ${nomeTipo.toLowerCase()} publicado`}
             descricao={`Publique o ${nomeTipo.toLowerCase()} do condomínio para que a SophIA possa citá-lo ao propor um meio-termo entre vizinhos.`}
             acao={
-              <Button variante="primario" icone={FilePlus2} onClick={() => setEditando(true)}>
+              <Button
+                ref={editor.refBotao('vazio')}
+                variante="primario"
+                icone={FilePlus2}
+                onClick={() => editor.abrir('vazio')}
+              >
                 Publicar {tipo === 'regimento' ? 'o regimento' : 'o estatuto'}
               </Button>
             }
@@ -245,6 +260,8 @@ function Editor({
   const formRef = useRef<HTMLFormElement>(null)
   const tituloRef = useRef<HTMLInputElement>(null)
   const conteudoRef = useRef<HTMLTextAreaElement>(null)
+  // O editor abriu no lugar do botão: o foco vai ao primeiro campo (o leitor de tela anuncia o formulário).
+  useEffect(() => focarPrimeiroCampo(formRef.current), [])
   const proxima = (atual?.versao ?? 0) + 1
   const igual = atual !== null && conteudo.trim() === atual.conteudo.trim() && titulo.trim() === atual.titulo.trim()
 

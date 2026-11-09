@@ -63,6 +63,11 @@ export function useFormularioNoLugar<Chave extends string>(principal: Chave) {
       devolverPara.current = principal
       setAberto(false)
     },
+    /** Fecha sem mexer no foco (a pessoa foi para outra aba ou outro condomínio). */
+    descartar: () => {
+      devolverPara.current = null
+      setAberto(false)
+    },
     refBotao: (chave: Chave) => (el: HTMLElement | null) => {
       if (el) botoes.current.set(chave, el)
       else botoes.current.delete(chave)

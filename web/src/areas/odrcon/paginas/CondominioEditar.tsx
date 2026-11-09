@@ -15,7 +15,7 @@ import {
   type ErrosDados,
   type FormDados,
 } from '../componentes/dadosCondominio'
-import { focarPrimeiroErro } from '../componentes/foco'
+import { focarPrimeiroErro } from '@/lib/foco'
 
 export default function CondominioEditar() {
   const { id = '' } = useParams()

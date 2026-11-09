@@ -13,7 +13,7 @@ import {
   type ErrosDados,
   type FormDados,
 } from '../componentes/dadosCondominio'
-import { focarPrimeiroErro } from '../componentes/foco'
+import { focarPrimeiroErro } from '@/lib/foco'
 import { CamposGerador, PreviaUnidades } from '../componentes/GeradorUnidades'
 import {
   CAMPOS_SERVIDOR_GERADOR,

@@ -9,7 +9,7 @@ import { Button, EmptyState, ErrorState, Section, SkeletonTexto, toast } from '@
 import { cx } from '@/lib/cx'
 import { formatarNumero, pluralizar } from '@/lib/formato'
 import { AvisoDeErro, CampoBusca, camposDoErro, normalizar } from './comum'
-import { focarPrimeiroCampo, focarPrimeiroErro, useFormularioNoLugar } from './foco'
+import { focarPrimeiroCampo, focarPrimeiroErro, useFormularioNoLugar } from '@/lib/foco'
 import { CamposGerador } from './GeradorUnidades'
 import {
   CAMPOS_SERVIDOR_GERADOR,
