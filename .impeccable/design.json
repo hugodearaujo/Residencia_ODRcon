@@ -482,7 +482,7 @@
       },
       "body-documento": {
         "displayName": "Corpo de documento",
-        "purpose": "Termo de acordo, termo de aceite e regimento, até 72ch."
+        "purpose": "Termo de acordo, termo de aceite e regimento, até 58ch na coluna de texto."
       },
       "body-sm": {
         "displayName": "Corpo pequeno",

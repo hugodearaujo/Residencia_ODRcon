@@ -166,7 +166,7 @@ components:
   button-sm:
     typography: "{typography.label}"
     padding: "0 12px"
-    height: "36px"
+    height: "32px"
   icon-button:
     textColor: "{colors.tinta-2}"
     rounded: "{rounded.sm}"
@@ -337,11 +337,11 @@ Os estados são sóbrios e nunca dependem só da cor: verde-conta para acordo, �
 - Fachada e rua de prédios como visualizações de dados, com marcas por forma (anel, aro com canto recortado, bandeira, tijolo, hachura).
 - Estados com o rótulo do contrato, fundo claro do tom e ícone.
 - Dois layouts, "Prédio" (padrão) e "Padrão", trocados por um seletor segmentado na barra superior.
-- Alvos de 44 px no celular (40 px no computador) e andares da fachada com pelo menos 32 px no toque.
+- Alvos de 44 px com ponteiro de toque (32 a 40 px com mouse) e andares da fachada de 44 px no toque.
 
 ## Colors
 
-Uma placa azul-marinho, um chão de concreto frio e uma única luz âmbar; os estados vêm em tons de mata, terra e ferrugem, cada um com seu fundo claro.
+Uma placa azul-marinho, um chão de concreto frio e uma única luz âmbar; os estados vêm em tons de mata, terra e ferrugem, cada um com seu fundo claro. Só tema claro, de propósito: `color-scheme: light` no `html` e na meta, para campos e barras de rolagem do sistema não inverterem.
 
 ### Primary
 
@@ -427,8 +427,8 @@ Pares conferidos com a fórmula do WCAG 2 sobre os valores dos tokens:
 - **Title** (600, 1.25rem/1.75rem): título de seção (h2), título de diálogo e de documento.
 - **Title-sm** (600, 1.0625rem/1.5rem): subseções (h3), nome do condomínio na barra superior, título de estado vazio.
 - **Indicador** (600, 1.625rem/2rem, −0,01em): o número de um indicador no layout "Padrão"; na variante em linha cai para 1.0625rem.
-- **Body** (400, 0.9375rem/1.5rem): texto corrido, tabelas, navegação, itens de menu. Descrições de cabeçalho ficam em até 68ch.
-- **Body-documento** (400, 0.9375rem/1.75rem, até 72ch, hifenização automática): termo de acordo, termo de aceite, regimento.
+- **Body** (400, 0.9375rem/1.5rem): texto corrido, tabelas, navegação, itens de menu. Descrições de cabeçalho ficam em até 58ch (60 a 70 caracteres na Archivo a 15px, em que 1ch mede 8,58px). Data e hora ("06/11/2026 às 14:03") nunca quebram entre as partes.
+- **Body-documento** (400, 0.9375rem/1.75rem, até 58ch na coluna de texto com a folga por fora, hifenização automática): termo de acordo, termo de aceite, regimento.
 - **Body-sm** (400, 0.875rem/1.25rem): ajuda de campo, descrição sob título de seção, dica de botão.
 - **Label-md** (500, 0.9375rem/1.5rem): botões, rótulos de campo, abas.
 - **Label** (500, 0.875rem/1.25rem): etiquetas de estado, botões pequenos, opções do seletor segmentado; o cabeçalho de tabela usa o mesmo tamanho em 600.
@@ -454,7 +454,7 @@ O corpo é 15px sobre a raiz de 100%. Abaixo de 1024 px, campos de texto sobem p
 
 **Layout "Padrão".** Síndico: faixa de quatro indicadores numa grade de células separadas por 1px de fio (1, 2 ou 4 colunas), depois "Diálogos por mês" e "Adesão", a tabela "Com você" e "Diálogos recentes". ODRCon: faixa de seis indicadores direto no chão com fio embaixo, "Diálogos por mês" e "Etapas dos diálogos", três colunas (atenção, com o síndico, suporte) e "Casos críticos".
 
-**Responsivo.** Pontos de quebra do Tailwind: 640 px (margens), 1024 px (moldura, tabelas, alturas de controle), 1280 px (grades do "Padrão", detalhe do diálogo em duas colunas, nome na conta). Abaixo de 1024 px cada linha de tabela vira um bloco com o título da linha e pares "rótulo … valor". A fachada responde à própria moldura (container query): com 520px ou menos, ou com ponteiro de toque, cada andar tem pelo menos 32px de altura e a torre pode passar da altura da tela.
+**Responsivo.** Pontos de quebra do Tailwind: 640 px (margens), 1024 px (moldura, tabelas, alturas de controle), 1280 px (grades do "Padrão", detalhe do diálogo em duas colunas, nome na conta). Abaixo de 1024 px cada linha de tabela vira um bloco com o título da linha e pares "rótulo … valor". A fachada responde à própria moldura (container query): com 520px ou menos, ou com ponteiro de toque, cada andar tem pelo menos 32px de altura (44px de passo no toque) e a torre pode passar da altura da tela. Nada passa da largura da tela a 320 px nem com a letra do navegador em 32px: rótulos de botão, etiquetas, pares de valor e seletores quebram linha. Carregando, cada seção da visão geral só aparece quando a de cima já tem a altura final, e a fachada reserva a altura lembrada da última visita: a página não pula.
 
 ### Named Rules
 
@@ -487,7 +487,7 @@ Cantos pequenos e retos, como placa, esquadria e fio. Raio de 2px para etiquetas
 
 Firmes e de leitura imediata, sempre com o verbo da ação.
 
-- **Shape:** cantos levemente arredondados (4px); 44px de altura abaixo de 1024 px e 40px acima (pequeno: 36px e 32px); ícone de 18px (16px no pequeno) a 8px do rótulo, peso 500.
+- **Shape:** cantos levemente arredondados (4px); 44px de altura abaixo de 1024 px e 40px acima; o pequeno tem 32px com mouse e 44px com ponteiro de toque (`pointer: coarse`); ícone de 18px (16px no pequeno) a 8px do rótulo, peso 500. Abaixo de 1024 px o rótulo quebra linha quando não cabe (texto grande, tela estreita); no computador fica numa linha.
 - **Primary:** `marca` com texto `superficie`; hover e pressão em `marca-forte`.
 - **Hover / Focus:** transição de cor em 150 ms; foco com anel de 2px `marca` a 2px de distância. Carregando, o ícone vira um indicador giratório e o rótulo continua legível na mesma cor; desativado, 55% de opacidade.
 - **Secundário (variante padrão):** `superficie` com fio de 1px `fio-controle` e texto `tinta`; hover `superficie-2`, pressão `fio`.
@@ -500,7 +500,7 @@ Firmes e de leitura imediata, sempre com o verbo da ação.
 
 - **Etiqueta de estado:** fundo claro do tom, texto do tom, ícone de 14px com traço 2,25, raio de 2px, 1px por 6px de folga, 0.875rem em 500. Situação do diálogo (`Estado`): "Aguardando resposta" (relógio, `pendente`), "Resposta em avaliação" (balão de resposta, `pendente`), "Proposta da SophIA" (balança, `info`), "Acordo" (círculo com visto, `acordo`), "Sem acordo" (círculo com x, `sem-acordo`). Aceite do convite: "Aceitou" (`acordo`), "Recusou" (`sem-acordo`), "Ainda não respondeu" (ampulheta, `pendente`), "Encerrado pela SophIA" (escudo, `critico`). Chamado: "Aberto" (`pendente`), "Em atendimento" (fone, `info`), "Resolvido" (`acordo`). Origem do caso com o síndico em etiqueta neutra; "Novo" em `marca` com faísca; motivo de atenção em `pendente` com bandeira.
 - **Contador:** 24px de largura mínima, raio de 2px, 0.875rem em 600 com algarismos tabulares, até "99+": placa com texto gravado sobre fundo claro e no item ativo; branco gravado com texto azul sobre a placa. Leitores de tela ouvem a frase inteira ("3 casos esperando você").
-- **Demonstração:** fio tracejado de 1px (`tinta-3`, ou `gravado-2` sobre a placa), frasco de 12px e "demonstração" em 0.8125rem; na barra do celular, só o ícone. Fica colada à última palavra do nome do condomínio.
+- **Demonstração:** fio tracejado de 1px (`tinta-3`, ou `gravado-2` sobre a placa), frasco de 12px e "demonstração" em 0.8125rem. Abaixo de 1024 px, na barra do celular e em tabelas e listas, só o ícone (a palavra continua para leitores de tela); a partir de 1024 px, a etiqueta inteira. Fica colada à última palavra do nome do condomínio. Na rua de prédios, o frasco (só o ícone) vai colado à última palavra do nome curto e a legenda explica "Frasco: condomínio de demonstração"; todo total que soma condomínios de demonstração diz quantos são.
 
 ### Cards / Containers
 
@@ -509,26 +509,27 @@ Firmes e de leitura imediata, sempre com o verbo da ação.
 - **Shadow Strategy:** nenhuma (ver Elevation & Depth).
 - **Border:** fio de 1px `fio`.
 - **Internal Padding:** 16px no celular e 20px no computador; células de tabela 16px por 12px.
-- **Tabela:** no computador, contêiner `superficie` com fio e raio de 6px; cabeçalho de 44px em `superficie-2` com rótulos de 0.875rem em 600 `tinta-2` e setas de ordenação; linhas separadas por fio, a linha inteira é o link (hover `chao`), linha nova em `marca-fundo` a 45%. No celular, blocos empilhados.
+- **Tabela:** no computador, contêiner `superficie` com fio e raio de 6px; cabeçalho de 44px em `superficie-2` com rótulos de 0.875rem em 600 `tinta-2` e setas de ordenação; linhas separadas por fio, a linha inteira é o link (hover `chao`), linha nova em `marca-fundo` a 45%. Abaixo de 1024 px, blocos empilhados: o rótulo de cada valor é texto visível escondido de leitores de tela (o cabeçalho da tabela continua exposto), o valor desce para a linha de baixo quando não cabe ao lado do rótulo, e não há botões de ordenar (a ordenação, quando existe, fica num seletor "Ordenar por").
 - **Aviso em linha:** fundo claro do tom, fio de 1px no tom a 35%, ícone de 20px no tom, texto `tinta`, raio de 6px, 12px por 16px; erro é anunciado como alerta.
-- **Documento:** `superficie`, fio e raio de 6px, até 72ch, título com botão "Imprimir"; na impressão só o documento vai para o papel.
+- **Documento:** `superficie`, fio e raio de 6px, texto em até 58ch com a folga por fora, título com botão "Imprimir"; na impressão só o documento vai para o papel.
 - **Estado vazio:** fio tracejado `fio-controle` a 70%, ícone de 32px `tinta-3`, título que diz o que está vazio com as palavras do produto, descrição que ensina o próximo passo e a ação que resolve.
-- **Pares rótulo e valor:** em grade (dados cadastrais, com fios), pontilhados (rótulo `tinta-2` · · · valor em 1.0625rem 600 alinhado à direita, linhas de 36px) ou empilhados (metadados).
+- **Pares rótulo e valor:** em grade (dados cadastrais, com fios), pontilhados (rótulo `tinta-2` · · · valor em 1.0625rem 600 alinhado à direita, linhas de 36px; o rótulo ocupa até 60% da linha e só quebra quando é longo, o valor encolhe e quebra, e o número nunca se parte) ou empilhados (metadados).
 
 ### Inputs / Fields
 
 - **Style:** fio de 1px `fio-controle`, fundo `superficie`, raio de 4px, 44px de altura (40px no computador), 12px de folga lateral; hover com fio `tinta-2`; placeholder `tinta-2`.
 - **Focus:** fio em `marca` e anel de 2px `marca` colado ao campo.
-- **Error / Disabled:** erro com fio `critico` e mensagem em `critico` 500 com ícone de alerta, ligada ao campo por `aria-describedby`; somente leitura e desativado em `superficie-2` com texto `tinta-2`. Rótulo em 0.9375rem 500 e ajuda em `tinta-2` entre rótulo e campo; campo sem "(opcional)" é obrigatório.
+- **Error / Disabled:** erro com fio `critico` e mensagem em `critico` 500 com ícone de alerta, ligada ao campo por `aria-describedby`; somente leitura e desativado em `superficie-2` com texto `tinta-2`. Rótulo em 0.9375rem 500 e ajuda em `tinta-2` entre rótulo e campo; campo sem "(opcional)" é obrigatório e, dentro de um formulário, é exposto como obrigatório a leitores de tela (filtros não). Quando o envio falha na validação, o foco vai para o primeiro campo com erro.
 - **Seleção e caixa:** select nativo com chevron `tinta-2`; caixa de 20px com raio de 2px, marcada em `marca` com visto branco, e o rótulo inteiro como alvo de 44px.
 
 ### Navigation
 
-- **Barra lateral na placa:** marca (símbolo de prédio com janelas acesas e apagadas, "ODRCon" em 1.0625rem 700 e o nome da área em `gravado-2`) num topo de 64px com fio; itens de 44px (40px no computador), raio de 4px, ícone de 18px e rótulo de 0.9375rem. Inativo em `gravado-2`, hover `placa-2` com texto `gravado`; o item atual vira uma placa branca com texto azul em 600, como andar aceso no painel do elevador. "Minha conta" e "Sair" no pé, separados por fio.
+- **Barra lateral na placa:** a navegação "Principal" da página (`nav`, não um `aside`). Marca (símbolo de prédio com janelas acesas e apagadas, "ODRCon" em 1.0625rem 700 e o nome da área em `gravado-2`) num topo de 64px com fio; itens de 44px (40px no computador), raio de 4px, ícone de 18px e rótulo de 0.9375rem. Inativo em `gravado-2`, hover `placa-2` com texto `gravado`; o item atual vira uma placa branca com texto azul em 600, como andar aceso no painel do elevador. "Minha conta" e "Sair" no pé, separados por fio.
 - **Barra superior na placa:** nome do condomínio em 1.0625rem 600 `gravado`, cidade em `gravado-2` quando cabe, etiqueta de demonstração; troca de condomínio num menu quando há mais de um; seletor "Visual"; menu da conta com avatar de iniciais (32px, branco com texto azul) e o nome a partir de 1280 px.
-- **Celular:** barra de 56px na placa; a navegação abre num painel lateral na placa, vindo da esquerda.
+- **Celular:** barra de 56px na placa; a navegação abre num painel lateral na placa, vindo da esquerda, com "Fechar menu" no topo (recebe o foco ao abrir). Tocar na página atual também fecha o painel.
 - **Abas:** sublinhado de 2px `marca` na aba ativa, 44px de altura, texto `tinta-2` que vira `tinta`.
-- **Atalhos:** link "Pular para o conteúdo" no primeiro foco e o nome da página nova anunciado a leitores de tela a cada navegação.
+- **Atalhos:** link "Pular para o conteúdo" no primeiro foco e o nome da página nova anunciado a leitores de tela quando a página define o título (nas páginas de detalhe, depois que os dados chegam); o título genérico do painel nunca é anunciado.
+- **Alto contraste:** com `forced-colors: active`, o item atual da navegação e a opção escolhida de um seletor segmentado usam `Highlight`/`HighlightText` (`forced-color-adjust: none`), para o estado não depender da cor do fundo.
 
 ### Seletor de visual
 
@@ -538,23 +539,23 @@ Grupo de rádio segmentado "Visual: Prédio | Padrão" (ícones de prédio e de 
 
 A assinatura do síndico: o prédio dele, unidade por unidade.
 
-- **Estrutura:** cada torre é um bloco na placa com cornija de 4px (`placa-2`) que passa 3px para cada lado, plaqueta "BLOCO A" com dois parafusos, coluna fixa de 28px com os números de andar e a linha dos finais embaixo de um fio `placa-fio`; a rua é uma linha de 2px `fio-controle` sob os blocos. As janelas enchem a moldura de 24px a 64px de largura (48px na versão compacta); abaixo de 24px a moldura rola na horizontal e a coluna dos andares cobre as janelas que passam por baixo. Condomínio de casas vira planta de lotes; unidades fora da grade viram uma lista de placas com uma janela de amostra.
+- **Estrutura:** cada torre é um bloco na placa com cornija de 4px (`placa-2`) que passa 3px para cada lado, plaqueta "BLOCO A" com dois parafusos, coluna fixa de 28px com os números de andar e a linha dos finais embaixo de um fio `placa-fio`; a rua é uma linha de 2px `fio-controle` sob os blocos. As janelas enchem a moldura de 24px a 64px de largura (48px na versão compacta), e no computador nunca ficam mais de 2,2 vezes mais largas que altas (a torre mais estreita fica centralizada); abaixo do mínimo a moldura rola na horizontal e a coluna dos andares cobre as janelas que passam por baixo. Com mouse, de um andar ao outro há pelo menos 24px, também na versão compacta. Condomínio de casas vira planta de lotes; unidades fora da grade viram uma lista de placas com uma janela de amostra.
 - **Dados no preenchimento:** acesa (`luz`) é unidade com morador cadastrado; apagada (`janela-apagada` com moldura interna de 1px) é unidade sem morador cadastrado; desativada é `placa-2` com padrão de tijolos; hachura diagonal marca onde não existe unidade.
 - **Marcas por forma:** anel central de 2px (7px a 13px), em azul sobre a janela acesa e em branco sobre a apagada, é unidade em diálogo; aro duplo (2px de placa e 2px de branco gravado) com o canto superior direito recortado é caso com o síndico ("Com você"; para a ODRCon, "Aguardando o síndico"); na casa, o mesmo caso é aro com uma flâmula branca no mastro. Unidade selecionada ganha cantoneiras brancas por fora do aro, as outras luzes baixam e o número do andar e o final dela acendem como plaquinhas âmbar.
 - **Legenda:** embaixo, com contagem e uma amostra desenhada de cada marca sobre um pedaço de placa.
-- **Interação:** grade navegável pelas setas, Enter ou Espaço escolhe; cada unidade tem rótulo acessível completo e a dica de dados no hover ou foco; hover clareia a janela (brilho 1,18); foco com anel `luz` de 2px a 4px de distância.
-- **Toque:** com moldura de 520px ou menos, ou ponteiro de toque, cada andar tem pelo menos 32px de altura.
+- **Interação:** grade navegável pelas setas, Enter ou Espaço escolhe; cada unidade tem rótulo acessível completo e a dica de dados no hover ou foco; hover clareia a janela (brilho 1,18); foco com anel `luz` de 2px a 4px de distância. Quando a página escolhe unidades (síndico), cada unidade é um botão dentro da célula da grade, com `aria-selected` na célula e `aria-expanded`/`aria-controls` apontando o painel da unidade; a escolha é anunciada ("Unidade 2004 aberta ao lado: 1 diálogo em andamento.") e, no celular, o foco vai para o título do painel. Quando é só para olhar (ODRCon), a célula recebe o foco, sem botão.
+- **Toque:** com ponteiro de toque, janela de pelo menos 32 × 32px e passo de 44px entre andares (vão de 12px; o alvo cobre metade do vão em volta); a moldura rola de lado em vez de apertar. Com moldura de 520px ou menos, cada andar tem pelo menos 32px de altura.
 - **Movimento:** as janelas nascem apagadas e acendem dois quadros depois que os dados chegam, com transição de 200 ms em `cubic-bezier(0.16, 1, 0.3, 1)`; as plaquinhas acendem no mesmo tempo. Com movimento reduzido, sem transição.
 
 ### Rua de prédios
 
-A assinatura da ODRCon: a carteira como uma rua. Cada condomínio é um prédio na placa sobre a mesma linha de chão de 2px. A altura segue a raiz quadrada do número de unidades (de 46px a 188px; 148px abaixo de 640 px), a largura fica entre 46px e 76px, as janelas acesas são a fração da adesão (pelo menos uma acesa e uma apagada fora de 0% e 100%), e há uma porta na base. Motivo de atenção levanta uma bandeira âmbar-terra (`pendente`) num mastro `tinta-2`. Embaixo, o nome curto em até duas linhas equilibradas (0.8125rem) e "NN% de adesão" (0.75rem, `tinta-2`). Hover clareia o prédio (brilho 1,35) e sublinha o nome; clique abre o condomínio. Legenda: "Altura: número de unidades", "Janelas acesas: adesão", "Bandeira: precisa de atenção". As janelas acendem em 200 ms, como na fachada.
+A assinatura da ODRCon: a carteira como uma rua. Cada condomínio é um prédio na placa sobre a mesma linha de chão de 2px. A altura segue a raiz quadrada do número de unidades (de 46px a 188px; 148px abaixo de 640 px), a largura fica entre 46px e 76px, as janelas acesas são a fração da adesão (pelo menos uma acesa e uma apagada fora de 0% e 100%), e há uma porta na base. Motivo de atenção levanta uma bandeira âmbar-terra (`pendente`) num mastro `tinta-2`. Embaixo, o nome curto em até duas linhas equilibradas (0.8125rem) e "NN% de adesão" (0.75rem, `tinta-2`). Hover clareia o prédio (brilho 1,35) e sublinha o nome; cada prédio é um link para o condomínio (abre em outra aba), com o nome acessível começando pelo texto visível ("Costa Serena, 58% de adesão. Condomínio Edifício Costa Serena (demonstração): …"). Legenda: "Altura: número de unidades", "Janelas acesas: adesão", "Bandeira: precisa de atenção" e, quando há, "Frasco: condomínio de demonstração". As janelas acendem em 200 ms, como na fachada.
 
 ### Gráficos e indicadores
 
-- **Série mensal:** por mês, uma coluna de abertos (azul derivado de `marca`) ao lado de uma coluna empilhada de acordos (verde) e sem acordo (ferrugem); eixo de 12px `tinta-2`, grade de 1px `fio`, base `fio-controle`, mês corrente em negrito com "em curso".
+- **Série mensal:** por mês, uma coluna de abertos (azul derivado de `marca`) ao lado de uma coluna empilhada de acordos (verde) e sem acordo (ferrugem); eixo em 0.75rem `tinta-2` (a segunda linha, com o ano ou "em curso", em 0.6875rem `tinta-2`, nunca `tinta-3`), grade de 1px `fio`, base `fio-controle`, mês corrente em negrito com "em curso". O texto dos gráficos é em rem e acompanha o tamanho de letra do navegador.
 - **Funil e barras:** etapas numa rampa ordinal de `marca` com valor e percentual; barras de categoria e de situação sempre com rótulo e valor visíveis.
-- **Indicador:** rótulo `tinta-2`, valor em Indicador, variação com seta colorida pelo sentido (bom em `acordo`, ruim em `sem-acordo`), detalhe em Caption e histórico em barrinhas `fio-controle` com a última em `marca`. Na variante em linha, rótulo · · · valor com fio pontilhado.
+- **Indicador:** rótulo `tinta-2`, valor em Indicador, variação com seta colorida pelo sentido (bom em `acordo`, ruim em `sem-acordo`) seguida de "· melhora" ou "· piora" em 600, visível e falado, para a cor não ser o único sinal; detalhe em Caption e histórico em barrinhas `fio-controle` com a última em `marca`. Na variante em linha, rótulo · · · valor com fio pontilhado.
 - **Dica de dados:** `superficie`, fio de 1px, raio de 6px, sombra de dica de dados, 0.8125rem, até 19rem de largura.
 
 ### Detalhe do diálogo
@@ -570,15 +571,15 @@ A apresentação com privacidade.
 
 ### Diálogos, menus e avisos
 
-Diálogo modal só quando a tarefa precisa interromper ou proteger o foco (confirmar uma remoção, mostrar a senha temporária uma vez): `superficie`, fio, raio de 6px, sombra de sobreposição, cabeçalho e rodapé separados por fio, ação principal por último. Menus e popovers seguem a mesma superfície, com itens de 44px (40px no computador) e hover `superficie-2`. Toasts confirmam o que já aconteceu, no canto inferior direito, por 5 segundos; erro que pede ação fica na tela. Entradas em 160 ms (opacidade e 4px de subida), saídas em 120 ms, véu em 180 ms, painel lateral desliza em 240 ms.
+Diálogo modal só quando a tarefa precisa interromper ou proteger o foco (confirmar uma remoção, mostrar a senha temporária uma vez): `superficie`, fio, raio de 6px, sombra de sobreposição, cabeçalho e rodapé separados por fio, ação principal por último. Ao fechar, o foco volta a quem abriu o diálogo ou, se esse elemento sumiu, ao título da região que ficou; confirmação destrutiva é `alertdialog`, com o foco começando em "Cancelar". Formulário que abre no lugar de um botão (sem diálogo) recebe o foco no primeiro campo e o devolve ao botão ao cancelar ou salvar. Menus e popovers seguem a mesma superfície, com itens de 44px (40px no computador) e hover `superficie-2`; pelo teclado, o item destacado ganha o anel por dentro. Toasts confirmam o que já aconteceu, no canto inferior direito, por 5 segundos, na região "Avisos (F8)"; erro que pede ação fica na tela. Entradas em 160 ms (opacidade e 4px de subida), saídas em 120 ms, véu em 180 ms, painel lateral desliza em 240 ms.
 
 ### Login
 
-A partir de 1024 px, duas metades: na placa (6fr), a marca, o título em branco gravado, a frase em `gravado-2` (até 46ch) e a arte de prédios com janelas acesas e apagadas sobre uma linha de rua; no chão (5fr), o formulário em até 24rem, o botão primário "Entrar" na largura toda, os links de ajuda em `marca` e a versão em 0.75rem. No celular, a placa vira um cabeçalho sem a arte. Uma página para o síndico, outra para a equipe.
+A partir de 1024 px, duas metades: na placa (6fr), a marca, o título em branco gravado, a frase em `gravado-2` (até 46ch) e a arte de prédios com janelas acesas e apagadas sobre uma linha de rua; no chão (5fr), o formulário em até 24rem, o botão primário "Entrar" na largura toda, os links de ajuda em `marca` e a versão em 0.75rem. No celular, a placa vira um cabeçalho sem a arte. A placa é o banner da página. Quem provavelmente já entrou (o navegador lembra a área, nunca a sessão) vê o esqueleto do painel, com a barra na placa, enquanto a sessão é conferida, em vez do formulário que piscaria antes do redirecionamento. Uma página para o síndico, outra para a equipe.
 
 ### Foco e teclado
 
-Anel de 2px a 2px de distância em todo elemento focável: `marca` sobre fundo claro e `luz` sobre a placa; a cor do anel fica no lugar antes do foco para não animar a partir da cor do texto. Campos usam anel colado e fio `marca`; abas e linhas de tabela desenham o anel por dentro; janelas da fachada, a 4px. A seleção de texto, o cursor, as barras de rolagem e o sublinhado (1px, a 0,2em) também levam a paleta.
+Anel de 2px a 2px de distância em todo elemento focável: `marca` sobre fundo claro e `luz` sobre a placa; a cor do anel fica no lugar antes do foco para não animar a partir da cor do texto. Campos usam anel colado e fio `marca`; abas e linhas de tabela desenham o anel por dentro; janelas da fachada, a 4px. O foco e as âncoras param 8px abaixo da barra superior fixa (`scroll-padding-top` de 64px, e 72px a partir de 1024 px), para nada focado ficar escondido sob ela. Filtros, busca, ordenação e abas gravados na URL não levam a página de volta ao topo. A seleção de texto, o cursor, as barras de rolagem e o sublinhado (1px, a 0,2em) também levam a paleta.
 
 ## Do's and Don'ts
 
@@ -587,7 +588,7 @@ Anel de 2px a 2px de distância em todo elemento focável: `marca` sobre fundo c
 - **Faça** cada estado com o rótulo do contrato, o texto do tom sobre o fundo claro do tom e o ícone: relógio e balão de resposta em `pendente`, balança em `info`, visto em `acordo`, x em `sem-acordo`.
 - **Faça** a separação de regiões com título de seção e fio de 1px (`fio`), conteúdo direto no `chao`; use o painel claro (`superficie`, fio, 6px) com um nível só.
 - **Faça** as marcas de dado por forma, além da cor: anel para unidade em diálogo, aro com canto recortado para caso com o síndico, tijolos para unidade desativada, hachura onde não há unidade, bandeira para motivo de atenção.
-- **Faça** alvos de 44px abaixo de 1024 px (40px acima) e andares da fachada com pelo menos 32px em moldura estreita ou no toque.
+- **Faça** alvos de 44px com ponteiro de toque (40px nos controles do computador) e andares da fachada com passo de 44px no toque e pelo menos 32px em moldura estreita.
 - **Faça** o foco visível com anel de 2px: `marca` sobre fundo claro, `luz` sobre a placa.
 - **Faça** a luz acender com transição de 200 ms em `cubic-bezier(0.16, 1, 0.3, 1)` depois que os dados chegam, e desligue a transição com movimento reduzido.
 - **Faça** o dado de demonstração identificável com a etiqueta tracejada "demonstração" colada ao nome do condomínio.
