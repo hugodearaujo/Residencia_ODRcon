@@ -62,7 +62,7 @@ export function ListaAtencao({ itens, className }: { itens: ItemAtencao[]; class
               to={`/odrcon/condominios/${item.condominioId}`}
               className="font-semibold text-tinta decoration-marca/50 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
             >
-              <NomeCondominio nome={item.nome} demo={item.demo} compacta />
+              <NomeCondominio nome={item.nome} demo={item.demo} compacta="celular" />
             </Link>
             <ul className="mt-1 flex flex-col gap-0.5 text-base text-tinta-2">
               {item.motivos.map((motivo) => (

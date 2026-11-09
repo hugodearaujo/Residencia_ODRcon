@@ -121,11 +121,22 @@ export function telefoneValido(valor: string): boolean {
   return (d.length === 10 || d.length === 11) && d[0] !== '0' && d[1] !== '0'
 }
 
+/**
+ * Telefone válido ou igual ao gravado (mesmos dígitos). Como no servidor
+ * (Telefones.mascaraOuAtual), o número que ninguém mexeu passa como está, mesmo fora do padrão:
+ * os dados de demonstração usam DDD 00 e editar outro campo não pode exigir trocar o telefone.
+ */
+export function telefoneAceito(valor: string, gravado: string | null | undefined): boolean {
+  const atual = digitos(gravado)
+  return (atual !== '' && atual === digitos(valor)) || telefoneValido(valor)
+}
+
 export function emailValido(valor: string): boolean {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valor.trim())
 }
 
-export function validarDados(f: FormDados): ErrosDados {
+/** @param telefoneGravado na edição, o telefone que veio do servidor: se não mudou, passa como está. */
+export function validarDados(f: FormDados, telefoneGravado?: string | null): ErrosDados {
   const erros: ErrosDados = {}
   const nome = f.nome.trim()
   if (nome.length < 3 || nome.length > 200) erros.nome = 'Informe o nome do condomínio (de 3 a 200 caracteres).'
@@ -133,7 +144,7 @@ export function validarDados(f: FormDados): ErrosDados {
   if (cnpj && !/^[0-9A-Z]{12}\d{2}$/.test(cnpj)) erros.cnpj = 'CNPJ inválido. Confira os números.'
   const responsavel = f.responsavel.trim()
   if (responsavel.length < 2 || responsavel.length > 120) erros.responsavel = 'Informe o responsável (de 2 a 120 caracteres).'
-  if (!telefoneValido(f.telefone)) erros.telefone = 'Informe o telefone com DDD, por exemplo (79) 98836-1716.'
+  if (!telefoneAceito(f.telefone, telefoneGravado)) erros.telefone = 'Informe o telefone com DDD, por exemplo (79) 98836-1716.'
   if (f.email.trim() && !emailValido(f.email)) erros.email = 'E-mail inválido.'
   if (f.endereco.trim().length < 3) erros.endereco = 'Informe o endereço completo.'
   if (!f.cidade.trim()) erros.cidade = 'Informe a cidade.'

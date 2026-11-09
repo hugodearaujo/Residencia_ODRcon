@@ -1,7 +1,7 @@
 // Regras do condomínio (regimento e estatuto vigentes) e a publicação de uma versão nova.
 
 import { ChevronDown, ChevronUp, FilePlus2, ScrollText, Send } from 'lucide-react'
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { usePublicarRegraOdrcon, useRegrasOdrcon } from '@/api/odrcon'
 import type { Documento, TipoDocumento } from '@/api/tipos'
 import {
@@ -21,7 +21,7 @@ import {
 import { formatarData } from '@/lib/formato'
 import { ROTULO_TIPO_DOCUMENTO } from '@/lib/rotulos'
 import { AvisoDeErro, camposDoErro, formatarDiaIso } from './comum'
-import { focarPrimeiroErro } from './foco'
+import { focarPrimeiroCampo, focarPrimeiroErro, useFormularioNoLugar } from './foco'
 
 const TIPOS: TipoDocumento[] = ['regimento', 'estatuto']
 
@@ -38,7 +38,8 @@ function subtitulo(doc: Documento): string {
 
 export function RegrasDoCondominio({ condominioId, id, className }: { condominioId: string; id?: string; className?: string }) {
   const regras = useRegrasOdrcon(condominioId)
-  const [publicando, setPublicando] = useState(false)
+  const form = useFormularioNoLugar<'cabecalho' | 'vazio'>('cabecalho')
+  const publicando = form.aberto
   const lista = regras.data ?? []
 
   return (
@@ -48,14 +49,22 @@ export function RegrasDoCondominio({ condominioId, id, className }: { condominio
       descricao="Regimento e estatuto vigentes: é o texto que a SophIA consulta nas mediações."
       acoes={
         !publicando && (
-          <Button tamanho="sm" icone={FilePlus2} onClick={() => setPublicando(true)} disabled={regras.isPending}>
+          <Button
+            ref={form.refBotao('cabecalho')}
+            tamanho="sm"
+            icone={FilePlus2}
+            onClick={() => form.abrir('cabecalho')}
+            disabled={regras.isPending}
+          >
             Publicar nova versão
           </Button>
         )
       }
       className={className}
     >
-      {publicando && <FormNovaVersao condominioId={condominioId} vigentes={lista} aoFechar={() => setPublicando(false)} />}
+      {publicando && (
+        <FormNovaVersao condominioId={condominioId} vigentes={lista} aoFechar={form.fechar} aoPublicar={form.salvou} />
+      )}
       {regras.isPending ? (
         <SkeletonTexto linhas={2} />
       ) : regras.isError ? (
@@ -68,7 +77,7 @@ export function RegrasDoCondominio({ condominioId, id, className }: { condominio
             titulo="Nenhuma regra publicada"
             descricao="Sem o regimento, a SophIA media só com bom senso. Publique o texto do condomínio."
             acao={
-              <Button tamanho="sm" icone={FilePlus2} onClick={() => setPublicando(true)}>
+              <Button ref={form.refBotao('vazio')} tamanho="sm" icone={FilePlus2} onClick={() => form.abrir('vazio')}>
                 Publicar regimento
               </Button>
             }
@@ -118,13 +127,19 @@ function FormNovaVersao({
   condominioId,
   vigentes,
   aoFechar,
+  aoPublicar,
 }: {
   condominioId: string
   vigentes: Documento[]
+  /** Cancelar. */
   aoFechar: () => void
+  /** Depois de publicar. */
+  aoPublicar: () => void
 }) {
   const publicar = usePublicarRegraOdrcon(condominioId)
   const form = useRef<HTMLFormElement>(null)
+  // Abre no lugar do botão, que some: o foco vem para o primeiro campo em vez de cair na página.
+  useEffect(() => focarPrimeiroCampo(form.current), [])
   const idTitulo = useId()
   const inicial = vigentes[0]?.tipo ?? 'regimento'
   const daVersao = (tipo: TipoDocumento) => vigentes.find((d) => d.tipo === tipo)
@@ -161,7 +176,7 @@ function FormNovaVersao({
       {
         onSuccess: (doc) => {
           toast({ titulo: `${ROTULO_TIPO_DOCUMENTO[doc.tipo]}: versão ${doc.versao} publicada` })
-          aoFechar()
+          aoPublicar()
         },
         onError: () => focarPrimeiroErro(form.current),
       },

@@ -1,7 +1,7 @@
 // Peças pequenas repetidas nas páginas da equipe ODRCon.
 
 import { Search, X } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { eApiError, mensagemDeErro } from '@/api/http'
 import type { PeriodoDias } from '@/api/tipos'
 import { Callout, Input, SegmentedControl } from '@/components/ui'
@@ -38,7 +38,7 @@ export function instante(iso: string | null | undefined): number | null {
 
 /**
  * Valor de tabela com uma linha de apoio: embaixo no computador, ao lado no celular
- * (onde a célula vira "rótulo … valor").
+ * (onde a célula vira "rótulo … valor"; se ali não couber, a linha de apoio quebra).
  */
 export function ValorComDetalhe({
   valor,
@@ -56,14 +56,18 @@ export function ValorComDetalhe({
     <span className="inline-block">
       <span className={cx(apagado && 'text-tinta-2')}>{valor}</span>
       {detalhe && (
-        <span className={cx('block text-sm text-tinta-2', empilhar ? 'max-lg:mt-0.5' : 'whitespace-nowrap max-lg:ml-1 max-lg:inline')}>
-          {!empilhar && (
-            <span className="lg:hidden" aria-hidden>
-              ·{' '}
-            </span>
-          )}
-          {detalhe}
-        </span>
+        <>
+          {/* O "·" é só visual: sem esta vírgula, o leitor de tela ouve "2012,5 por 100 unid." */}
+          <span className="sr-only">, </span>
+          <span className={cx('block text-sm text-tinta-2', empilhar ? 'max-lg:mt-0.5' : 'max-lg:ml-1 max-lg:inline lg:whitespace-nowrap')}>
+            {!empilhar && (
+              <span className="lg:hidden" aria-hidden>
+                ·{' '}
+              </span>
+            )}
+            {detalhe}
+          </span>
+        </>
       )}
     </span>
   )
@@ -86,6 +90,7 @@ export interface CampoBuscaProps {
 /** Campo de busca com lupa e botão de limpar. */
 export function CampoBusca({ valor, aoMudar, rotulo, placeholder, className }: CampoBuscaProps) {
   const id = useId()
+  const campo = useRef<HTMLInputElement>(null)
   return (
     <div className={cx('relative', className)}>
       <label htmlFor={id} className="sr-only">
@@ -96,6 +101,7 @@ export function CampoBusca({ valor, aoMudar, rotulo, placeholder, className }: C
         aria-hidden
       />
       <Input
+        ref={campo}
         id={id}
         type="search"
         value={valor}
@@ -106,13 +112,23 @@ export function CampoBusca({ valor, aoMudar, rotulo, placeholder, className }: C
         className="pr-11 pl-10 [&::-webkit-search-cancel-button]:appearance-none"
       />
       {valor && (
+        // O alvo ocupa a altura do campo (44 px no celular, 40 no computador); o quadrado
+        // claro do hover e o anel de foco continuam do tamanho do desenho, no ::before.
+        // O botão some com a busca vazia: o foco volta para o campo em vez de cair na página.
         <button
           type="button"
-          onClick={() => aoMudar('')}
+          onClick={() => {
+            aoMudar('')
+            campo.current?.focus()
+          }}
           aria-label="Limpar busca"
-          className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-xs text-tinta-2 hover:bg-superficie-2 hover:text-tinta lg:size-8"
+          className={cx(
+            'absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center text-tinta-2 hover:text-tinta lg:w-10',
+            'before:absolute before:inset-0 before:m-auto before:size-9 before:rounded-xs before:transition-colors before:duration-150 hover:before:bg-superficie-2 lg:before:size-8',
+            'focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:outline-offset-2',
+          )}
         >
-          <X className="size-4" aria-hidden />
+          <X className="relative size-4" aria-hidden />
         </button>
       )}
     </div>

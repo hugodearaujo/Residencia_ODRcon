@@ -1,5 +1,7 @@
 // Variação contra o período anterior, com ícone e palavras (nunca só a cor), em linha com o
 // valor (lista pontilhada "Em números"). O cálculo é o do Indicador das visualizações.
+// É texto corrido: numa coluna estreita (celular) quebra linha, com o ícone preso à primeira
+// palavra ("+46%"), em vez de empurrar a página para o lado.
 
 import { calcularVariacao, ICONE_VARIACAO, type FormatoIndicador } from '@/components/viz'
 import { cx } from '@/lib/cx'
@@ -18,18 +20,27 @@ export function Variacao({ valor, anterior, formato = 'numero', contra, melhorQu
   const variacao = calcularVariacao(valor, anterior, { formato, rotuloAnterior: contra, melhorQuando })
   if (!variacao) return null
   const Icone = ICONE_VARIACAO[variacao.sentido]
+  const [primeira, ...resto] = variacao.texto.split(' ')
 
   return (
     <span
       className={cx(
-        'inline-flex items-center gap-1 text-sm font-normal tabular-nums',
+        'text-sm font-normal tabular-nums',
         variacao.avaliacao === 'bom' ? 'text-acordo' : variacao.avaliacao === 'ruim' ? 'text-sem-acordo' : 'text-tinta-2',
         className,
       )}
     >
-      <Icone className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
-      <span aria-hidden>{variacao.texto}</span>
-      <span className="sr-only">{variacao.falado}</span>
+      <span aria-hidden>
+        <span className="whitespace-nowrap">
+          <Icone className="mr-1 inline-block size-3.5 align-[-0.125em]" strokeWidth={2.25} />
+          {primeira}
+        </span>
+        {resto.length > 0 && ` ${resto.join(' ')}`}
+        {/* A palavra diz se é bom ou ruim (não só a cor), como no Indicador. O "·" fica preso à
+            palavra de antes: se a linha quebrar ali, nenhuma começa com ele. */}
+        {variacao.julgamento && `\u00a0· ${variacao.julgamento}`}
+      </span>
+      <span className="sr-only">{variacao.julgamento ? `${variacao.falado}, ${variacao.julgamento}` : variacao.falado}</span>
     </span>
   )
 }

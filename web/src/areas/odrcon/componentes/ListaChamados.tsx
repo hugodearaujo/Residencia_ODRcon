@@ -65,7 +65,7 @@ function ItemChamado({ chamado: c, mostrarCondominio }: { chamado: ChamadoLinha;
           <p className="mt-0.5 text-sm text-tinta-2">
             {mostrarCondominio && (
               <>
-                <NomeCondominio nome={c.condominio.nome} demo={c.condominio.demo} compacta />
+                <NomeCondominio nome={c.condominio.nome} demo={c.condominio.demo} compacta="celular" />
                 {' · '}
               </>
             )}

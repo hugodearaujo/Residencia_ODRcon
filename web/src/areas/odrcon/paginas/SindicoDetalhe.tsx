@@ -30,7 +30,7 @@ import {
 } from '@/components/ui'
 import { formatarData, formatarNumero, formatarTelefone } from '@/lib/formato'
 import { AvisoDeErro, EmailQuebravel, NomeCondominio, camposDoErro, textoLocal } from '../componentes/comum'
-import { mascararTelefoneBr, telefoneValido } from '../componentes/dadosCondominio'
+import { mascararTelefoneBr, telefoneAceito } from '../componentes/dadosCondominio'
 import { focarPrimeiroErro } from '../componentes/foco'
 import { PainelSenha, mensagemDeAcesso } from '../componentes/PainelSenha'
 
@@ -198,7 +198,7 @@ function SecaoCondominios({ sindico }: { sindico: SindicoLinha }) {
                   to={`/odrcon/condominios/${c.id}`}
                   className="font-semibold text-tinta decoration-marca/50 underline-offset-4 hover:underline"
                 >
-                  <NomeCondominio nome={c.nome} demo={c.demo} compacta />
+                  <NomeCondominio nome={c.nome} demo={c.demo} compacta="celular" />
                 </Link>
                 {textoLocal(c.cidade, c.uf) && <p className="text-sm text-tinta-2">{textoLocal(c.cidade, c.uf)}</p>}
               </div>
@@ -278,17 +278,15 @@ function SecaoDados({ sindico }: { sindico: SindicoLinha }) {
   const [tentou, setTentou] = useState(false)
   const servidor = camposDoErro(editar.error)
   const erroNome = tentou && (nome.trim().length < 2 || nome.trim().length > 120) ? 'Informe o nome (de 2 a 120 caracteres).' : servidor.nome
-  const erroTelefone =
-    tentou && telefone.trim() && !telefoneValido(telefone)
-      ? 'Informe o telefone com DDD, por exemplo (79) 98836-1716.'
-      : servidor.telefone
+  // Só o telefone mudado é validado: o gravado passa como está (demonstração usa DDD 00).
+  const telefoneOk = !telefone.trim() || telefoneAceito(telefone, sindico.telefone)
+  const erroTelefone = tentou && !telefoneOk ? 'Informe o telefone com DDD, por exemplo (79) 98836-1716.' : servidor.telefone
   const mudou = nome.trim() !== sindico.nome || telefone.trim() !== (sindico.telefone ? formatarTelefone(sindico.telefone) : '')
 
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
     setTentou(true)
     const nomeOk = nome.trim().length >= 2 && nome.trim().length <= 120
-    const telefoneOk = !telefone.trim() || telefoneValido(telefone)
     if (!nomeOk || !telefoneOk) {
       focarPrimeiroErro(form.current)
       return
@@ -383,6 +381,7 @@ function SecaoAcesso({ sindico }: { sindico: SindicoLinha }) {
         titulo="Gerar uma senha nova?"
         descricao={`A senha atual de ${sindico.nome} deixa de funcionar na hora. A nova aparece aqui uma única vez, para você enviar a ele.`}
         confirmar="Gerar nova senha"
+        perigo
         carregando={gerar.isPending}
         aoConfirmar={confirmar}
       />

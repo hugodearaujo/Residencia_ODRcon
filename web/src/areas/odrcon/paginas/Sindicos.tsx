@@ -67,7 +67,7 @@ const COLUNAS: Coluna<SindicoLinha>[] = [
         <ul className="flex flex-col gap-0.5 max-lg:items-end">
           {s.condominios.map((c) => (
             <li key={c.id}>
-              <NomeCondominio nome={c.nome} demo={c.demo} compacta />
+              <NomeCondominio nome={c.nome} demo={c.demo} compacta="celular" />
             </li>
           ))}
         </ul>
@@ -96,7 +96,7 @@ const COLUNAS: Coluna<SindicoLinha>[] = [
         detalhe={
           s.pendentes > 0 && s.pendenteMaisAntigoDesde ? (
             <>
-              o mais antigo <RelativeTime em={s.pendenteMaisAntigoDesde} />
+              o mais antigo <RelativeTime em={s.pendenteMaisAntigoDesde} className="whitespace-nowrap" />
             </>
           ) : undefined
         }

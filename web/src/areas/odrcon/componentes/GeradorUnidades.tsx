@@ -3,7 +3,7 @@
 import { Building2, House, List } from 'lucide-react'
 import { useId, useMemo } from 'react'
 import type { TipoUnidade } from '@/api/tipos'
-import { Callout, EmptyState, Field, Input, SegmentedControl, Select, Textarea } from '@/components/ui'
+import { Callout, Field, Input, SegmentedControl, Select, Textarea } from '@/components/ui'
 import { Fachada } from '@/components/viz'
 import { cx } from '@/lib/cx'
 import { formatarNumero, pluralizar } from '@/lib/formato'
@@ -175,13 +175,16 @@ export function PreviaUnidades({
         {titulo}
       </h2>
       {nomes.length === 0 ? (
-        <EmptyState
-          compacto
-          icone={Building2}
-          titulo="O prédio aparece aqui"
-          descricao="Escolha como são as unidades e preencha os números para ver a fachada antes de salvar."
-          className="mt-4"
-        />
+        // Estado vazio sem a moldura tracejada: o painel já é a moldura (nunca painel dentro de painel).
+        <div className="mt-2 flex flex-col items-center gap-2 pt-6 pb-3 text-center">
+          <Building2 className="size-6 text-tinta-3" strokeWidth={1.75} aria-hidden />
+          <div className="flex max-w-[52ch] flex-col gap-1">
+            <p className="text-base font-semibold text-tinta">O prédio aparece aqui</p>
+            <p className="text-base text-tinta-2">
+              Escolha como são as unidades e preencha os números para ver a fachada antes de salvar.
+            </p>
+          </div>
+        </div>
       ) : (
         <>
           <div aria-live="polite">

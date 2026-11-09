@@ -78,7 +78,7 @@ function CelulaCondominio({ c }: { c: CondominioLinha }) {
   // As linhas de apoio são inline-block para o sublinhado do link (hover) ficar só no nome.
   return (
     <span className="block text-left">
-      <NomeCondominio nome={c.nome} demo={c.demo} compacta />
+      <NomeCondominio nome={c.nome} demo={c.demo} compacta="celular" />
       <span className="mt-0.5 inline-block w-full text-sm font-normal text-tinta-2">{detalhesCondominio(c)}</span>
       {c.motivosAtencao.length > 0 && (
         <span className="mt-1.5 inline-block w-full font-normal">

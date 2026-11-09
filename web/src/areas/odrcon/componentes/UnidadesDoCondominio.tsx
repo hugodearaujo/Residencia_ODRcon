@@ -2,14 +2,14 @@
 // acréscimo de várias de uma vez, com o mesmo gerador do cadastro do condomínio.
 
 import { DoorOpen, Plus } from 'lucide-react'
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useCriarUnidadesOdrcon, useUnidadesOdrcon } from '@/api/odrcon'
 import type { TipoUnidade, UnidadeLinha } from '@/api/tipos'
 import { Button, EmptyState, ErrorState, Section, SkeletonTexto, toast } from '@/components/ui'
 import { cx } from '@/lib/cx'
 import { formatarNumero, pluralizar } from '@/lib/formato'
 import { AvisoDeErro, CampoBusca, camposDoErro, normalizar } from './comum'
-import { focarPrimeiroErro } from './foco'
+import { focarPrimeiroCampo, focarPrimeiroErro, useFormularioNoLugar } from './foco'
 import { CamposGerador } from './GeradorUnidades'
 import {
   CAMPOS_SERVIDOR_GERADOR,
@@ -42,7 +42,8 @@ function textoUnidade(u: UnidadeLinha): string {
 
 export function UnidadesDoCondominio({ condominioId, id, className }: { condominioId: string; id?: string; className?: string }) {
   const unidades = useUnidadesOdrcon(condominioId)
-  const [acrescentando, setAcrescentando] = useState(false)
+  const form = useFormularioNoLugar<'cabecalho' | 'vazio'>('cabecalho')
+  const acrescentando = form.aberto
   const [busca, setBusca] = useState('')
   const [todas, setTodas] = useState(false)
   const lista = useMemo(() => unidades.data ?? [], [unidades.data])
@@ -53,6 +54,19 @@ export function UnidadesDoCondominio({ condominioId, id, className }: { condomin
   }, [lista, busca])
   const visiveis = todas || busca ? filtradas : filtradas.slice(0, LIMITE)
 
+  // "Mostrar todas" some ao ser usado: o foco vai para a primeira unidade que apareceu.
+  const primeiraNova = useRef<HTMLLIElement>(null)
+  const focarNova = useRef(false)
+  useEffect(() => {
+    if (!todas || !focarNova.current) return
+    focarNova.current = false
+    primeiraNova.current?.focus()
+  }, [todas])
+  const mostrarTodas = () => {
+    focarNova.current = true
+    setTodas(true)
+  }
+
   return (
     <Section
       id={id}
@@ -60,7 +74,13 @@ export function UnidadesDoCondominio({ condominioId, id, className }: { condomin
       descricao={unidades.data ? resumoUnidades(lista) : 'Unidades cadastradas e moradores em cada uma.'}
       acoes={
         !acrescentando && (
-          <Button tamanho="sm" icone={Plus} onClick={() => setAcrescentando(true)} disabled={unidades.isPending}>
+          <Button
+            ref={form.refBotao('cabecalho')}
+            tamanho="sm"
+            icone={Plus}
+            onClick={() => form.abrir('cabecalho')}
+            disabled={unidades.isPending}
+          >
             Acrescentar unidades
           </Button>
         )
@@ -68,7 +88,7 @@ export function UnidadesDoCondominio({ condominioId, id, className }: { condomin
       className={className}
     >
       {acrescentando && (
-        <FormAcrescentar condominioId={condominioId} existentes={lista} aoFechar={() => setAcrescentando(false)} />
+        <FormAcrescentar condominioId={condominioId} existentes={lista} aoFechar={form.fechar} aoAcrescentar={form.salvou} />
       )}
       {unidades.isPending ? (
         <SkeletonTexto linhas={3} />
@@ -82,7 +102,7 @@ export function UnidadesDoCondominio({ condominioId, id, className }: { condomin
             titulo="Nenhuma unidade cadastrada"
             descricao="Sem unidades, o síndico não consegue cadastrar moradores e a SophIA não reconhece ninguém."
             acao={
-              <Button tamanho="sm" icone={Plus} onClick={() => setAcrescentando(true)}>
+              <Button ref={form.refBotao('vazio')} tamanho="sm" icone={Plus} onClick={() => form.abrir('vazio')}>
                 Acrescentar unidades
               </Button>
             }
@@ -103,9 +123,11 @@ export function UnidadesDoCondominio({ condominioId, id, className }: { condomin
             <p className="py-3 text-base text-tinta-2">Nenhuma unidade com “{busca}”.</p>
           ) : (
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(7.75rem,1fr))] gap-1.5" aria-label="Unidades cadastradas">
-              {visiveis.map((u) => (
+              {visiveis.map((u, i) => (
                 <li
                   key={u.nome}
+                  ref={todas && i === LIMITE ? primeiraNova : undefined}
+                  tabIndex={todas && i === LIMITE ? -1 : undefined}
                   title={`${u.nome}: ${textoUnidade(u)}`}
                   className={cx(
                     'flex min-h-9 items-center gap-2 rounded-sm border px-2.5',
@@ -130,7 +152,7 @@ export function UnidadesDoCondominio({ condominioId, id, className }: { condomin
             </ul>
           )}
           {!todas && !busca && filtradas.length > LIMITE && (
-            <Button variante="discreto" tamanho="sm" onClick={() => setTodas(true)} className="mt-3">
+            <Button variante="discreto" tamanho="sm" onClick={mostrarTodas} className="mt-3">
               Mostrar todas as {formatarNumero(filtradas.length)} unidades
             </Button>
           )}
@@ -152,13 +174,19 @@ function FormAcrescentar({
   condominioId,
   existentes,
   aoFechar,
+  aoAcrescentar,
 }: {
   condominioId: string
   existentes: UnidadeLinha[]
+  /** Cancelar. */
   aoFechar: () => void
+  /** Depois de acrescentar. */
+  aoAcrescentar: () => void
 }) {
   const criar = useCriarUnidadesOdrcon(condominioId)
   const form = useRef<HTMLFormElement>(null)
+  // Abre no lugar do botão, que some: o foco vem para o primeiro campo em vez de cair na página.
+  useEffect(() => focarPrimeiroCampo(form.current), [])
   const idTitulo = useId()
   const [entrada, setEntrada] = useState<EntradaGerador>({ ...ENTRADA_INICIAL, modo: 'LISTA' })
   const [tipoLista, setTipoLista] = useState<TipoUnidade | ''>('')
@@ -192,7 +220,7 @@ function FormAcrescentar({
       {
         onSuccess: () => {
           toast({ titulo: pluralizar(novas.length, 'unidade acrescentada', 'unidades acrescentadas') })
-          aoFechar()
+          aoAcrescentar()
         },
       },
     )

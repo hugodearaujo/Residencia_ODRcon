@@ -1,6 +1,5 @@
 import { ArrowRight, CircleCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router'
 import { useCondominios, useVisaoGeral } from '@/api/odrcon'
 import type { PeriodoDias, VisaoGeral as Dados } from '@/api/tipos'
 import {
@@ -68,12 +67,13 @@ function Atualizando({ ativo, children, className }: { ativo: boolean; children:
 // ───────────── Prédio: a rua, o que precisa de atenção, os números e a tabela ─────────────
 
 function LayoutPredio({ dados, dias, consulta }: PropsLayout) {
-  const navigate = useNavigate()
   const condominios = useCondominios()
+  // Os totais somam os condomínios de demonstração: a conta deles vai junto dos números.
+  const demonstracao = condominios.data?.filter((c) => c.demo).length
 
   return (
     <>
-      <section aria-label="Rua de prédios: os condomínios da carteira" className="mb-10">
+      <section aria-label={rotuloRua(condominios.data?.length, demonstracao)} className="mb-10">
         {condominios.isPending ? (
           <div role="status" className="flex h-64 items-end gap-6 border-b border-fio pb-1">
             <span className="sr-only">Carregando a rua de prédios…</span>
@@ -84,7 +84,7 @@ function LayoutPredio({ dados, dias, consulta }: PropsLayout) {
         ) : condominios.isError ? (
           <ErrorState erro={condominios.error} aoTentarDeNovo={() => void condominios.refetch()} />
         ) : (
-          <RuaDePredios condominios={condominios.data} aoSelecionar={(id) => navigate(`/odrcon/condominios/${id}`)} />
+          <RuaDePredios condominios={condominios.data} linkPara={(id) => `/odrcon/condominios/${id}`} />
         )}
       </section>
 
@@ -99,7 +99,11 @@ function LayoutPredio({ dados, dias, consulta }: PropsLayout) {
             {!dados ? <SkeletonTexto linhas={5} /> : <Atencao dados={dados} />}
           </Section>
           <Section titulo="Em números" descricao={`Últimos ${dias} dias, comparados aos ${dias} dias anteriores.`}>
-            {!dados ? <SkeletonTexto linhas={9} /> : <DescriptionList variante="pontilhada" itens={numerosDaCarteira(dados, dias)} />}
+            {!dados ? (
+              <SkeletonTexto linhas={9} />
+            ) : (
+              <DescriptionList variante="pontilhada" itens={numerosDaCarteira(dados, dias, demonstracao)} />
+            )}
           </Section>
         </Atualizando>
       )}
@@ -109,6 +113,13 @@ function LayoutPredio({ dados, dias, consulta }: PropsLayout) {
       </Section>
     </>
   )
+}
+
+/** Nome da região da rua: quantos condomínios e, deles, quantos são de demonstração. */
+function rotuloRua(total: number | undefined, demonstracao: number | undefined): string {
+  if (total === undefined) return 'Rua de prédios: os condomínios da carteira'
+  const demo = demonstracao ? `, ${formatarNumero(demonstracao)} de demonstração` : ''
+  return `Rua de prédios: ${pluralizar(total, 'condomínio', 'condomínios')} da carteira${demo}`
 }
 
 function descricaoAtencao(dados: Dados): string {
@@ -131,27 +142,34 @@ function Atencao({ dados }: { dados: Dados }) {
   return <ListaAtencao itens={dados.atencao} />
 }
 
+/**
+ * Valor com uma linha de apoio embaixo, os dois à direita. Numa coluna estreita (celular) só a
+ * linha de apoio quebra, em linhas equilibradas; o número fica inteiro.
+ */
 function Valor({ children, abaixo }: { children: ReactNode; abaixo?: ReactNode }) {
   return (
-    <span className="inline-flex flex-col items-end">
-      <span>{children}</span>
-      {abaixo}
+    <span className="flex flex-col items-end text-right">
+      <span className="whitespace-nowrap">{children}</span>
+      {abaixo && <span className="max-w-full text-sm font-normal text-balance text-tinta-2">{abaixo}</span>}
     </span>
   )
 }
 
-function numerosDaCarteira(d: Dados, dias: PeriodoDias): ItemDescricao[] {
+function numerosDaCarteira(d: Dados, dias: PeriodoDias, demonstracao: number | undefined): ItemDescricao[] {
   const contra = `${dias} dias anteriores`
   return [
-    { termo: 'Condomínios', valor: formatarNumero(d.carteira.condominios) },
+    {
+      termo: 'Condomínios',
+      valor: (
+        <Valor abaixo={demonstracao ? `${formatarNumero(demonstracao)} de demonstração` : undefined}>
+          {formatarNumero(d.carteira.condominios)}
+        </Valor>
+      ),
+    },
     { termo: 'Unidades', valor: formatarNumero(d.carteira.unidades) },
     {
       termo: 'Adesão',
-      valor: (
-        <Valor abaixo={<span className="text-sm font-normal text-tinta-2">{pluralizar(d.carteira.moradores, 'morador', 'moradores')}</span>}>
-          {formatarPercentual(d.carteira.adesao)}
-        </Valor>
-      ),
+      valor: <Valor abaixo={pluralizar(d.carteira.moradores, 'morador', 'moradores')}>{formatarPercentual(d.carteira.adesao)}</Valor>,
     },
     {
       termo: 'Diálogos no período',
@@ -184,9 +202,7 @@ function numerosDaCarteira(d: Dados, dias: PeriodoDias): ItemDescricao[] {
     {
       termo: 'Levados ao síndico',
       valor: (
-        <Valor abaixo={<span className="text-sm font-normal text-tinta-2">{formatarNumero(d.sindico.direcionados)} direcionados</span>}>
-          {formatarNumero(d.sindico.levados)}
-        </Valor>
+        <Valor abaixo={`${formatarNumero(d.sindico.direcionados)} direcionados`}>{formatarNumero(d.sindico.levados)}</Valor>
       ),
     },
     {
@@ -195,7 +211,7 @@ function numerosDaCarteira(d: Dados, dias: PeriodoDias): ItemDescricao[] {
         <Valor
           abaixo={
             d.sindico.aguardandoMaisDe5Dias > 0 ? (
-              <span className="text-sm font-normal text-pendente">{formatarNumero(d.sindico.aguardandoMaisDe5Dias)} parados há mais de 5 dias</span>
+              <span className="text-pendente">{formatarNumero(d.sindico.aguardandoMaisDe5Dias)} parados há mais de 5 dias</span>
             ) : undefined
           }
         >
@@ -207,11 +223,7 @@ function numerosDaCarteira(d: Dados, dias: PeriodoDias): ItemDescricao[] {
     {
       termo: 'Chamados sem resposta há mais de 48 h',
       valor: (
-        <Valor
-          abaixo={<span className="text-sm font-normal text-tinta-2">{pluralizar(d.suporte.naoLidos, 'não lido', 'não lidos')}</span>}
-        >
-          {formatarNumero(d.suporte.semRespostaMaisDe48h)}
-        </Valor>
+        <Valor abaixo={pluralizar(d.suporte.naoLidos, 'não lido', 'não lidos')}>{formatarNumero(d.suporte.semRespostaMaisDe48h)}</Valor>
       ),
     },
   ]
@@ -220,6 +232,9 @@ function numerosDaCarteira(d: Dados, dias: PeriodoDias): ItemDescricao[] {
 // ───────────── Padrão: indicadores, gráficos e listas ─────────────
 
 function LayoutPadrao({ dados, dias, consulta }: PropsLayout) {
+  // Os totais somam os condomínios de demonstração: a conta deles vai junto dos números (como no Prédio).
+  const condominios = useCondominios()
+  const demonstracao = condominios.data?.filter((c) => c.demo).length
   if (consulta.isError) return <ErrorState erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} />
   if (!dados) return <CarregandoPadrao />
   const contra = `${dias} dias anteriores`
@@ -231,7 +246,10 @@ function LayoutPadrao({ dados, dias, consulta }: PropsLayout) {
           <Indicador
             rotulo="Condomínios"
             valor={dados.carteira.condominios}
-            detalhe={pluralizar(dados.carteira.unidades, 'unidade', 'unidades')}
+            detalhe={
+              (demonstracao ? `${formatarNumero(demonstracao)} de demonstração, ` : '') +
+              pluralizar(dados.carteira.unidades, 'unidade', 'unidades')
+            }
           />
           <Indicador
             rotulo="Adesão"

@@ -60,7 +60,9 @@ function FormularioEdicao({ dados }: { dados: CondominioDados }) {
   const [errosServidor, setErrosServidor] = useState<Record<string, string>>({})
   const paginaDoCondominio = `/odrcon/condominios/${dados.id}`
 
-  const erros: ErrosDados = { ...errosServidor, ...(tentou ? validarDados(valor) : {}) }
+  // O telefone gravado passa como está se ninguém o mudar (demonstração usa DDD 00).
+  const validar = (f: FormDados) => validarDados(f, dados.telefone)
+  const erros: ErrosDados = { ...errosServidor, ...(tentou ? validar(valor) : {}) }
 
   const mudar = (novo: FormDados) => {
     setErrosServidor((atual) =>
@@ -74,7 +76,7 @@ function FormularioEdicao({ dados }: { dados: CondominioDados }) {
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
     setTentou(true)
-    if (Object.keys(validarDados(valor)).length > 0) {
+    if (Object.keys(validar(valor)).length > 0) {
       focarPrimeiroErro(form.current)
       return
     }

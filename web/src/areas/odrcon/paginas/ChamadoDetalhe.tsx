@@ -122,7 +122,7 @@ function Conversa({ mensagens }: { mensagens: MensagemChamado[] }) {
                   {formatarDataHora(m.em)}
                 </time>
               </div>
-              <p className="mt-1.5 max-w-[72ch] text-base whitespace-pre-line text-tinta [overflow-wrap:anywhere]">
+              <p className="mt-1.5 max-w-[58ch] text-base whitespace-pre-line text-tinta [overflow-wrap:anywhere]">
                 {m.mensagem}
               </p>
             </li>
@@ -219,7 +219,7 @@ function Lateral({ chamado }: { chamado: Chamado }) {
     )
 
   return (
-    <aside className="divide-y divide-fio rounded-md border border-fio bg-superficie">
+    <aside aria-label="Detalhes do chamado" className="divide-y divide-fio rounded-md border border-fio bg-superficie">
       <section aria-labelledby={idSituacao} className="p-4 lg:p-5">
         <h2 id={idSituacao} className="text-lg font-semibold text-tinta">
           Situação
@@ -261,7 +261,7 @@ function Lateral({ chamado }: { chamado: Chamado }) {
             to={`/odrcon/condominios/${chamado.condominio.id}`}
             className="font-semibold text-marca decoration-marca/40 underline-offset-4 hover:underline"
           >
-            <NomeCondominio nome={chamado.condominio.nome} demo={chamado.condominio.demo} compacta />
+            <NomeCondominio nome={chamado.condominio.nome} demo={chamado.condominio.demo} compacta="celular" />
           </Link>
         </p>
         {local && <p className="text-sm text-tinta-2">{local}</p>}

@@ -14,6 +14,7 @@ import {
   Section,
   Skeleton,
   SkeletonTexto,
+  TextLink,
   type ItemDescricao,
 } from '@/components/ui'
 import { BarrasCategoria, Fachada, Indicador, SerieMensal } from '@/components/viz'
@@ -38,7 +39,7 @@ const SECOES = [
 
 export default function CondominioDetalhe() {
   const { id = '' } = useParams()
-  const { state } = useLocation()
+  const { state, search } = useLocation()
   const novo = (state as Partial<EstadoCondominioNovo> | null)?.novo === true
   const visual = useVisual()
   const painel = useCondominioPainel(id)
@@ -107,9 +108,11 @@ export default function CondominioDetalhe() {
         >
           Com o acesso, o síndico acompanha as mediações da SophIA e fala com a ODRCon pelo painel. Se ele já tem conta
           no portal, vincule em{' '}
-          <a href="#sindicos" className="font-medium text-marca underline decoration-marca/40 underline-offset-[0.2em] hover:decoration-marca">
+          {/* reloadDocument: o navegador segue a âncora sozinho (só muda o fragmento, sem recarregar)
+              e o Tab continua a partir da seção Síndicos. */}
+          <TextLink to={{ search, hash: 'sindicos' }} reloadDocument>
             Síndicos
-          </a>
+          </TextLink>
           .
         </Callout>
       )}
@@ -119,7 +122,7 @@ export default function CondominioDetalhe() {
           <a
             key={s.id}
             href={`#${s.id}`}
-            className="inline-flex min-h-8 items-center font-medium text-marca decoration-marca/40 underline-offset-4 hover:underline"
+            className="inline-flex min-h-8 items-center font-medium text-marca decoration-marca/40 underline-offset-4 hover:underline pointer-coarse:min-h-11"
           >
             {s.rotulo}
           </a>

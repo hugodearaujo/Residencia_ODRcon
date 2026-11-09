@@ -5,7 +5,7 @@ import type { Conta as ContaUsuario } from '@/api/tipos'
 import { Button, Checkbox, ErrorState, Field, Input, PageHeader, Section, SkeletonTexto, toast } from '@/components/ui'
 import { formatarTelefone } from '@/lib/formato'
 import { AvisoDeErro, EmailQuebravel, camposDoErro } from '../componentes/comum'
-import { mascararTelefoneBr, telefoneValido } from '../componentes/dadosCondominio'
+import { mascararTelefoneBr, telefoneAceito } from '../componentes/dadosCondominio'
 import { focarPrimeiroErro } from '../componentes/foco'
 
 export default function Conta() {
@@ -39,7 +39,8 @@ function FormDados({ conta }: { conta: ContaUsuario }) {
   const [tentou, setTentou] = useState(false)
   const servidor = camposDoErro(salvar.error)
   const nomeInvalido = nome.trim().length < 2 || nome.trim().length > 120
-  const telefoneInvalido = Boolean(telefone.trim()) && !telefoneValido(telefone)
+  // Só o telefone mudado é validado: o gravado passa como está, como no servidor.
+  const telefoneInvalido = Boolean(telefone.trim()) && !telefoneAceito(telefone, conta.telefone)
 
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
