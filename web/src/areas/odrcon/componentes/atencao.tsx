@@ -50,8 +50,20 @@ export function MotivosAtencao({
   )
 }
 
-/** "Precisam de atenção": condomínio e motivos, cada um levando ao condomínio. */
-export function ListaAtencao({ itens, className }: { itens: ItemAtencao[]; className?: string }) {
+/**
+ * "Precisam de atenção": condomínio e motivos, cada um levando ao condomínio. `compacta`: como a
+ * marca de demonstração aparece (padrão: só o ícone abaixo de 1024 px). Em coluna estreita, `true`
+ * deixa só o ícone sempre, para a etiqueta não empurrar o nome para várias linhas.
+ */
+export function ListaAtencao({
+  itens,
+  compacta = 'celular',
+  className,
+}: {
+  itens: ItemAtencao[]
+  compacta?: boolean | 'celular'
+  className?: string
+}) {
   return (
     <ul className={cx('divide-y divide-fio border-y border-fio', className)}>
       {itens.map((item) => (
@@ -62,7 +74,7 @@ export function ListaAtencao({ itens, className }: { itens: ItemAtencao[]; class
               to={`/odrcon/condominios/${item.condominioId}`}
               className="font-semibold text-tinta decoration-marca/50 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
             >
-              <NomeCondominio nome={item.nome} demo={item.demo} compacta="celular" />
+              <NomeCondominio nome={item.nome} demo={item.demo} compacta={compacta} />
             </Link>
             <ul className="mt-1 flex flex-col gap-0.5 text-base text-tinta-2">
               {item.motivos.map((motivo) => (

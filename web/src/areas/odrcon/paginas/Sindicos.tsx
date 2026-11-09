@@ -67,7 +67,8 @@ const COLUNAS: Coluna<SindicoLinha>[] = [
         <ul className="flex flex-col gap-0.5 max-lg:items-end">
           {s.condominios.map((c) => (
             <li key={c.id}>
-              <NomeCondominio nome={c.nome} demo={c.demo} compacta="celular" />
+              {/* Coluna estreita: a marca de demonstração fica só no ícone (com a dica e o texto para leitores de tela). */}
+              <NomeCondominio nome={c.nome} demo={c.demo} compacta />
             </li>
           ))}
         </ul>

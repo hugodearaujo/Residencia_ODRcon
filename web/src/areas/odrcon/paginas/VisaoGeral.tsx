@@ -128,7 +128,7 @@ function descricaoAtencao(dados: Dados): string {
     : `${pluralizar(dados.atencao.length, 'condomínio levantou', 'condomínios levantaram')} a bandeira.`
 }
 
-function Atencao({ dados }: { dados: Dados }) {
+function Atencao({ dados, compacta }: { dados: Dados; compacta?: boolean | 'celular' }) {
   if (dados.atencao.length === 0) {
     return (
       <EmptyState
@@ -139,7 +139,7 @@ function Atencao({ dados }: { dados: Dados }) {
       />
     )
   }
-  return <ListaAtencao itens={dados.atencao} />
+  return <ListaAtencao itens={dados.atencao} compacta={compacta} />
 }
 
 /**
@@ -305,7 +305,8 @@ function LayoutPadrao({ dados, dias, consulta }: PropsLayout) {
 
       <div className="mt-12 grid gap-x-10 gap-y-12 xl:grid-cols-3 xl:items-start">
         <Section titulo="Precisam de atenção" descricao={descricaoAtencao(dados)}>
-          <Atencao dados={dados} />
+          {/* Coluna de um terço no computador: a marca de demonstração fica só no ícone. */}
+          <Atencao dados={dados} compacta />
         </Section>
         <div className="grid min-w-0 gap-x-10 gap-y-12 md:grid-cols-2 xl:col-span-2">
         <Section titulo="Com o síndico" descricao={`Casos que pedem o síndico, nos últimos ${dias} dias.`}>

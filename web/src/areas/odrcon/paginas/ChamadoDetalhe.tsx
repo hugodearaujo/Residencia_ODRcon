@@ -261,7 +261,8 @@ function Lateral({ chamado }: { chamado: Chamado }) {
             to={`/odrcon/condominios/${chamado.condominio.id}`}
             className="font-semibold text-marca decoration-marca/40 underline-offset-4 hover:underline"
           >
-            <NomeCondominio nome={chamado.condominio.nome} demo={chamado.condominio.demo} compacta="celular" />
+            {/* Lateral estreita: a marca de demonstração fica só no ícone. */}
+            <NomeCondominio nome={chamado.condominio.nome} demo={chamado.condominio.demo} compacta />
           </Link>
         </p>
         {local && <p className="text-sm text-tinta-2">{local}</p>}
