@@ -26,6 +26,7 @@ import {
 import { formatarNumero } from '@/lib/formato'
 import { ROTULO_CATEGORIA_CHAMADO } from '@/lib/rotulos'
 import { FalarAgora } from '../componentes/FalarAgora'
+import { mostrarFaltas, useFocoNoErroDoServidor } from '../componentes/formulario'
 import { useCondominioAtual } from '../condominio'
 
 const CATEGORIAS = Object.keys(ROTULO_CATEGORIA_CHAMADO) as CategoriaChamado[]
@@ -157,7 +158,9 @@ function NovoChamado({
 }) {
   const idTitulo = useId()
   const navegar = useNavigate()
+  const formRef = useRef<HTMLFormElement>(null)
   const assuntoRef = useRef<HTMLInputElement>(null)
+  const categoriaRef = useRef<HTMLSelectElement>(null)
   const mensagemRef = useRef<HTMLTextAreaElement>(null)
   const abrir = useAbrirChamado(cid)
   const [assunto, setAssunto] = useState(inicial.assunto)
@@ -178,8 +181,9 @@ function NovoChamado({
       categoria: categoria ? undefined : 'Escolha uma categoria.',
       mensagem: mensagem.trim() ? undefined : 'Escreva a mensagem.',
     }
-    setLocal(faltas)
-    if (faltas.assunto || faltas.categoria || faltas.mensagem || !categoria) return
+    if (mostrarFaltas(faltas, setLocal, { assunto: assuntoRef, categoria: categoriaRef, mensagem: mensagemRef }) || !categoria) {
+      return
+    }
     abrir.mutate(
       { assunto: assunto.trim(), categoria, mensagem: mensagem.trim() },
       {
@@ -193,6 +197,7 @@ function NovoChamado({
 
   const erro = abrir.error
   const campo = (nome: string) => (eApiError(erro) ? erro.campo(nome) : undefined)
+  useFocoNoErroDoServidor(formRef, erro)
 
   return (
     <section aria-labelledby={idTitulo} className="rounded-md border border-fio bg-superficie p-4 sm:p-5 lg:p-6">
@@ -205,13 +210,13 @@ function NovoChamado({
         </div>
         <IconButton icone={X} rotulo="Fechar" onClick={aoFechar} className="-mt-1.5 -mr-1.5" />
       </div>
-      <form noValidate onSubmit={enviar} className="mt-5 flex flex-col gap-4">
+      <form ref={formRef} noValidate onSubmit={enviar} className="mt-5 flex flex-col gap-4">
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_16rem]">
           <Field rotulo="Assunto" erro={local.assunto ?? campo('assunto')}>
             <Input ref={assuntoRef} value={assunto} onChange={(e) => setAssunto(e.target.value)} maxLength={140} />
           </Field>
           <Field rotulo="Categoria" erro={local.categoria ?? campo('categoria')}>
-            <Select value={categoria} onChange={(e) => setCategoria(e.target.value as CategoriaChamado | '')}>
+            <Select ref={categoriaRef} value={categoria} onChange={(e) => setCategoria(e.target.value as CategoriaChamado | '')}>
               <option value="">Escolha</option>
               {CATEGORIAS.map((c) => (
                 <option key={c} value={c}>

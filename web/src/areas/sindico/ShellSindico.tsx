@@ -97,7 +97,7 @@ function TrocaCondominio({ celular }: { celular?: boolean }) {
           {nome}
           <ChevronsUpDown className="size-4 shrink-0 text-gravado-2" aria-hidden />
         </MenuTrigger>
-        <MenuContent align="start" className="w-[22rem]">
+        <MenuContent align="start" className="w-[min(22rem,calc(100vw-1rem))]">
           <MenuLabel>Seus condomínios</MenuLabel>
           {sessao.condominios.map((c) => (
             <MenuLinkItem key={c.id} to={caminhoEmOutroCondominio(pathname, c.id)} atual={c.id === condominio.id}>

@@ -22,6 +22,7 @@ import {
   type Coluna,
 } from '@/components/ui'
 import { pluralizar } from '@/lib/formato'
+import { mostrarFaltas } from './formulario'
 import { Interruptor } from './Interruptor'
 import { PlacaUnidade } from './Unidades'
 
@@ -134,12 +135,12 @@ export function AbaUnidades({
           <Field rotulo="Buscar unidade" className="w-full sm:w-56">
             <Input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: 304" />
           </Field>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex max-w-full min-w-0 flex-col gap-1.5">
             <span aria-hidden className="text-base font-medium text-tinta">
               Mostrar
             </span>
             <SegmentedControl<Mostrar>
-              className="min-h-11 lg:min-h-10"
+              className="min-h-11 max-w-full lg:min-h-10"
               rotulo="Mostrar unidades"
               valor={mostrar}
               aoMudar={setMostrar}
@@ -230,16 +231,15 @@ function PainelNovasUnidades({
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()
-    if (nomes.length === 0) {
-      setFalta('Informe pelo menos uma unidade.')
-      textoRef.current?.focus()
-      return
+    const faltas = {
+      nomes:
+        nomes.length === 0
+          ? 'Informe pelo menos uma unidade.'
+          : longas.length > 0
+            ? `O nome "${longas[0].slice(0, 20)}…" passa de 40 caracteres.`
+            : undefined,
     }
-    if (longas.length > 0) {
-      setFalta(`O nome "${longas[0].slice(0, 20)}…" passa de 40 caracteres.`)
-      return
-    }
-    setFalta(undefined)
+    if (mostrarFaltas(faltas, (f) => setFalta(f.nomes), { nomes: textoRef })) return
     criar.mutate(
       { nomes, tipo },
       {

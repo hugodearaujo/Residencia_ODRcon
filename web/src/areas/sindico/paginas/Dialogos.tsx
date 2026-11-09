@@ -1,6 +1,6 @@
 // Diálogos do condomínio: filtros na URL (?estado=A,B&tipo=&mes=&unidade=&pagina=), lista paginada no servidor.
 import { ChevronDown, MessagesSquare, SearchX, X } from 'lucide-react'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useId, useMemo } from 'react'
 import { useLocation } from 'react-router'
 import { useDialogos, useUnidades } from '@/api/sindico'
 import type { Estado, TipoDialogo } from '@/api/tipos'
@@ -118,6 +118,7 @@ export default function Dialogos() {
   })
   const unidades = useUnidades(cid)
   const colunas = useMemo(() => colunasDialogos(), [])
+  const idRotuloSituacao = useId()
 
   const pagina = consulta.data
   const filtrando = temFiltro(filtros)
@@ -144,13 +145,19 @@ export default function Dialogos() {
         descricao="Todas as mediações do condomínio. A conversa entre vizinhos é privada: aqui aparecem as unidades, as datas, a situação e o termo de aceite; o termo de acordo, quando há acordo."
       />
 
+      {/* Colunas só com lugar para "Todos os meses" (medido em rem): um filtro por linha com letra
+          grande ou em 320 px, dois no celular e no tablet estreito, quatro a partir de 768 px. */}
       <div
         role="search"
         aria-label="Filtrar diálogos"
-        className="mb-5 grid grid-cols-2 items-end gap-x-3 gap-y-4 sm:grid-cols-4 lg:flex lg:flex-wrap"
+        className="mb-5 grid grid-cols-1 items-end gap-x-3 gap-y-4 min-[23rem]:grid-cols-2 md:grid-cols-4 lg:flex lg:flex-wrap"
       >
-        <Field rotulo="Situação" className="col-span-2 sm:col-span-1 lg:w-60">
-          <SeletorSituacao valor={filtros.estados} aoMudar={(v) => mudar({ estado: v.join(',') })} />
+        <Field rotulo={<span id={idRotuloSituacao}>Situação</span>} className="col-span-full md:col-span-1 lg:w-60">
+          <SeletorSituacao
+            idRotulo={idRotuloSituacao}
+            valor={filtros.estados}
+            aoMudar={(v) => mudar({ estado: v.join(',') })}
+          />
         </Field>
         <Field rotulo="Tipo" className="lg:w-48">
           <Select value={filtros.tipo ?? ''} onChange={(e) => mudar({ tipo: e.target.value })}>
@@ -180,7 +187,7 @@ export default function Dialogos() {
           </Select>
         </Field>
         {filtrando && (
-          <Button variante="discreto" icone={X} onClick={limpar} className="justify-self-start sm:col-span-4">
+          <Button variante="discreto" icone={X} onClick={limpar} className="justify-self-start md:col-span-4">
             Limpar filtros
           </Button>
         )}
@@ -255,8 +262,22 @@ export default function Dialogos() {
 
 // ───────────── Situação (escolha múltipla) ─────────────
 
-function SeletorSituacao({ valor, aoMudar }: { valor: Estado[]; aoMudar: (estados: Estado[]) => void }) {
+/**
+ * Botão que abre a escolha das situações. O nome acessível junta o rótulo do campo e a escolha
+ * atual ("Situação Todas as situações"): o <label for> sozinho trocaria o texto do botão.
+ */
+function SeletorSituacao({
+  idRotulo,
+  valor,
+  aoMudar,
+}: {
+  idRotulo: string
+  valor: Estado[]
+  aoMudar: (estados: Estado[]) => void
+}) {
   const campo = useCampo()
+  const idResumo = useId()
+  const idLegenda = useId()
   const alternar = (estado: Estado, marcado: boolean) => {
     const proximo = marcado ? [...valor, estado] : valor.filter((e) => e !== estado)
     aoMudar(ESTADOS.filter((e) => proximo.includes(e)))
@@ -267,18 +288,23 @@ function SeletorSituacao({ valor, aoMudar }: { valor: Estado[]; aoMudar: (estado
         <button
           type="button"
           id={campo?.id}
+          aria-labelledby={`${idRotulo} ${idResumo}`}
           className={cx(CLASSE_CONTROLE, 'relative flex min-h-11 cursor-pointer items-center py-2 pr-10 text-left lg:min-h-10')}
         >
-          <span className="truncate">{resumoSituacoes(valor)}</span>
+          <span id={idResumo} className="min-w-0 text-pretty">
+            {resumoSituacoes(valor)}
+          </span>
           <ChevronDown
             className="pointer-events-none absolute top-1/2 right-3 size-[1.125rem] -translate-y-1/2 text-tinta-2"
             aria-hidden
           />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-[22rem] p-2">
+      <PopoverContent aria-labelledby={idLegenda} className="w-[22rem] p-2">
         <fieldset>
-          <legend className="px-2 pt-1 pb-1 text-sm text-tinta-2">Mostrar diálogos na situação</legend>
+          <legend id={idLegenda} className="px-2 pt-1 pb-1 text-sm text-tinta-2">
+            Mostrar diálogos na situação
+          </legend>
           {ESTADOS.map((estado) => {
             const Icone = ICONE_ESTADO[estado]
             return (

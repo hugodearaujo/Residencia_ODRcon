@@ -14,6 +14,7 @@ import {
 import type { MoradorLinha } from '@/api/tipos'
 import { Button, Callout, ConfirmDialog, Field, IconButton, Input, Select, toast } from '@/components/ui'
 import { digitos, formatarTelefone, mascararTelefone } from '@/lib/formato'
+import { mostrarFaltas, useFocoNoErroDoServidor } from './formulario'
 import { PlacaUnidade } from './Unidades'
 
 function erroDoCampo(erro: unknown, campo: string): string | undefined {
@@ -57,9 +58,13 @@ export function PainelCadastro({
   aoFechar: () => void
 }) {
   const idTitulo = useId()
+  const formRef = useRef<HTMLFormElement>(null)
   const nomeRef = useRef<HTMLInputElement>(null)
+  const unidadeRef = useRef<HTMLSelectElement>(null)
+  const telefoneRef = useRef<HTMLInputElement>(null)
   const { ativas, carregando } = useUnidadesAtivas(cid)
   const criar = useCriarMorador(cid)
+  useFocoNoErroDoServidor(formRef, criar.error)
   const [nome, setNome] = useState('')
   const [unidade, setUnidade] = useState(unidadeInicial ?? '')
   const [telefone, setTelefone] = useState('')
@@ -80,8 +85,7 @@ export function PainelCadastro({
       unidade: unidade ? undefined : 'Escolha a unidade.',
       telefone: telefoneValido(telefone) ? undefined : 'Informe o WhatsApp com DDD, como (79) 99999-0000.',
     }
-    setLocal(faltas)
-    if (faltas.nome || faltas.unidade || faltas.telefone) return
+    if (mostrarFaltas(faltas, setLocal, { nome: nomeRef, unidade: unidadeRef, telefone: telefoneRef })) return
     criar.mutate(
       { nome: nome.trim(), unidade, telefone },
       {
@@ -116,13 +120,13 @@ export function PainelCadastro({
         <IconButton icone={X} rotulo="Fechar o cadastro" onClick={aoFechar} className="-mt-1.5 -mr-1.5" />
       </div>
 
-      <form noValidate onSubmit={enviar} className="mt-5 flex flex-col gap-5">
+      <form ref={formRef} noValidate onSubmit={enviar} className="mt-5 flex flex-col gap-5">
         <div className="grid gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
           <Field rotulo="Nome" erro={local.nome ?? erroDoCampo(criar.error, 'nome')}>
             <Input ref={nomeRef} value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="off" maxLength={120} />
           </Field>
           <Field rotulo="Unidade" erro={local.unidade ?? erroDoCampo(criar.error, 'unidade')}>
-            <Select value={unidade} onChange={(e) => setUnidade(e.target.value)} disabled={carregando}>
+            <Select ref={unidadeRef} value={unidade} onChange={(e) => setUnidade(e.target.value)} disabled={carregando}>
               <option value="">{carregando ? 'Carregando…' : 'Escolha'}</option>
               {ativas.map((n) => (
                 <option key={n} value={n}>
@@ -133,6 +137,7 @@ export function PainelCadastro({
           </Field>
           <Field rotulo="WhatsApp com DDD" erro={local.telefone ?? erroDoCampo(criar.error, 'telefone')}>
             <Input
+              ref={telefoneRef}
               value={telefone}
               onChange={(e) => setTelefone(mascararTelefone(e.target.value))}
               inputMode="tel"
@@ -166,6 +171,9 @@ export function PainelEdicao({
 }) {
   const idTitulo = useId()
   const tituloRef = useRef<HTMLHeadingElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const nomeRef = useRef<HTMLInputElement>(null)
+  const telefoneRef = useRef<HTMLInputElement>(null)
   const [morador, setMorador] = useState(inicial)
   const [nome, setNome] = useState(inicial.nome)
   const telefoneInicial = inicial.telefone ? formatarTelefone(inicial.telefone) : ''
@@ -177,6 +185,7 @@ export function PainelEdicao({
   const editar = useEditarMorador(cid)
   const adicionar = useAdicionarUnidadeMorador(cid)
   const remover = useRemoverUnidadeMorador(cid)
+  useFocoNoErroDoServidor(formRef, editar.error)
 
   useEffect(() => {
     tituloRef.current?.focus()
@@ -197,8 +206,7 @@ export function PainelEdicao({
           ? 'Informe o WhatsApp com DDD, como (79) 99999-0000.'
           : undefined,
     }
-    setLocal(faltas)
-    if (faltas.nome || faltas.telefone) return
+    if (mostrarFaltas(faltas, setLocal, { nome: nomeRef, telefone: telefoneRef })) return
     editar.mutate(
       { userId: morador.userId, nome: nome.trim(), telefone: telefoneMexido ? telefone : telefoneOriginal },
       {
@@ -261,9 +269,9 @@ export function PainelEdicao({
       </div>
 
       <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <form noValidate onSubmit={salvar} className="flex flex-col gap-4">
+        <form ref={formRef} noValidate onSubmit={salvar} className="flex flex-col gap-4">
           <Field rotulo="Nome" erro={local.nome ?? erroDoCampo(editar.error, 'nome')}>
-            <Input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="off" maxLength={120} />
+            <Input ref={nomeRef} value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="off" maxLength={120} />
           </Field>
           <Field
             rotulo="WhatsApp"
@@ -272,6 +280,7 @@ export function PainelEdicao({
             erro={local.telefone ?? erroDoCampo(editar.error, 'telefone')}
           >
             <Input
+              ref={telefoneRef}
               value={telefone}
               onChange={(e) => setTelefone(mascararTelefone(e.target.value))}
               inputMode="tel"

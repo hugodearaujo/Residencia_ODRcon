@@ -1,7 +1,7 @@
 // Regimento interno e estatuto: versão em vigor, histórico e publicação de versão nova.
 // Publicar cria a versão seguinte e desativa a anterior (no servidor, numa transação).
 import { BookText, Eye, FilePlus2, History, Sparkles, X } from 'lucide-react'
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { eApiError } from '@/api/http'
 import { usePublicarRegra, useRegras, useVersoesRegras } from '@/api/sindico'
 import type { Documento, TipoDocumento } from '@/api/tipos'
@@ -29,6 +29,7 @@ import { cx } from '@/lib/cx'
 import { diaNoFuso, formatarData, formatarDataHora } from '@/lib/formato'
 import { ROTULO_TIPO_DOCUMENTO } from '@/lib/rotulos'
 import { useFiltrosUrl } from '@/lib/url'
+import { mostrarFaltas, useFocoNoErroDoServidor } from '../componentes/formulario'
 import { useCondominioAtual } from '../condominio'
 
 const TIPOS: TipoDocumento[] = ['regimento', 'estatuto']
@@ -241,6 +242,9 @@ function Editor({
   const [vigencia, setVigencia] = useState(diaNoFuso() ?? '')
   const [conteudo, setConteudo] = useState(atual?.conteudo ?? '')
   const [local, setLocal] = useState<{ titulo?: string; conteudo?: string }>({})
+  const formRef = useRef<HTMLFormElement>(null)
+  const tituloRef = useRef<HTMLInputElement>(null)
+  const conteudoRef = useRef<HTMLTextAreaElement>(null)
   const proxima = (atual?.versao ?? 0) + 1
   const igual = atual !== null && conteudo.trim() === atual.conteudo.trim() && titulo.trim() === atual.titulo.trim()
 
@@ -250,8 +254,7 @@ function Editor({
       titulo: titulo.trim() ? undefined : 'Informe o título.',
       conteudo: conteudo.trim() ? undefined : 'O texto não pode ficar vazio.',
     }
-    setLocal(faltas)
-    if (faltas.titulo || faltas.conteudo) return
+    if (mostrarFaltas(faltas, setLocal, { titulo: tituloRef, conteudo: conteudoRef })) return
     publicar.mutate(
       { tipo, titulo: titulo.trim(), conteudo, dataVigencia: vigencia || null },
       {
@@ -268,6 +271,7 @@ function Editor({
 
   const erro = publicar.error
   const geral = erro && !(eApiError(erro) && erro.status === 400 && Object.keys(erro.campos).length > 0)
+  useFocoNoErroDoServidor(formRef, erro)
 
   return (
     <section aria-labelledby={idTitulo} className="max-w-[80ch]">
@@ -278,10 +282,10 @@ function Editor({
         A SophIA passa a usar a nova versão nas próximas mediações.
         {atual && ` A versão ${atual.versao} continua guardada no histórico.`}
       </Callout>
-      <form noValidate onSubmit={enviar} className="mt-6 flex flex-col gap-5">
+      <form ref={formRef} noValidate onSubmit={enviar} className="mt-6 flex flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
           <Field rotulo="Título" erro={local.titulo ?? (eApiError(erro) ? erro.campo('titulo') : undefined)}>
-            <Input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={200} />
+            <Input ref={tituloRef} value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={200} />
           </Field>
           <Field rotulo="Em vigor a partir de" opcional erro={eApiError(erro) ? erro.campo('dataVigencia') : undefined}>
             <Input type="date" value={vigencia} onChange={(e) => setVigencia(e.target.value)} />
@@ -292,7 +296,13 @@ function Editor({
           ajuda={atual ? 'Começa com o texto em vigor: altere o que mudou. As quebras de linha são mantidas.' : 'Cole o texto completo. As quebras de linha são mantidas.'}
           erro={local.conteudo ?? (eApiError(erro) ? erro.campo('conteudo') : undefined)}
         >
-          <Textarea rows={22} value={conteudo} onChange={(e) => setConteudo(e.target.value)} className="leading-7" />
+          <Textarea
+            ref={conteudoRef}
+            rows={22}
+            value={conteudo}
+            onChange={(e) => setConteudo(e.target.value)}
+            className="leading-7"
+          />
         </Field>
         {geral && <Callout tom="erro">{eApiError(erro) ? erro.erro : 'Algo deu errado. Tente de novo.'}</Callout>}
         {igual && <p className="text-sm text-tinta-2">O texto ainda é igual ao da versão em vigor.</p>}

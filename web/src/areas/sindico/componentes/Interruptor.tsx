@@ -45,10 +45,11 @@ export function Interruptor({
           ligado ? 'border-marca bg-marca' : 'border-fio-controle bg-superficie-2 group-hover:border-tinta-2',
         )}
       >
+        {/* O botão desliza por translate (composto na GPU), não por left. */}
         <span
           className={cx(
-            'absolute top-1/2 flex size-[1.125rem] -translate-y-1/2 items-center justify-center rounded-full transition-[left,background-color] duration-150 ease-out',
-            ligado ? 'left-[1.0625rem] bg-superficie' : 'left-0.5 bg-fio-controle',
+            'absolute top-1/2 left-0.5 flex size-[1.125rem] -translate-y-1/2 items-center justify-center rounded-full transition-[translate,background-color] duration-150 ease-out',
+            ligado ? 'translate-x-[0.9375rem] bg-superficie' : 'translate-x-0 bg-fio-controle',
           )}
         >
           {carregando && <LoaderCircle className={cx('size-3 animate-spin', ligado ? 'text-marca' : 'text-superficie')} />}

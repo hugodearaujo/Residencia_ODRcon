@@ -1,7 +1,7 @@
 // Chamado de suporte: a conversa com a ODRCon e a resposta. Abrir marca como lido (useChamado).
 // Responder um chamado resolvido faz ele voltar a ficar aberto (no servidor).
 import { CircleCheck, Headset, SearchX, Send, UserRound } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { eApiError } from '@/api/http'
 import { useChamado, useResponderChamado } from '@/api/sindico'
@@ -25,6 +25,7 @@ import {
 import { formatarDataHora, formatarNumero } from '@/lib/formato'
 import { ROTULO_CATEGORIA_CHAMADO } from '@/lib/rotulos'
 import { FalarAgora } from '../componentes/FalarAgora'
+import { mostrarFaltas, useFocoNoErroDoServidor } from '../componentes/formulario'
 import { Transcricao, type EntradaTranscricao } from '../componentes/Transcricao'
 import { useCondominioAtual } from '../condominio'
 
@@ -132,14 +133,14 @@ function Resposta({ cid, c }: { cid: string; c: Chamado }) {
   const responder = useResponderChamado(cid)
   const [mensagem, setMensagem] = useState('')
   const [falta, setFalta] = useState<string | undefined>()
+  const formRef = useRef<HTMLFormElement>(null)
+  const mensagemRef = useRef<HTMLTextAreaElement>(null)
+  useFocoNoErroDoServidor(formRef, responder.error)
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()
-    if (!mensagem.trim()) {
-      setFalta('Escreva a mensagem.')
-      return
-    }
-    setFalta(undefined)
+    const faltas = { mensagem: mensagem.trim() ? undefined : 'Escreva a mensagem.' }
+    if (mostrarFaltas(faltas, (f) => setFalta(f.mensagem), { mensagem: mensagemRef })) return
     responder.mutate(
       { id: c.id, mensagem: mensagem.trim() },
       {
@@ -156,13 +157,19 @@ function Resposta({ cid, c }: { cid: string; c: Chamado }) {
 
   const erro = responder.error
   return (
-    <form noValidate onSubmit={enviar} className="flex flex-col gap-3">
+    <form ref={formRef} noValidate onSubmit={enviar} className="flex flex-col gap-3">
       <Field
         rotulo={c.status === 'resolvido' ? 'Responder e reabrir' : 'Sua resposta'}
         ajuda={`${formatarNumero(mensagem.length)} de ${formatarNumero(LIMITE_MENSAGEM)} caracteres`}
         erro={falta ?? (eApiError(erro) ? erro.campo('mensagem') : undefined)}
       >
-        <Textarea rows={5} value={mensagem} onChange={(e) => setMensagem(e.target.value)} maxLength={LIMITE_MENSAGEM} />
+        <Textarea
+          ref={mensagemRef}
+          rows={5}
+          value={mensagem}
+          onChange={(e) => setMensagem(e.target.value)}
+          maxLength={LIMITE_MENSAGEM}
+        />
       </Field>
       {erro && !(eApiError(erro) && erro.campo('mensagem')) && (
         <Callout tom="erro">{eApiError(erro) ? erro.erro : 'Algo deu errado. Tente de novo.'}</Callout>

@@ -2,7 +2,7 @@
 
 import type { UseQueryResult } from '@tanstack/react-query'
 import { ArrowDownRight, ArrowUpRight, CircleCheck, Equal, MessagesSquare, Sparkle, X } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { useDialogos } from '@/api/sindico'
 import type { DialogoLinha, ItemComVoce, Pagina, ResumoSindico, UnidadePredio } from '@/api/tipos'
@@ -13,6 +13,7 @@ import {
   ErrorState,
   IconButton,
   Select,
+  Skeleton,
   SkeletonTexto,
   StatusBadge,
   Table,
@@ -33,6 +34,7 @@ import {
 } from '@/lib/formato'
 import { ESTADOS_ABERTOS, rotuloOrigem } from '@/lib/rotulos'
 import { colunasDialogos, rotuloLinkDialogo } from './colunasDialogos'
+import type { FormaPredio } from './lembranca'
 import { Idade } from './marcas'
 import { ParDeUnidades, PlacaUnidade } from './Unidades'
 import { estadoVolta } from './voltar'
@@ -52,10 +54,12 @@ export function SeletorMes({ mes, aoMudar, className }: { mes: string; aoMudar: 
   const atual = mesAtual()
   const meses = Array.from({ length: 12 }, (_, i) => deslocarMes(atual, -i))
   if (!meses.includes(mes)) meses.push(mes)
+  // No celular o seletor fica com a largura do texto (com letra grande, desce para baixo de
+  // "Mês" em vez de passar da tela); a partir de 640 px, a largura fixa de sempre.
   return (
-    <label className={cx('flex items-center gap-2 text-sm text-tinta-2', className)}>
+    <label className={cx('flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-tinta-2', className)}>
       <span>Mês</span>
-      <Select value={mes} onChange={(e) => aoMudar(e.target.value)} className="w-52">
+      <Select value={mes} onChange={(e) => aoMudar(e.target.value)} className="w-auto sm:w-52">
         {meses.map((m) => (
           <option key={m} value={m}>
             {maiuscula(formatarMesExtenso(m))}
@@ -114,16 +118,66 @@ export function Novidades({ cid, resumo }: { cid: string; resumo: ResumoSindico 
 
 // ───────────── Com você agora ─────────────
 
+/** Quantos casos "Com você agora" lista antes do "E mais N esperando você". */
+export const LIMITE_COM_VOCE = 5
+
+/** Linhas que a lista vai mostrar (para o esqueleto da próxima visita). */
+export function linhasComVoce(itens: ItemComVoce[] | undefined, limite = LIMITE_COM_VOCE): number {
+  return Math.min((itens ?? []).filter((i) => i.vezDe === 'SINDICO').length, limite)
+}
+
+/** Esqueleto com a forma da lista: uma linha por caso que estava com você na última visita. */
+function EsqueletoComVoce({ linhas }: { linhas: number }) {
+  return (
+    <div role="status" className="flex flex-col gap-3">
+      <span className="sr-only">Carregando o que está com você…</span>
+      {linhas === 0 ? (
+        <p aria-hidden className="flex h-6 items-center">
+          <Skeleton className="h-4 w-56" />
+        </p>
+      ) : (
+        <ul aria-hidden className="divide-y divide-fio border-y border-fio">
+          {Array.from({ length: linhas }, (_, i) => (
+            <li key={i} className="flex items-start gap-3 py-3">
+              <Skeleton className="h-6 w-14" />
+              <span className="flex flex-1 flex-col">
+                <span className="flex h-6 items-center">
+                  <Skeleton className="h-4 w-40 max-w-full" />
+                </span>
+                <span className="flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-52 max-w-full" />
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p aria-hidden className="flex h-5 items-center">
+        <Skeleton className="h-3.5 w-48" />
+      </p>
+    </div>
+  )
+}
+
 export function ComVoceAgora({
   cid,
   consulta,
-  limite = 5,
+  limite = LIMITE_COM_VOCE,
+  linhasEsqueleto,
 }: {
   cid: string
   consulta: UseQueryResult<ItemComVoce[]>
   limite?: number
+  /** Linhas da última visita: o esqueleto desenha a lista com elas. */
+  linhasEsqueleto?: number
 }) {
-  if (consulta.isPending) return <SkeletonTexto linhas={3} rotulo="Carregando o que está com você…" />
+  if (consulta.isPending) {
+    return linhasEsqueleto === undefined ? (
+      <SkeletonTexto linhas={3} rotulo="Carregando o que está com você…" />
+    ) : (
+      <EsqueletoComVoce linhas={linhasEsqueleto} />
+    )
+  }
   if (consulta.isError) return <ErrorState erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} />
   const itens = consulta.data
   const suaVez = itens.filter((i) => i.vezDe === 'SINDICO')
@@ -169,17 +223,19 @@ export function ComVoceAgora({
 
 // ───────────── O mês em números ─────────────
 
+const CLASSE_VARIACAO_SEM_DADO = 'text-sm font-normal text-pretty text-tinta-2 hyphens-auto [overflow-wrap:anywhere]'
+
 /**
  * Variação da taxa contra o trecho comparado (`comparacao.rotulo`): "1 a 6 de outubro" no mês em
  * curso, em que o anterior foi contado só até o mesmo dia e hora; "outubro" num mês fechado.
  */
 function VariacaoTaxa({ atual, anterior, contra }: { atual: number | null; anterior: number | null; contra: string }) {
   if (atual === null) {
-    return <span className="text-sm font-normal text-tinta-2">nenhum encerrado no mês</span>
+    return <span className={CLASSE_VARIACAO_SEM_DADO}>nenhum encerrado no mês</span>
   }
   if (anterior === null) {
     return (
-      <span className="text-sm font-normal text-tinta-2">
+      <span className={CLASSE_VARIACAO_SEM_DADO}>
         <span aria-hidden>sem encerrados em {contra}</span>
         <span className="sr-only">sem diálogos encerrados em {contra} para comparar</span>
       </span>
@@ -191,11 +247,21 @@ function VariacaoTaxa({ atual, anterior, contra }: { atual: number | null; anter
   const Icone = variacao.sentido === 'subiu' ? ArrowUpRight : variacao.sentido === 'caiu' ? ArrowDownRight : Equal
   const cor =
     variacao.avaliacao === 'bom' ? 'text-acordo' : variacao.avaliacao === 'ruim' ? 'text-sem-acordo' : 'text-tinta-2'
+  // A seta diz o sentido e a palavra diz se é bom ou ruim ("· melhora"), não só a cor. Em
+  // coluna estreita a frase quebra em linhas alinhadas à direita; a seta vai dentro do texto,
+  // junto da primeira palavra (só se separa dela se nem as duas couberem numa linha). Com letra
+  // muito grande, a palavra que não cabe é hifenizada em vez de passar da tela.
   return (
-    <span className={cx('inline-flex items-center gap-1 text-sm font-normal', cor)}>
-      <Icone className="size-4 shrink-0" strokeWidth={2.25} aria-hidden />
-      <span aria-hidden>{variacao.texto}</span>
-      <span className="sr-only">{variacao.falado}</span>
+    <span className={cx('block max-w-full text-sm font-normal text-pretty hyphens-auto [overflow-wrap:anywhere]', cor)}>
+      <span aria-hidden>
+        <Icone className="mr-1 inline-block size-4 align-[-0.1875em]" strokeWidth={2.25} />
+        {variacao.texto}
+        {/* o ponto fica preso à palavra (espaço sem quebra); a linha pode quebrar antes dele */}
+        {variacao.julgamento && ` · ${variacao.julgamento}`}
+      </span>
+      <span className="sr-only">
+        {variacao.julgamento ? `${variacao.falado}, ${variacao.julgamento}` : variacao.falado}
+      </span>
     </span>
   )
 }
@@ -212,7 +278,7 @@ export function MesEmNumeros({ resumo }: { resumo: ResumoSindico }) {
       id: 'taxa',
       termo: 'Taxa de acordo',
       valor: (
-        <span className="flex flex-col items-end">
+        <span className="flex min-w-0 flex-col items-end">
           <span>{formatarPercentual(m.taxaAcordo)}</span>
           <VariacaoTaxa atual={m.taxaAcordo} anterior={resumo.mesAnterior.taxaAcordo} contra={resumo.comparacao.rotulo} />
         </span>
@@ -235,37 +301,88 @@ export function MesEmNumeros({ resumo }: { resumo: ResumoSindico }) {
 
 // ───────────── Unidade escolhida na fachada ─────────────
 
+/** "smooth", ou "auto" para quem pediu menos movimento ao sistema. */
+export function rolagemSuave(): ScrollBehavior {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+}
+
+const MAX_ATIVOS_NO_PAINEL = 5
+
+/** Lista "Em andamento" do painel enquanto carrega, já com o número de linhas que virá. */
+function EsqueletoAtivos({ quantos }: { quantos: number }) {
+  if (quantos === 0) {
+    return (
+      <p aria-hidden className="flex h-6 items-center">
+        <Skeleton className="h-4 w-64 max-w-full" />
+      </p>
+    )
+  }
+  return (
+    <>
+      <p aria-hidden className="mb-2 flex h-5 items-center">
+        <Skeleton className="h-3.5 w-24" />
+      </p>
+      <ul aria-hidden className="divide-y divide-fio border-y border-fio">
+        {Array.from({ length: quantos }, (_, i) => (
+          <li key={i} className="flex items-center justify-between gap-3 py-2.5">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-6 w-28" />
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
 export function UnidadeNaFachada({
+  id,
   cid,
   unidade,
   aoFechar,
+  pedidoDeFoco,
   className,
 }: {
+  /** Para a fachada apontar a unidade escolhida para este painel (aria-controls). */
+  id?: string
   cid: string
   unidade: UnidadePredio
   aoFechar: () => void
+  /**
+   * Ligado quando a pessoa acabou de escolher a unidade: no celular, onde o painel fica abaixo
+   * do prédio, o foco vai para ele (o painel é desligado depois de usado).
+   */
+  pedidoDeFoco?: RefObject<boolean>
   className?: string
 }) {
   const ref = useRef<HTMLElement>(null)
-  // No celular o painel nasce abaixo do prédio: traz para a vista sem tirar o foco da janela.
+  const tituloRef = useRef<HTMLHeadingElement>(null)
+  const idTitulo = useId()
+  // No celular o painel nasce abaixo do prédio: traz para a vista e, se veio de uma escolha,
+  // leva o foco junto (a janela escolhida sairia da tela com o foco nela).
   useEffect(() => {
-    if (window.matchMedia('(max-width: 1023.98px)').matches) {
-      ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-    }
+    const pedido = pedidoDeFoco?.current ?? false
+    if (pedidoDeFoco) pedidoDeFoco.current = false
+    if (!window.matchMedia('(max-width: 1023.98px)').matches) return
+    if (pedido) tituloRef.current?.focus({ preventScroll: true })
+    ref.current?.scrollIntoView({ block: 'nearest', behavior: rolagemSuave() })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const ativos = useDialogos(cid, { unidade: unidade.nome, estado: ESTADOS_ABERTOS, tamanho: 5 })
+  const ativos = useDialogos(cid, { unidade: unidade.nome, estado: ESTADOS_ABERTOS, tamanho: MAX_ATIVOS_NO_PAINEL })
   const volta = estadoVolta(`/sindico/${cid}?unidade=${encodeURIComponent(unidade.nome)}`, 'Visão geral')
   const lista = ativos.data?.itens ?? []
   const nome = encodeURIComponent(unidade.nome)
   return (
     <section
       ref={ref}
-      aria-label={`Unidade ${unidade.nome}`}
+      id={id}
+      aria-labelledby={idTitulo}
       className={cx('min-w-0 rounded-md border border-fio bg-superficie p-4 sm:p-5', className)}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <PlacaUnidade nome={unidade.nome} tamanho="lg" />
+          <h2 id={idTitulo} ref={tituloRef} tabIndex={-1} className="flex focus:outline-none">
+            <PlacaUnidade nome={unidade.nome} tamanho="lg" />
+          </h2>
           <div className="text-sm text-tinta-2">
             <p>
               {unidade.moradores === 0
@@ -279,7 +396,10 @@ export function UnidadeNaFachada({
       </div>
       <div className="mt-4">
         {ativos.isPending ? (
-          <SkeletonTexto linhas={2} />
+          <div role="status">
+            <span className="sr-only">Carregando os diálogos da unidade…</span>
+            <EsqueletoAtivos quantos={Math.min(unidade.dialogosAtivos, MAX_ATIVOS_NO_PAINEL)} />
+          </div>
         ) : ativos.isError ? (
           <ErrorState erro={ativos.error} aoTentarDeNovo={() => void ativos.refetch()} />
         ) : lista.length === 0 ? (
@@ -310,6 +430,33 @@ export function UnidadeNaFachada({
         <TextLink to={`/sindico/${cid}/moradores?unidade=${nome}`}>Moradores da unidade</TextLink>
       </p>
     </section>
+  )
+}
+
+// ───────────── O prédio enquanto carrega ─────────────
+
+/**
+ * Esqueleto da fachada. Com a medida da última visita (mesma tela), reserva a altura exata e
+ * desenha as torres na proporção dos finais; sem ela, um bloco do tamanho de um prédio baixo.
+ */
+export function EsqueletoPredio({ altura, forma }: { altura?: number; forma?: FormaPredio }) {
+  const torres = altura !== undefined && forma && forma.torres.length > 0 ? forma.torres : null
+  return (
+    <div role="status" className="flex flex-col items-center gap-3" style={altura !== undefined ? { height: altura } : undefined}>
+      <span className="sr-only">Carregando o prédio…</span>
+      {torres ? (
+        <span aria-hidden className="flex min-h-0 w-full max-w-xl flex-1 items-stretch justify-center gap-[18px]">
+          {torres.map((finais, i) => (
+            <span key={i} className="block min-w-12" style={{ flex: `${finais} 1 0`, maxWidth: `${finais * 4}rem` }}>
+              <Skeleton className="h-full w-full" />
+            </span>
+          ))}
+        </span>
+      ) : (
+        <Skeleton className={altura !== undefined ? 'min-h-0 w-56 flex-1' : 'h-80 w-56'} />
+      )}
+      <Skeleton className="h-4 w-3/4 shrink-0" />
+    </div>
   )
 }
 

@@ -1,6 +1,6 @@
 // Moradores e unidades. Filtros na URL (?busca=&unidade=&aba=unidades); cadastro e edição em linha.
 import { Building2, Pencil, Plus, SearchX, UserPlus, Users, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useMoradores, usePredio, useUnidades } from '@/api/sindico'
 import type { MoradorLinha, Predio } from '@/api/tipos'
 import {
@@ -130,6 +130,7 @@ function AbaMoradores({
   const predio = usePredio(cid)
   const [texto, setTexto] = useState(busca)
   const [fachadaAberta, setFachadaAberta] = useState(fachadaAbertaInicial)
+  const idEscolhida = useId()
 
   // A busca vai para a URL 300 ms depois da última tecla; a URL (voltar, limpar) manda no campo.
   useEffect(() => {
@@ -185,7 +186,7 @@ function AbaMoradores({
       cabecalho: 'WhatsApp',
       celula: (m) =>
         m.telefone ? (
-          <span className="whitespace-nowrap">{formatarTelefone(m.telefone)}</span>
+          <Telefone numero={formatarTelefone(m.telefone)} />
         ) : (
           <span className="text-tinta-2">Sem telefone</span>
         ),
@@ -274,9 +275,11 @@ function AbaMoradores({
             predio={predio.data}
             compacta
             unidadeSelecionada={unidade || undefined}
+            idPainelUnidade={idEscolhida}
             aoSelecionarUnidade={(u) => mudar({ unidade: u.nome === unidade ? '' : u.nome })}
           />
           <UnidadeEscolhida
+            id={idEscolhida}
             cid={cid}
             predio={predio.data}
             unidade={unidade}
@@ -364,13 +367,28 @@ function AbaMoradores({
   )
 }
 
+/** "(79) 99999-0000" que só quebra no espaço depois do DDD, nunca no meio do número. */
+function Telefone({ numero }: { numero: string }) {
+  const espaco = numero.indexOf(' ')
+  if (espaco < 0) return <span className="whitespace-nowrap">{numero}</span>
+  return (
+    <span>
+      <span className="whitespace-nowrap">{numero.slice(0, espaco)}</span>{' '}
+      <span className="whitespace-nowrap">{numero.slice(espaco + 1)}</span>
+    </span>
+  )
+}
+
 function UnidadeEscolhida({
+  id,
   cid,
   predio,
   unidade,
   aoCadastrar,
   aoLimpar,
 }: {
+  /** Para a fachada apontar a unidade escolhida para este painel (aria-controls). */
+  id?: string
   cid: string
   predio: Predio
   unidade: string
@@ -380,12 +398,12 @@ function UnidadeEscolhida({
   const u = acharUnidade(predio, unidade)
   const semMorador = predio.totais.unidades - predio.totais.comMorador
   return (
-    <div aria-live="polite" className="flex flex-col gap-3 lg:border-l lg:border-fio lg:pl-8">
+    <div id={id} aria-live="polite" className="flex flex-col gap-3 lg:border-l lg:border-fio lg:pl-8">
       {!u ? (
         <>
           <h2 className="text-lg font-semibold text-tinta">Escolha uma unidade</h2>
           <p className="text-base text-tinta-2">
-            Toque numa janela para ver só os moradores dela. Janela acesa: unidade com morador cadastrado; apagada:
+            Escolha uma janela para ver só os moradores dela. Janela acesa: unidade com morador cadastrado; apagada:
             ninguém cadastrado ainda.
           </p>
           {semMorador > 0 && (

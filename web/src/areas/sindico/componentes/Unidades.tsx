@@ -84,8 +84,15 @@ export function ParDeUnidades({
   tamanho?: TamanhoPlaca
   className?: string
 }) {
+  // Sem lugar (letra grande no celular), a segunda placa desce em vez de passar da tela.
   return (
-    <span className={cx('inline-flex items-center', tamanho === 'lg' ? 'gap-2.5' : 'gap-1.5', className)}>
+    <span
+      className={cx(
+        'inline-flex max-w-full flex-wrap items-center gap-y-1',
+        tamanho === 'lg' ? 'gap-x-2.5' : 'gap-x-1.5',
+        className,
+      )}
+    >
       <PlacaUnidade nome={dialogo.unidadeRequerente} tamanho={tamanho} />
       <ArrowRight className={cx('shrink-0 text-tinta-3', TAMANHO_SETA[tamanho])} aria-hidden />
       <span className="sr-only">com</span>

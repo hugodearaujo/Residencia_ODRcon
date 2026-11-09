@@ -2,9 +2,9 @@
 // "Padrão" (painel clássico de indicadores). Mês dos números na URL (?mes=), unidade escolhida
 // na fachada também (?unidade=). Sem ?mes= o resumo é o do mês atual (mesmo cache do menu).
 import { Building2 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useComVoce, useDialogos, usePredio, useResumo } from '@/api/sindico'
-import type { Comparacao, ItemComVoce, PontoSerie, ResumoSindico } from '@/api/tipos'
+import type { Comparacao, ItemComVoce, PontoSerie, ResumoSindico, UnidadePredio } from '@/api/tipos'
 import {
   EmptyState,
   ErrorState,
@@ -19,10 +19,11 @@ import {
 } from '@/components/ui'
 import { Fachada, Indicador, SerieMensal, type PontoHistorico } from '@/components/viz'
 import { cx } from '@/lib/cx'
-import { formatarMesCurto, formatarMesExtenso, formatarRelativo, mesAtual } from '@/lib/formato'
+import { formatarMesCurto, formatarMesExtenso, formatarRelativo, mesAtual, pluralizar } from '@/lib/formato'
 import { rotuloOrigem } from '@/lib/rotulos'
 import { useFiltrosUrl } from '@/lib/url'
 import { useVisual } from '@/lib/visual'
+import { useLembrancaVisao, useMidia } from '../componentes/lembranca'
 import { Idade, OrigemBadge } from '../componentes/marcas'
 import { acharUnidade } from '../componentes/predio'
 import { nomeUnidade, PlacaUnidade } from '../componentes/Unidades'
@@ -30,9 +31,12 @@ import { estadoVolta } from '../componentes/voltar'
 import {
   ComVoceAgora,
   DialogosRecentes,
+  EsqueletoPredio,
+  linhasComVoce,
   MesEmNumeros,
   nomeDoMes,
   Novidades,
+  rolagemSuave,
   SeletorMes,
   temNovidades,
   UnidadeNaFachada,
@@ -153,6 +157,15 @@ function BlocoResumo({
 
 // ───────────── Prédio ─────────────
 
+/** O que a pessoa ouve ao escolher uma unidade: só contagens, nunca o que foi dito. */
+function avisoDaUnidade(u: UnidadePredio, aoLado: boolean): string {
+  const dialogos =
+    u.dialogosAtivos === 0
+      ? 'nenhum diálogo em andamento'
+      : pluralizar(u.dialogosAtivos, 'diálogo em andamento', 'diálogos em andamento')
+  return `Unidade ${u.nome} aberta${aoLado ? ' ao lado' : ''}: ${dialogos}.`
+}
+
 function VisaoPredio({
   cid,
   resumo,
@@ -167,10 +180,67 @@ function VisaoPredio({
   const escolhida = acharUnidade(predio.data, unidade)
   const semDialogos = recentes.data?.total === 0
   const comparacao = comparacaoDoMes(resumo, mesTela)
+  const largo = useMidia('(min-width: 1024px)')
+  const { lembrada, medirComVoce, medirPredio, lembrarForma } = useLembrancaVisao(cid)
+  const idPainel = useId()
+  const [aviso, setAviso] = useState('')
+  const pedidoDeFoco = useRef(false)
+
+  const linhas = linhasComVoce(comVoce.data)
+  const refComVoce = useMemo(() => medirComVoce(linhas), [medirComVoce, linhas])
+  useEffect(() => {
+    if (predio.data) lembrarForma(predio.data)
+  }, [predio.data, lembrarForma])
+
+  // Nada pula quando os dados chegam (CLS): uma seção só entra na tela quando o que vem antes
+  // dela já tem a altura final, porque chegou ou porque a altura ficou guardada da última
+  // visita nesta tela (esqueleto do tamanho certo). Na primeira visita, no celular, o prédio
+  // espera "Com você agora" e o resumo (que pode pôr "Desde a sua última visita" no topo), e o
+  // que vem depois do prédio espera o prédio. No computador, a coluna da direita espera o
+  // painel da unidade da URL, os números esperam "Com você agora" e os diálogos recentes, embaixo
+  // da grade, esperam as duas colunas.
+  const comVoceFirme = !comVoce.isPending || lembrada.comVoce !== undefined
+  const predioFirme = !predio.isPending || lembrada.predio !== undefined
+  const resumoPronto = !resumo.isPending
+  const unidadeIncerta = unidade !== '' && predio.isPending
+  const mostrarComVoce = !largo || !unidadeIncerta
+  const mostrarPredio = largo || (comVoceFirme && resumoPronto)
+  const mostrarMes =
+    mostrarComVoce && comVoceFirme && resumoPronto && (largo || (mostrarPredio && predioFirme && !unidadeIncerta))
+  const mostrarRecentes = mostrarMes && predioFirme && !unidadeIncerta
+
+  const tipo = predio.data?.tipo ?? lembrada.forma?.tipo ?? 'TORRES'
+  const temUnidades = predio.data ? predio.data.totais.unidades > 0 : true
+
+  const escolher = (u: UnidadePredio) => {
+    if (u.nome === escolhida?.nome) {
+      mudarUnidade('')
+      setAviso(`Unidade ${u.nome} fechada.`)
+      return
+    }
+    pedidoDeFoco.current = !largo
+    mudarUnidade(u.nome)
+    setAviso(avisoDaUnidade(u, largo))
+  }
+
+  // Fechar pelo X devolve o foco à janela da unidade, em vez de deixá-lo cair no fim da página.
+  const fechar = () => {
+    const janela = document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(idPainel)}"]`)
+    if (janela) {
+      janela.focus({ preventScroll: true })
+      janela.scrollIntoView({ block: 'nearest', behavior: rolagemSuave() })
+    }
+    if (escolhida) setAviso(`Unidade ${escolhida.nome} fechada.`)
+    mudarUnidade('')
+  }
 
   return (
     <>
       <PageHeader titulo="Visão geral">{temNovidades(resumo.data) && <Novidades cid={cid} resumo={resumo.data} />}</PageHeader>
+
+      <p aria-live="polite" className="sr-only">
+        {aviso}
+      </p>
 
       {/* No celular, o que está com você vem antes do prédio (o que exige ação vem primeiro). */}
       <div
@@ -179,70 +249,82 @@ function VisaoPredio({
           escolhida ? 'lg:grid-rows-[auto_auto_1fr]' : 'lg:grid-rows-[auto_1fr]',
         )}
       >
-        <Section titulo="Com você agora" className={cx('lg:col-start-2', escolhida ? 'lg:row-start-2' : 'lg:row-start-1')}>
-          <ComVoceAgora cid={cid} consulta={comVoce} />
-        </Section>
-        <Section
-          titulo={TITULO_PREDIO[predio.data?.tipo ?? 'TORRES']}
-          className={cx('lg:col-start-1 lg:row-start-1', escolhida ? 'lg:row-span-3' : 'lg:row-span-2')}
-          descricao={
-            predio.data && predio.data.totais.unidades > 0 ? `${LUZ_PREDIO[predio.data.tipo]} Toque numa unidade para ver os diálogos dela.` : undefined
-          }
-        >
-          {predio.isPending ? (
-            <div role="status" className="flex flex-col items-center gap-3">
-              <span className="sr-only">Carregando o prédio…</span>
-              <Skeleton className="h-80 w-56" />
-              <Skeleton className="h-4 w-3/4" />
+        {mostrarComVoce && (
+          <Section titulo="Com você agora" className={cx('lg:col-start-2', escolhida ? 'lg:row-start-2' : 'lg:row-start-1')}>
+            <div
+              ref={comVoce.isSuccess ? refComVoce : undefined}
+              style={comVoce.isPending && lembrada.comVoce ? { minHeight: lembrada.comVoce.altura } : undefined}
+            >
+              <ComVoceAgora cid={cid} consulta={comVoce} linhasEsqueleto={lembrada.comVoce?.linhas} />
             </div>
-          ) : predio.isError ? (
-            <ErrorState erro={predio.error} aoTentarDeNovo={() => void predio.refetch()} />
-          ) : predio.data.totais.unidades === 0 ? (
-            <EmptyState
-              compacto
-              icone={Building2}
-              titulo="Nenhuma unidade cadastrada"
-              descricao="Cadastre as unidades para ver o prédio aqui, unidade por unidade."
-              acao={
-                <TextLink to={`/sindico/${cid}/moradores?aba=unidades`}>Cadastrar unidades</TextLink>
-              }
-            />
-          ) : (
-            <Fachada
-              predio={predio.data}
-              unidadeSelecionada={escolhida?.nome}
-              aoSelecionarUnidade={(u) => mudarUnidade(u.nome === escolhida?.nome ? '' : u.nome)}
-            />
-          )}
-        </Section>
+          </Section>
+        )}
+        {mostrarPredio && (
+          <Section
+            titulo={TITULO_PREDIO[tipo]}
+            className={cx('lg:col-start-1 lg:row-start-1', escolhida ? 'lg:row-span-3' : 'lg:row-span-2')}
+            descricao={temUnidades ? `${LUZ_PREDIO[tipo]} Escolha uma unidade para ver os diálogos dela.` : undefined}
+          >
+            {predio.isPending ? (
+              <EsqueletoPredio altura={lembrada.predio} forma={lembrada.forma} />
+            ) : predio.isError ? (
+              <ErrorState erro={predio.error} aoTentarDeNovo={() => void predio.refetch()} />
+            ) : (
+              <div ref={medirPredio}>
+                {predio.data.totais.unidades === 0 ? (
+                  <EmptyState
+                    compacto
+                    icone={Building2}
+                    titulo="Nenhuma unidade cadastrada"
+                    descricao="Cadastre as unidades para ver o prédio aqui, unidade por unidade."
+                    acao={<TextLink to={`/sindico/${cid}/moradores?aba=unidades`}>Cadastrar unidades</TextLink>}
+                  />
+                ) : (
+                  <Fachada
+                    predio={predio.data}
+                    unidadeSelecionada={escolhida?.nome}
+                    idPainelUnidade={idPainel}
+                    aoSelecionarUnidade={escolher}
+                  />
+                )}
+              </div>
+            )}
+          </Section>
+        )}
 
-        {escolhida && (
+        {escolhida && mostrarPredio && (
           <UnidadeNaFachada
             key={escolhida.nome}
+            id={idPainel}
             cid={cid}
             unidade={escolhida}
-            aoFechar={() => mudarUnidade('')}
+            aoFechar={fechar}
+            pedidoDeFoco={pedidoDeFoco}
             className="lg:col-start-2 lg:row-start-1"
           />
         )}
 
-        <Section
-          titulo={`${maiuscula(nomeDoMes(mesTela))} em números`}
-          descricao={comparacao?.parcial ? `Mês em curso, comparado com ${comparacao.rotulo}.` : undefined}
-          className={cx('lg:col-start-2', escolhida ? 'lg:row-start-3' : 'lg:row-start-2')}
-          acoes={<SeletorMes mes={mesTela} aoMudar={mudarMes} />}
-        >
-          <BlocoResumo resumo={resumo}>{(r) => <MesEmNumeros resumo={r} />}</BlocoResumo>
-        </Section>
+        {mostrarMes && (
+          <Section
+            titulo={`${maiuscula(nomeDoMes(mesTela))} em números`}
+            descricao={comparacao?.parcial ? `Mês em curso, comparado com ${comparacao.rotulo}.` : undefined}
+            className={cx('lg:col-start-2', escolhida ? 'lg:row-start-3' : 'lg:row-start-2')}
+            acoes={<SeletorMes mes={mesTela} aoMudar={mudarMes} />}
+          >
+            <BlocoResumo resumo={resumo}>{(r) => <MesEmNumeros resumo={r} />}</BlocoResumo>
+          </Section>
+        )}
       </div>
 
-      <Section
-        titulo="Diálogos recentes"
-        acoes={!semDialogos && <TextLink to={`/sindico/${cid}/dialogos`}>Ver todos os diálogos</TextLink>}
-        className="mt-12"
-      >
-        <DialogosRecentes cid={cid} consulta={recentes} />
-      </Section>
+      {mostrarRecentes && (
+        <Section
+          titulo="Diálogos recentes"
+          acoes={!semDialogos && <TextLink to={`/sindico/${cid}/dialogos`}>Ver todos os diálogos</TextLink>}
+          className="mt-12"
+        >
+          <DialogosRecentes cid={cid} consulta={recentes} />
+        </Section>
+      )}
     </>
   )
 }

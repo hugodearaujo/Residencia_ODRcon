@@ -36,13 +36,15 @@ export function colunasDialogos({ comAceite = true }: { comAceite?: boolean } = 
     colunas.push({
       id: 'aceite',
       cabecalho: 'Termo de aceite',
+      // Cada parte numa linha; sem lugar (celular estreito, texto grande), a etiqueta desce para
+      // baixo da placa em vez de empurrar a página para o lado.
       celula: (d) => (
-        <span className="inline-flex flex-col gap-1 max-lg:items-end">
-          <span className="inline-flex items-center gap-2">
+        <span className="inline-flex max-w-full min-w-0 flex-col gap-1 max-lg:items-end">
+          <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 max-lg:justify-end">
             <PlacaUnidade nome={d.unidadeRequerente} tamanho="sm" />
             <AceiteBadge aceite={d.aceite.requerente} />
           </span>
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 max-lg:justify-end">
             {d.unidadeRequerida ? (
               <PlacaUnidade nome={d.unidadeRequerida} tamanho="sm" />
             ) : (
