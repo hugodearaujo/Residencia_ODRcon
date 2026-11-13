@@ -1,7 +1,7 @@
 // Aba "Unidades" de Moradores: lista com ativar/desativar e o cadastro de várias unidades de uma vez.
 
 import { Building2, Plus, SearchX, X } from 'lucide-react'
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { eApiError } from '@/api/http'
 import { useAlterarUnidade, useCriarUnidades, useUnidades } from '@/api/sindico'
 import type { TipoUnidade, UnidadeLinha } from '@/api/tipos'
@@ -11,7 +11,6 @@ import {
   EmptyState,
   ErrorState,
   Field,
-  IconButton,
   Input,
   SegmentedControl,
   Select,
@@ -22,6 +21,7 @@ import {
   type Coluna,
 } from '@/components/ui'
 import { pluralizar } from '@/lib/formato'
+import { CartaoPainel } from './CartaoPainel'
 import { mostrarFaltas } from './formulario'
 import { Interruptor } from './Interruptor'
 import { PlacaUnidade } from './Unidades'
@@ -127,7 +127,7 @@ export function AbaUnidades({
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4 md:gap-6">
       {adicionando && <PainelNovasUnidades cid={cid} existentes={todas} aoFechar={() => setAdicionando(false)} />}
 
       {todas.length > 0 && (
@@ -135,12 +135,12 @@ export function AbaUnidades({
           <Field rotulo="Buscar unidade" className="w-full sm:w-56">
             <Input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: 304" />
           </Field>
-          <div className="flex max-w-full min-w-0 flex-col gap-1.5">
-            <span aria-hidden className="text-base font-medium text-tinta">
+          <div className="flex max-w-full min-w-0 flex-col gap-2">
+            <span aria-hidden className="text-base leading-snug font-medium text-foreground">
               Mostrar
             </span>
             <SegmentedControl<Mostrar>
-              className="min-h-11 max-w-full lg:min-h-10"
+              className="max-w-full"
               rotulo="Mostrar unidades"
               valor={mostrar}
               aoMudar={setMostrar}
@@ -154,54 +154,57 @@ export function AbaUnidades({
         </div>
       )}
 
-      {consulta.data && todas.length > 0 && (
-        <p aria-live="polite" className="text-sm text-tinta-2">
-          {pluralizar(visiveis.length, 'unidade', 'unidades')}
-          {visiveis.length !== todas.length && ` de ${todas.length}`}. Unidade desativada não recebe moradores novos.
-        </p>
-      )}
+      {/* A contagem fica colada à tabela, como na aba Moradores. */}
+      <div className="flex flex-col gap-3">
+        {consulta.data && todas.length > 0 && (
+          <p aria-live="polite" className="text-sm text-muted-foreground">
+            {pluralizar(visiveis.length, 'unidade', 'unidades')}
+            {visiveis.length !== todas.length && ` de ${todas.length}`}. Unidade desativada não recebe moradores novos.
+          </p>
+        )}
 
-      <Table
-        colunas={colunas}
-        linhas={visiveis}
-        chave={(u) => u.nome}
-        legenda="Unidades do condomínio"
-        carregando={consulta.isPending}
-        vazio={
-          todas.length === 0 ? (
-            <EmptyState
-              icone={Building2}
-              titulo="Nenhuma unidade cadastrada"
-              descricao="Cadastre as unidades do condomínio para poder ligar cada morador à sua unidade."
-              acao={
-                !adicionando && (
-                  <Button variante="primario" icone={Plus} onClick={() => setAdicionando(true)}>
-                    Adicionar unidades
+        <Table
+          colunas={colunas}
+          linhas={visiveis}
+          chave={(u) => u.nome}
+          legenda="Unidades do condomínio"
+          carregando={consulta.isPending}
+          vazio={
+            todas.length === 0 ? (
+              <EmptyState
+                icone={Building2}
+                titulo="Nenhuma unidade cadastrada"
+                descricao="Cadastre as unidades do condomínio para poder ligar cada morador à sua unidade."
+                acao={
+                  !adicionando && (
+                    <Button variante="primario" icone={Plus} onClick={() => setAdicionando(true)}>
+                      Adicionar unidades
+                    </Button>
+                  )
+                }
+              />
+            ) : (
+              <EmptyState
+                icone={SearchX}
+                compacto
+                titulo="Nenhuma unidade com esse filtro"
+                acao={
+                  <Button
+                    tamanho="sm"
+                    icone={X}
+                    onClick={() => {
+                      setBusca('')
+                      setMostrar('todas')
+                    }}
+                  >
+                    Mostrar todas
                   </Button>
-                )
-              }
-            />
-          ) : (
-            <EmptyState
-              icone={SearchX}
-              compacto
-              titulo="Nenhuma unidade com esse filtro"
-              acao={
-                <Button
-                  tamanho="sm"
-                  icone={X}
-                  onClick={() => {
-                    setBusca('')
-                    setMostrar('todas')
-                  }}
-                >
-                  Mostrar todas
-                </Button>
-              }
-            />
-          )
-        }
-      />
+                }
+              />
+            )
+          }
+        />
+      </div>
     </div>
   )
 }
@@ -215,7 +218,6 @@ function PainelNovasUnidades({
   existentes: UnidadeLinha[]
   aoFechar: () => void
 }) {
-  const idTitulo = useId()
   const textoRef = useRef<HTMLTextAreaElement>(null)
   const criar = useCriarUnidades(cid)
   const [texto, setTexto] = useState('')
@@ -258,19 +260,12 @@ function PainelNovasUnidades({
   const erroServidor = eApiError(criar.error) ? (criar.error.campo('nomes') ?? criar.error.erro) : criar.error ? 'Algo deu errado. Tente de novo.' : null
 
   return (
-    <section aria-labelledby={idTitulo} className="rounded-md border border-fio bg-superficie p-4 sm:p-5 lg:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 id={idTitulo} className="text-xl font-semibold text-tinta">
-            Adicionar unidades
-          </h2>
-          <p className="mt-1 max-w-[68ch] text-base text-tinta-2">
-            Escreva várias de uma vez. Unidades que já existem ficam como estão; as desativadas voltam a ficar ativas.
-          </p>
-        </div>
-        <IconButton icone={X} rotulo="Fechar" onClick={aoFechar} className="-mt-1.5 -mr-1.5" />
-      </div>
-      <form noValidate onSubmit={enviar} className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <CartaoPainel
+      titulo="Adicionar unidades"
+      descricao="Escreva várias de uma vez. Unidades que já existem ficam como estão; as desativadas voltam a ficar ativas."
+      fechar={{ rotulo: 'Fechar', aoFechar }}
+    >
+      <form noValidate onSubmit={enviar} className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           <Field
             rotulo="Nomes das unidades"
@@ -287,8 +282,9 @@ function PainelNovasUnidades({
             </Select>
           </Field>
         </div>
-        <div className="flex flex-col gap-4 lg:border-l lg:border-fio lg:pl-6">
-          <h3 className="text-lg font-semibold text-tinta">O que vai acontecer</h3>
+        {/* No celular o resumo desce para baixo dos campos, separado por um fio. */}
+        <div className="flex flex-col gap-4 border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+          <h3 className="text-base font-semibold text-foreground">O que vai acontecer</h3>
           {nomes.length === 0 ? (
             <p className="text-base text-tinta-2">Escreva os nomes ao lado para ver o resumo antes de salvar.</p>
           ) : (
@@ -323,6 +319,6 @@ function PainelNovasUnidades({
           </div>
         </div>
       </form>
-    </section>
+    </CartaoPainel>
   )
 }

@@ -3,6 +3,7 @@ import { Building2, Pencil, Plus, SearchX, UserPlus, Users, X } from 'lucide-rea
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useMoradores, usePredio, useUnidades } from '@/api/sindico'
 import type { MoradorLinha, Predio } from '@/api/tipos'
+import { Card, CardContent } from '@/components/shadcn/card'
 import {
   Badge,
   Button,
@@ -28,6 +29,7 @@ import { cx } from '@/lib/cx'
 import { formatarNumero, formatarTelefone, pluralizar } from '@/lib/formato'
 import { useFiltrosUrl } from '@/lib/url'
 import { AbaUnidades } from '../componentes/AbaUnidades'
+import { CLASSE_CARTAO } from '../componentes/CartaoPainel'
 import { SimNao } from '../componentes/marcas'
 import { PainelCadastro, PainelEdicao } from '../componentes/PainelMorador'
 import { acharUnidade } from '../componentes/predio'
@@ -219,7 +221,7 @@ function AbaMoradores({
   ]
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4 md:gap-6">
       {painel?.modo === 'novo' && (
         <PainelCadastro cid={cid} unidadeInicial={painel.unidade} aoFechar={() => setPainel(null)} />
       )}
@@ -266,29 +268,36 @@ function AbaMoradores({
         )}
       </div>
 
+      {/* A fachada é uma visualização: quem a põe num cartão é a página. A unidade escolhida fica ao
+          lado, separada por um fio (embaixo, no celular). */}
       {fachadaAberta && temUnidades && predio.data && (
-        <div
-          id="fachada-moradores"
-          className="grid gap-6 border-b border-fio pb-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-8"
-        >
-          <Fachada
-            predio={predio.data}
-            compacta
-            unidadeSelecionada={unidade || undefined}
-            idPainelUnidade={idEscolhida}
-            aoSelecionarUnidade={(u) => mudar({ unidade: u.nome === unidade ? '' : u.nome })}
-          />
-          <UnidadeEscolhida
-            id={idEscolhida}
-            cid={cid}
-            predio={predio.data}
-            unidade={unidade}
-            aoCadastrar={(u) => setPainel({ modo: 'novo', unidade: u })}
-            aoLimpar={() => mudar({ unidade: '' })}
-          />
-        </div>
+        <Card id="fachada-moradores" className={CLASSE_CARTAO}>
+          <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-8">
+            <Fachada
+              predio={predio.data}
+              compacta
+              unidadeSelecionada={unidade || undefined}
+              idPainelUnidade={idEscolhida}
+              aoSelecionarUnidade={(u) => mudar({ unidade: u.nome === unidade ? '' : u.nome })}
+            />
+            <UnidadeEscolhida
+              id={idEscolhida}
+              cid={cid}
+              predio={predio.data}
+              unidade={unidade}
+              aoCadastrar={(u) => setPainel({ modo: 'novo', unidade: u })}
+              aoLimpar={() => mudar({ unidade: '' })}
+            />
+          </CardContent>
+        </Card>
       )}
-      {fachadaAberta && predio.isPending && <Skeleton className="h-48 w-full max-w-xl" />}
+      {fachadaAberta && predio.isPending && (
+        <Card className={CLASSE_CARTAO}>
+          <CardContent>
+            <Skeleton className="h-48 w-full max-w-xl" />
+          </CardContent>
+        </Card>
+      )}
 
       {consulta.isError && !consulta.data ? (
         <ErrorState erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} />
@@ -398,7 +407,7 @@ function UnidadeEscolhida({
   const u = acharUnidade(predio, unidade)
   const semMorador = predio.totais.unidades - predio.totais.comMorador
   return (
-    <div id={id} aria-live="polite" className="flex flex-col gap-3 lg:border-l lg:border-fio lg:pl-8">
+    <div id={id} aria-live="polite" className="flex flex-col gap-3 border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
       {!u ? (
         <>
           <h2 className="text-lg font-semibold text-tinta">Escolha uma unidade</h2>

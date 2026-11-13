@@ -1,8 +1,8 @@
 // Cadastro e edição de morador, em linha (sem modal), no topo da lista de moradores.
 // Erros do servidor: ApiError.campos vai para cada campo; o resto (409, 403…) num aviso.
 
-import { Plus, Trash2, UserPlus, X } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Plus, Trash2, UserPlus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { eApiError } from '@/api/http'
 import {
   useAdicionarUnidadeMorador,
@@ -12,8 +12,9 @@ import {
   useUnidades,
 } from '@/api/sindico'
 import type { MoradorLinha } from '@/api/tipos'
-import { Button, Callout, ConfirmDialog, Field, IconButton, Input, Select, toast } from '@/components/ui'
+import { Button, Callout, ConfirmDialog, Field, Input, Select, toast } from '@/components/ui'
 import { digitos, formatarTelefone, mascararTelefone } from '@/lib/formato'
+import { CartaoPainel } from './CartaoPainel'
 import { mostrarFaltas, useFocoNoErroDoServidor } from './formulario'
 import { PlacaUnidade } from './Unidades'
 
@@ -57,7 +58,6 @@ export function PainelCadastro({
   unidadeInicial?: string
   aoFechar: () => void
 }) {
-  const idTitulo = useId()
   const formRef = useRef<HTMLFormElement>(null)
   const nomeRef = useRef<HTMLInputElement>(null)
   const unidadeRef = useRef<HTMLSelectElement>(null)
@@ -107,21 +107,13 @@ export function PainelCadastro({
   const geral = erroGeral(criar.error)
 
   return (
-    <section aria-labelledby={idTitulo} className="rounded-md border border-fio bg-superficie p-4 sm:p-5 lg:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 id={idTitulo} className="text-xl font-semibold text-tinta">
-            Cadastrar morador
-          </h2>
-          <p className="mt-1 max-w-[68ch] text-base text-tinta-2">
-            Com o telefone cadastrado, o morador já pode conversar com a SophIA pelo WhatsApp.
-          </p>
-        </div>
-        <IconButton icone={X} rotulo="Fechar o cadastro" onClick={aoFechar} className="-mt-1.5 -mr-1.5" />
-      </div>
-
-      <form ref={formRef} noValidate onSubmit={enviar} className="mt-5 flex flex-col gap-5">
-        <div className="grid gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
+    <CartaoPainel
+      titulo="Cadastrar morador"
+      descricao="Com o telefone cadastrado, o morador já pode conversar com a SophIA pelo WhatsApp."
+      fechar={{ rotulo: 'Fechar o cadastro', aoFechar }}
+    >
+      <form ref={formRef} noValidate onSubmit={enviar} className="flex flex-col gap-5">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
           <Field rotulo="Nome" erro={local.nome ?? erroDoCampo(criar.error, 'nome')}>
             <Input ref={nomeRef} value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="off" maxLength={120} />
           </Field>
@@ -154,7 +146,7 @@ export function PainelCadastro({
           <Button onClick={aoFechar}>Fechar</Button>
         </div>
       </form>
-    </section>
+    </CartaoPainel>
   )
 }
 
@@ -169,7 +161,6 @@ export function PainelEdicao({
   morador: MoradorLinha
   aoFechar: () => void
 }) {
-  const idTitulo = useId()
   const tituloRef = useRef<HTMLHeadingElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const nomeRef = useRef<HTMLInputElement>(null)
@@ -255,20 +246,13 @@ export function PainelEdicao({
   const ultimaUnidade = morador.unidades.length === 1
 
   return (
-    <section aria-labelledby={idTitulo} className="rounded-md border border-fio bg-superficie p-4 sm:p-5 lg:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 id={idTitulo} ref={tituloRef} tabIndex={-1} className="text-xl font-semibold text-tinta focus:outline-none">
-            Editar {morador.nome}
-          </h2>
-          <p className="mt-1 max-w-[68ch] text-base text-tinta-2">
-            A SophIA reconhece o morador pelo WhatsApp cadastrado aqui; sem telefone, ela não tem como atender.
-          </p>
-        </div>
-        <IconButton icone={X} rotulo="Fechar a edição" onClick={aoFechar} className="-mt-1.5 -mr-1.5" />
-      </div>
-
-      <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <CartaoPainel
+      titulo={`Editar ${morador.nome}`}
+      refTitulo={tituloRef}
+      descricao="A SophIA reconhece o morador pelo WhatsApp cadastrado aqui; sem telefone, ela não tem como atender."
+      fechar={{ rotulo: 'Fechar a edição', aoFechar }}
+    >
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-8">
         <form ref={formRef} noValidate onSubmit={salvar} className="flex flex-col gap-4">
           <Field rotulo="Nome" erro={local.nome ?? erroDoCampo(editar.error, 'nome')}>
             <Input ref={nomeRef} value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="off" maxLength={120} />
@@ -297,11 +281,12 @@ export function PainelEdicao({
           </div>
         </form>
 
-        <div className="flex flex-col gap-3 lg:border-l lg:border-fio lg:pl-8">
-          <h3 className="text-lg font-semibold text-tinta">Unidades</h3>
-          <ul className="divide-y divide-fio border-y border-fio">
+        {/* No celular as unidades descem para baixo do formulário, separadas por um fio. */}
+        <div className="flex flex-col gap-3 border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+          <h3 className="text-base font-semibold text-foreground">Unidades</h3>
+          <ul className="divide-y">
             {morador.unidades.map((u) => (
-              <li key={u} className="flex min-h-12 items-center justify-between gap-3 py-1.5">
+              <li key={u} className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5">
                 <PlacaUnidade nome={u} />
                 <Button tamanho="sm" variante="discreto" icone={Trash2} onClick={() => setRemovendo(u)}>
                   Tirar da unidade
@@ -310,7 +295,7 @@ export function PainelEdicao({
             ))}
           </ul>
           <div className="flex flex-wrap items-end gap-2">
-            <Field rotulo="Acrescentar unidade" className="min-w-40 flex-1">
+            <Field rotulo="Acrescentar unidade" className="min-w-[min(10rem,100%)] flex-1">
               <Select value={novaUnidade} onChange={(e) => setNovaUnidade(e.target.value)}>
                 <option value="">Escolha</option>
                 {disponiveis.map((n) => (
@@ -349,6 +334,6 @@ export function PainelEdicao({
       >
         {remover.isError && <Callout tom="erro">{erroGeral(remover.error)}</Callout>}
       </ConfirmDialog>
-    </section>
+    </CartaoPainel>
   )
 }

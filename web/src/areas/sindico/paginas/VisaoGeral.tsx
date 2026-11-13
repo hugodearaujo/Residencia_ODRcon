@@ -17,7 +17,7 @@ import {
   TextLink,
   type Coluna,
 } from '@/components/ui'
-import { Fachada, Indicador, SerieMensal, type PontoHistorico } from '@/components/viz'
+import { Fachada, Indicador, IndicadorEsqueleto, SerieMensal, type PontoHistorico } from '@/components/viz'
 import { cx } from '@/lib/cx'
 import { formatarMesCurto, formatarMesExtenso, formatarRelativo, mesAtual, pluralizar } from '@/lib/formato'
 import { rotuloOrigem } from '@/lib/rotulos'
@@ -245,7 +245,7 @@ function VisaoPredio({
       {/* No celular, o que está com você vem antes do prédio (o que exige ação vem primeiro). */}
       <div
         className={cx(
-          'flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(19rem,2fr)] lg:items-start lg:gap-x-12 lg:gap-y-10',
+          'flex flex-col gap-4 md:gap-6 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(19rem,2fr)] lg:items-start',
           escolhida ? 'lg:grid-rows-[auto_auto_1fr]' : 'lg:grid-rows-[auto_1fr]',
         )}
       >
@@ -320,7 +320,7 @@ function VisaoPredio({
         <Section
           titulo="Diálogos recentes"
           acoes={!semDialogos && <TextLink to={`/sindico/${cid}/dialogos`}>Ver todos os diálogos</TextLink>}
-          className="mt-12"
+          className="mt-4 md:mt-6"
         >
           <DialogosRecentes cid={cid} consulta={recentes} />
         </Section>
@@ -363,21 +363,19 @@ function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: Prop
       <BlocoResumo
         resumo={resumo}
         esqueleto={
-          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-fio bg-fio sm:grid-cols-2 xl:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex flex-col gap-3 bg-superficie p-5">
-                <Skeleton className="h-4 w-28" />
-                <Skeleton className="h-8 w-16" />
-                <Skeleton className="h-3.5 w-40" />
-              </div>
+          // Linhas do rodapé de cada cartão: a variação da taxa ("−23 p.p. vs. 1 a 13 de outubro ·
+          // piora") costuma ocupar duas; a grade fica com a altura de quando os números chegam.
+          <GradeIndicadores>
+            {[1, 1, 2, 1].map((linhas, i) => (
+              <IndicadorEsqueleto key={i} linhasRodape={linhas} />
             ))}
-          </div>
+          </GradeIndicadores>
         }
       >
         {(r) => <Indicadores r={r} />}
       </BlocoResumo>
 
-      <div className="mt-10 flex flex-col gap-10 xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] xl:gap-12">
+      <div className="mt-4 flex flex-col gap-4 md:mt-6 md:gap-6 xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <Section titulo="Diálogos por mês" descricao="Abertos no mês e encerrados no mês, com e sem acordo.">
           <BlocoResumo resumo={resumo} esqueleto={<Skeleton className="h-56 w-full" />}>
             {(r) =>
@@ -397,9 +395,9 @@ function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: Prop
           <BlocoResumo
             resumo={resumo}
             esqueleto={
-              <div className="flex flex-col gap-6">
+              <div className="flex flex-col divide-y">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="flex flex-col gap-2">
+                  <div key={i} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
                     <Skeleton className="h-4 w-48" />
                     <Skeleton className="h-8 w-20" />
                   </div>
@@ -407,8 +405,9 @@ function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: Prop
               </div>
             }
           >
+            {/* Dentro do cartão os indicadores ficam em bloco (nunca cartão dentro de cartão), separados por fios. */}
             {(r) => (
-              <div className="flex flex-col gap-5">
+              <div className="flex flex-col divide-y *:py-4 *:first:pt-0 *:last:pb-0">
                 <Indicador
                   rotulo="Unidades com morador cadastrado"
                   formato="percentual"
@@ -448,7 +447,7 @@ function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: Prop
       <Section
         titulo="Com você"
         acoes={<TextLink to={`/sindico/${cid}/com-voce`}>Abrir Com você</TextLink>}
-        className="mt-10"
+        className="mt-4 md:mt-6"
       >
         <TabelaComVoce cid={cid} consulta={comVoce} />
       </Section>
@@ -456,7 +455,7 @@ function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: Prop
       <Section
         titulo="Diálogos recentes"
         acoes={!semDialogos && <TextLink to={`/sindico/${cid}/dialogos`}>Ver todos os diálogos</TextLink>}
-        className="mt-10"
+        className="mt-4 md:mt-6"
       >
         <DialogosRecentes cid={cid} consulta={recentes} />
       </Section>
@@ -473,43 +472,48 @@ function Indicadores({ r }: { r: ResumoSindico }) {
     valor: taxa(p.acordos, p.semAcordo),
   }))
   return (
-    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-fio bg-fio sm:grid-cols-2 xl:grid-cols-4">
-      <div className="bg-superficie p-5">
-        <Indicador
-          rotulo="Diálogos no mês"
-          valor={r.mesAtual.abertos}
-          anterior={r.mesAnterior.abertos}
-          rotuloAnterior={anterior}
-          melhorQuando="neutro"
-          historico={historicoAbertos}
-        />
-      </div>
-      <div className="bg-superficie p-5">
-        <Indicador rotulo="Em andamento" valor={r.emAndamento} detalhe="Abertos agora, de qualquer mês" />
-      </div>
-      <div className="bg-superficie p-5">
-        <Indicador
-          rotulo="Taxa de acordo"
-          formato="percentual"
-          valor={r.mesAtual.taxaAcordo}
-          anterior={r.mesAnterior.taxaAcordo}
-          rotuloAnterior={anterior}
-          melhorQuando="maior"
-          historico={historicoTaxa}
-          detalhe={r.mesAtual.taxaAcordo === null ? 'Nenhum diálogo encerrado no mês' : undefined}
-        />
-      </div>
-      <div className="bg-superficie p-5">
-        <Indicador
-          rotulo="Com você"
-          valor={r.comVoce.total}
-          detalhe={
-            r.comVoce.maisAntigoDesde
-              ? `O mais antigo espera ${formatarRelativo(r.comVoce.maisAntigoDesde)}`
-              : 'Nada esperando por você'
-          }
-        />
-      </div>
+    <GradeIndicadores>
+      <Indicador
+        rotulo="Diálogos no mês"
+        valor={r.mesAtual.abertos}
+        anterior={r.mesAnterior.abertos}
+        rotuloAnterior={anterior}
+        melhorQuando="neutro"
+        historico={historicoAbertos}
+      />
+      <Indicador rotulo="Em andamento" valor={r.emAndamento} detalhe="Abertos agora, de qualquer mês" />
+      <Indicador
+        rotulo="Taxa de acordo"
+        formato="percentual"
+        valor={r.mesAtual.taxaAcordo}
+        anterior={r.mesAnterior.taxaAcordo}
+        rotuloAnterior={anterior}
+        melhorQuando="maior"
+        historico={historicoTaxa}
+        detalhe={r.mesAtual.taxaAcordo === null ? 'Nenhum diálogo encerrado no mês' : undefined}
+      />
+      <Indicador
+        rotulo="Com você"
+        valor={r.comVoce.total}
+        detalhe={
+          r.comVoce.maisAntigoDesde
+            ? `O mais antigo espera ${formatarRelativo(r.comVoce.maisAntigoDesde)}`
+            : 'Nada esperando por você'
+        }
+      />
+    </GradeIndicadores>
+  )
+}
+
+/**
+ * Os quatro indicadores em cartões, como os SectionCards do dashboard-01: as colunas seguem a
+ * largura que sobra para a página (uma, duas ou quatro), não a da janela; com a barra recolhida
+ * ou a letra grande, a grade se ajusta sozinha.
+ */
+function GradeIndicadores({ children }: { children: ReactNode }) {
+  return (
+    <div className="@container/indicadores">
+      <div className="grid grid-cols-1 gap-4 @xl/indicadores:grid-cols-2 @5xl/indicadores:grid-cols-4">{children}</div>
     </div>
   )
 }

@@ -2,6 +2,7 @@
 import { ChevronDown, MessagesSquare, SearchX, X } from 'lucide-react'
 import { useEffect, useId, useMemo } from 'react'
 import { useLocation } from 'react-router'
+import { cn } from 'cn'
 import { useDialogos, useUnidades } from '@/api/sindico'
 import type { Estado, TipoDialogo } from '@/api/tipos'
 import {
@@ -289,13 +290,13 @@ function SeletorSituacao({
           type="button"
           id={campo?.id}
           aria-labelledby={`${idRotulo} ${idResumo}`}
-          className={cx(CLASSE_CONTROLE, 'relative flex min-h-11 cursor-pointer items-center py-2 pr-10 text-left lg:min-h-10')}
+          className={cn(CLASSE_CONTROLE, 'relative flex cursor-pointer items-center pr-8 text-left')}
         >
           <span id={idResumo} className="min-w-0 text-pretty">
             {resumoSituacoes(valor)}
           </span>
           <ChevronDown
-            className="pointer-events-none absolute top-1/2 right-3 size-[1.125rem] -translate-y-1/2 text-tinta-2"
+            className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
         </button>

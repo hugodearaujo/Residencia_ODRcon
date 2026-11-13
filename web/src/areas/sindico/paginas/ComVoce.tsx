@@ -5,8 +5,10 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useComVoce } from '@/api/sindico'
 import type { ItemComVoce } from '@/api/tipos'
+import { Card, CardContent, CardHeader } from '@/components/shadcn/card'
 import { EmptyState, ErrorState, PageHeader, Section, Skeleton, StatusBadge, TextLink } from '@/components/ui'
 import { formatarData, pluralizar } from '@/lib/formato'
+import { CLASSE_CARTAO } from '../componentes/CartaoPainel'
 import { Idade, OrigemBadge } from '../componentes/marcas'
 import { previaDescricao } from '../componentes/texto'
 import { nomeUnidade, PlacaUnidade } from '../componentes/Unidades'
@@ -39,7 +41,7 @@ export default function ComVoce() {
           descricao="Quando um morador abrir um diálogo com você, ou levar a você um diálogo que terminou sem acordo, ele aparece aqui, com o que foi pedido e há quanto tempo espera."
         />
       ) : (
-        <div className="flex max-w-5xl flex-col gap-10">
+        <div className="flex flex-col gap-4 md:gap-6">
           <Section
             titulo="Esperando sua resposta"
             descricao={
@@ -51,13 +53,13 @@ export default function ComVoce() {
             {suaVez.length > 0 ? (
               <ListaCasos itens={suaVez} cid={cid} idade={(i) => <Idade desde={i.atualizadoEm} prefixo="esperando" />} />
             ) : (
-              <p className="flex items-center gap-2 text-base text-tinta-2">
+              <p className="flex items-center gap-2 text-base text-muted-foreground">
                 <CircleCheck className="size-5 shrink-0 text-acordo" aria-hidden />
                 Nada esperando sua resposta agora.
               </p>
             )}
             {suaVez.length > 0 && (
-              <p className="mt-3 flex gap-2 text-sm text-tinta-2">
+              <p className="mt-4 flex gap-2 text-sm text-muted-foreground">
                 <Smartphone className="mt-0.5 size-4 shrink-0" aria-hidden />
                 Responda pela SophIA, no WhatsApp: ela reescreve sua mensagem e você confirma antes do envio.
               </p>
@@ -102,12 +104,15 @@ function ListaCasos({
   idade: (item: ItemComVoce) => ReactNode
 }) {
   const volta = estadoVolta(`/sindico/${cid}/com-voce`, 'Com você')
+  // De ponta a ponta no cartão, como as linhas de uma tabela, e 8 px mais perto do título (a folga
+  // da primeira linha já separa os dois). A partir de 768 px as placas formam uma coluna só
+  // (subgrade): os nomes começam todos no mesmo ponto, e a espera fica à direita.
   return (
-    <ul className="divide-y divide-fio rounded-md border border-fio bg-superficie">
+    <ul className="-mx-(--card-spacing) -my-2 divide-y md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-4">
       {itens.map((item) => (
         <li
           key={item.id}
-          className="relative grid gap-x-4 gap-y-2 px-4 py-4 transition-colors duration-150 hover:bg-chao sm:px-5 md:grid-cols-[auto_minmax(0,1fr)_auto]"
+          className="relative grid gap-y-2 px-(--card-spacing) py-4 transition-colors duration-150 hover:bg-muted/50 md:col-span-3 md:grid-cols-subgrid"
         >
           <div className="hidden pt-0.5 md:block">
             <PlacaUnidade nome={item.unidadeRequerente} tamanho="lg" />
@@ -119,15 +124,15 @@ function ListaCasos({
                 to={`/sindico/${cid}/dialogos/${item.id}`}
                 state={volta}
                 aria-label={`${item.nomeRequerente}, ${nomeUnidade(item.unidadeRequerente)}: abrir o diálogo`}
-                className="text-lg font-semibold text-tinta decoration-marca/50 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
+                className="text-lg font-semibold text-foreground decoration-primary/50 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
               >
                 {item.nomeRequerente}
               </Link>
               <OrigemBadge origem={item.origem} />
               <StatusBadge estado={item.estado} />
             </p>
-            <p className="mt-1.5 line-clamp-3 max-w-[62ch] text-base text-tinta">{previaDescricao(item.descricao)}</p>
-            <p className="mt-1.5 text-sm text-tinta-2">
+            <p className="mt-1.5 line-clamp-3 max-w-[62ch] text-base text-foreground">{previaDescricao(item.descricao)}</p>
+            <p className="mt-1.5 text-sm text-muted-foreground">
               Aberto em {formatarData(item.abertoEm)}
               {item.origem === 'LEVADO' && item.casoOrigemId && (
                 <>
@@ -146,23 +151,31 @@ function ListaCasos({
   )
 }
 
+/** Esqueleto com a forma do primeiro cartão: título, descrição e três casos. */
 function Carregando() {
   return (
-    <div role="status" className="flex max-w-5xl flex-col gap-4">
+    <div role="status">
       <span className="sr-only">Carregando o que está com você…</span>
-      <Skeleton className="h-6 w-56" />
-      <div className="divide-y divide-fio rounded-md border border-fio bg-superficie">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="flex gap-4 px-5 py-4">
-            <Skeleton className="h-9 w-14" />
-            <div className="flex flex-1 flex-col gap-2">
-              <Skeleton className="h-5 w-64 max-w-full" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-2/3" />
-            </div>
+      <Card aria-hidden className={CLASSE_CARTAO}>
+        <CardHeader>
+          <Skeleton className="h-6 w-56" />
+          <Skeleton className="h-4 w-72" />
+        </CardHeader>
+        <CardContent className="block">
+          <div className="-mx-(--card-spacing) -my-2 divide-y">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex gap-4 px-(--card-spacing) py-4">
+                <Skeleton className="hidden h-9 w-14 md:block" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <Skeleton className="h-5 w-64" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }

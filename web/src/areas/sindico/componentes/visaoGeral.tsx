@@ -1,8 +1,8 @@
 // Peças da visão geral do síndico, usadas nos dois visuais (Prédio e Padrão).
 
 import type { UseQueryResult } from '@tanstack/react-query'
-import { ArrowDownRight, ArrowUpRight, CircleCheck, Equal, MessagesSquare, Sparkle, X } from 'lucide-react'
-import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
+import { ArrowDownRight, ArrowUpRight, CircleCheck, Equal, MessagesSquare, Sparkle } from 'lucide-react'
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { useDialogos } from '@/api/sindico'
 import type { DialogoLinha, ItemComVoce, Pagina, ResumoSindico, UnidadePredio } from '@/api/tipos'
@@ -11,7 +11,6 @@ import {
   DescriptionList,
   EmptyState,
   ErrorState,
-  IconButton,
   Select,
   Skeleton,
   SkeletonTexto,
@@ -33,6 +32,7 @@ import {
   pluralizar,
 } from '@/lib/formato'
 import { ESTADOS_ABERTOS, rotuloOrigem } from '@/lib/rotulos'
+import { CartaoPainel } from './CartaoPainel'
 import { colunasDialogos, rotuloLinkDialogo } from './colunasDialogos'
 import type { FormaPredio } from './lembranca'
 import { Idade } from './marcas'
@@ -126,6 +126,11 @@ export function linhasComVoce(itens: ItemComVoce[] | undefined, limite = LIMITE_
   return Math.min((itens ?? []).filter((i) => i.vezDe === 'SINDICO').length, limite)
 }
 
+// Listas dentro do cartão: de ponta a ponta, separadas só pelos fios entre as linhas, com o texto
+// alinhado ao do cartão (como as linhas de uma tabela).
+const LISTA_NO_CARTAO = '-mx-(--card-spacing) divide-y'
+const LINHA_NO_CARTAO = 'px-(--card-spacing)'
+
 /** Esqueleto com a forma da lista: uma linha por caso que estava com você na última visita. */
 function EsqueletoComVoce({ linhas }: { linhas: number }) {
   return (
@@ -136,9 +141,9 @@ function EsqueletoComVoce({ linhas }: { linhas: number }) {
           <Skeleton className="h-4 w-56" />
         </p>
       ) : (
-        <ul aria-hidden className="divide-y divide-fio border-y border-fio">
+        <ul aria-hidden className={LISTA_NO_CARTAO}>
           {Array.from({ length: linhas }, (_, i) => (
-            <li key={i} className="flex items-start gap-3 py-3">
+            <li key={i} className={cx('flex items-start gap-3 py-3', LINHA_NO_CARTAO)}>
               <Skeleton className="h-6 w-14" />
               <span className="flex flex-1 flex-col">
                 <span className="flex h-6 items-center">
@@ -187,32 +192,45 @@ export function ComVoceAgora({
   return (
     <div className="flex flex-col gap-3">
       {suaVez.length === 0 ? (
-        <p className="flex items-center gap-2 text-base text-tinta">
+        <p className="flex items-center gap-2 text-base text-foreground">
           <CircleCheck className="size-5 shrink-0 text-acordo" aria-hidden />
           Nada esperando por você agora.
         </p>
       ) : (
-        <ul className="divide-y divide-fio border-y border-fio">
-          {suaVez.slice(0, limite).map((item) => (
-            <li key={item.id} className="relative flex items-start gap-3 py-3 transition-colors duration-150 hover:bg-superficie-2/60">
-              <PlacaUnidade nome={item.unidadeRequerente} />
-              <div className="min-w-0 flex-1">
-                <Link
-                  to={`/sindico/${cid}/dialogos/${item.id}`}
-                  state={volta}
-                  className="font-semibold text-tinta decoration-marca/50 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
-                >
-                  {item.nomeRequerente}
-                </Link>
-                <p className="text-sm text-tinta-2">
-                  {rotuloOrigem(item.origem)} · <Idade desde={item.atualizadoEm} prefixo="esperando" />
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        // Com lugar no cartão (16rem), as placas formam uma coluna só (subgrade) e os nomes começam
+        // todos no mesmo ponto; sem lugar (coluna estreita, letra grande), o nome desce para baixo
+        // da placa em vez de se espremer ao lado dela. A lista sobe 8 px para perto do título: a
+        // folga da primeira linha já separa os dois.
+        <div className="-my-2 @container">
+          <ul className={cx(LISTA_NO_CARTAO, 'grid @3xs:grid-cols-[auto_minmax(0,1fr)] @3xs:gap-x-3')}>
+            {suaVez.slice(0, limite).map((item) => (
+              <li
+                key={item.id}
+                className={cx(
+                  'relative flex flex-wrap items-start gap-x-3 gap-y-1 py-3 transition-colors duration-150 hover:bg-muted/50',
+                  '@3xs:col-span-2 @3xs:grid @3xs:grid-cols-subgrid',
+                  LINHA_NO_CARTAO,
+                )}
+              >
+                <PlacaUnidade nome={item.unidadeRequerente} className="justify-self-start" />
+                <div className="min-w-0 flex-[1_1_12rem]">
+                  <Link
+                    to={`/sindico/${cid}/dialogos/${item.id}`}
+                    state={volta}
+                    className="font-semibold text-foreground decoration-primary/50 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
+                  >
+                    {item.nomeRequerente}
+                  </Link>
+                  <p className="text-sm text-muted-foreground">
+                    {rotuloOrigem(item.origem)} · <Idade desde={item.atualizadoEm} prefixo="esperando" />
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
-      <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-tinta-2">
+      <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {suaVez.length > limite && <span>E mais {formatarNumero(suaVez.length - limite)} esperando você.</span>}
         {doMorador > 0 && <span>{pluralizar(doMorador, 'caso aguarda', 'casos aguardam')} o morador.</span>}
         <TextLink to={`/sindico/${cid}/com-voce`}>Abrir Com você</TextLink>
@@ -322,9 +340,9 @@ function EsqueletoAtivos({ quantos }: { quantos: number }) {
       <p aria-hidden className="mb-2 flex h-5 items-center">
         <Skeleton className="h-3.5 w-24" />
       </p>
-      <ul aria-hidden className="divide-y divide-fio border-y border-fio">
+      <ul aria-hidden className={LISTA_NO_CARTAO}>
         {Array.from({ length: quantos }, (_, i) => (
-          <li key={i} className="flex items-center justify-between gap-3 py-2.5">
+          <li key={i} className={cx('flex items-center justify-between gap-3 py-2.5', LINHA_NO_CARTAO)}>
             <Skeleton className="h-6 w-32" />
             <Skeleton className="h-6 w-28" />
           </li>
@@ -356,7 +374,6 @@ export function UnidadeNaFachada({
 }) {
   const ref = useRef<HTMLElement>(null)
   const tituloRef = useRef<HTMLHeadingElement>(null)
-  const idTitulo = useId()
   // No celular o painel nasce abaixo do prédio: traz para a vista e, se veio de uma escolha,
   // leva o foco junto (a janela escolhida sairia da tela com o foco nela).
   useEffect(() => {
@@ -372,64 +389,66 @@ export function UnidadeNaFachada({
   const lista = ativos.data?.itens ?? []
   const nome = encodeURIComponent(unidade.nome)
   return (
-    <section
-      ref={ref}
+    <CartaoPainel
       id={id}
-      aria-labelledby={idTitulo}
-      className={cx('min-w-0 rounded-md border border-fio bg-superficie p-4 sm:p-5', className)}
+      refSecao={ref}
+      refTitulo={tituloRef}
+      className={className}
+      titulo={<PlacaUnidade nome={unidade.nome} tamanho="lg" />}
+      descricao={
+        <>
+          <p>
+            {unidade.moradores === 0
+              ? 'Nenhum morador cadastrado'
+              : `${pluralizar(unidade.moradores, 'morador', 'moradores')}, ${formatarNumero(unidade.comWhatsapp)} com WhatsApp`}
+          </p>
+          {!unidade.ativa && <Badge className="mt-1">Unidade desativada</Badge>}
+        </>
+      }
+      fechar={{ rotulo: 'Fechar a unidade', aoFechar }}
+      rodape={
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <TextLink to={`/sindico/${cid}/dialogos?unidade=${nome}`}>Todos os diálogos da unidade</TextLink>
+          <TextLink to={`/sindico/${cid}/moradores?unidade=${nome}`}>Moradores da unidade</TextLink>
+        </p>
+      }
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 id={idTitulo} ref={tituloRef} tabIndex={-1} className="flex focus:outline-none">
-            <PlacaUnidade nome={unidade.nome} tamanho="lg" />
-          </h2>
-          <div className="text-sm text-tinta-2">
-            <p>
-              {unidade.moradores === 0
-                ? 'Nenhum morador cadastrado'
-                : `${pluralizar(unidade.moradores, 'morador', 'moradores')}, ${formatarNumero(unidade.comWhatsapp)} com WhatsApp`}
-            </p>
-            {!unidade.ativa && <Badge className="mt-1">Unidade desativada</Badge>}
-          </div>
+      {ativos.isPending ? (
+        <div role="status">
+          <span className="sr-only">Carregando os diálogos da unidade…</span>
+          <EsqueletoAtivos quantos={Math.min(unidade.dialogosAtivos, MAX_ATIVOS_NO_PAINEL)} />
         </div>
-        <IconButton icone={X} rotulo="Fechar a unidade" onClick={aoFechar} className="-mt-1 -mr-1" />
-      </div>
-      <div className="mt-4">
-        {ativos.isPending ? (
-          <div role="status">
-            <span className="sr-only">Carregando os diálogos da unidade…</span>
-            <EsqueletoAtivos quantos={Math.min(unidade.dialogosAtivos, MAX_ATIVOS_NO_PAINEL)} />
-          </div>
-        ) : ativos.isError ? (
-          <ErrorState erro={ativos.error} aoTentarDeNovo={() => void ativos.refetch()} />
-        ) : lista.length === 0 ? (
-          <p className="text-base text-tinta-2">Nenhum diálogo em andamento envolvendo esta unidade.</p>
-        ) : (
-          <>
-            <p className="mb-2 text-sm font-medium text-tinta">Em andamento</p>
-            <ul className="divide-y divide-fio border-y border-fio">
-              {lista.map((d) => (
-                <li key={d.id} className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
-                  <Link
-                    to={`/sindico/${cid}/dialogos/${d.id}`}
-                    state={volta}
-                    aria-label={rotuloLinkDialogo(d)}
-                    className="rounded-xs after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
-                  >
-                    <ParDeUnidades dialogo={d} tamanho="sm" />
-                  </Link>
-                  <StatusBadge estado={d.estado} />
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
-      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <TextLink to={`/sindico/${cid}/dialogos?unidade=${nome}`}>Todos os diálogos da unidade</TextLink>
-        <TextLink to={`/sindico/${cid}/moradores?unidade=${nome}`}>Moradores da unidade</TextLink>
-      </p>
-    </section>
+      ) : ativos.isError ? (
+        <ErrorState erro={ativos.error} aoTentarDeNovo={() => void ativos.refetch()} />
+      ) : lista.length === 0 ? (
+        <p className="text-base text-muted-foreground">Nenhum diálogo em andamento envolvendo esta unidade.</p>
+      ) : (
+        <>
+          <p className="mb-2 text-sm font-medium text-foreground">Em andamento</p>
+          <ul className={LISTA_NO_CARTAO}>
+            {lista.map((d) => (
+              <li
+                key={d.id}
+                className={cx(
+                  'relative flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 transition-colors duration-150 hover:bg-muted/50',
+                  LINHA_NO_CARTAO,
+                )}
+              >
+                <Link
+                  to={`/sindico/${cid}/dialogos/${d.id}`}
+                  state={volta}
+                  aria-label={rotuloLinkDialogo(d)}
+                  className="rounded-xs after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
+                >
+                  <ParDeUnidades dialogo={d} tamanho="sm" />
+                </Link>
+                <StatusBadge estado={d.estado} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </CartaoPainel>
   )
 }
 

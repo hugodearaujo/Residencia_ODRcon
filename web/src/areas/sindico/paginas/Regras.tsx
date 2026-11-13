@@ -1,10 +1,11 @@
 // Regimento interno e estatuto: versão em vigor, histórico e publicação de versão nova.
 // Publicar cria a versão seguinte e desativa a anterior (no servidor, numa transação).
 import { BookText, Eye, FilePlus2, History, Sparkles, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { eApiError } from '@/api/http'
 import { usePublicarRegra, useRegras, useVersoesRegras } from '@/api/sindico'
 import type { Documento, TipoDocumento } from '@/api/tipos'
+import { Card, CardContent, CardHeader } from '@/components/shadcn/card'
 import {
   Badge,
   Button,
@@ -30,6 +31,7 @@ import { focarPrimeiroCampo, useFormularioNoLugar } from '@/lib/foco'
 import { diaNoFuso, formatarData, formatarDataHora } from '@/lib/formato'
 import { ROTULO_TIPO_DOCUMENTO } from '@/lib/rotulos'
 import { useFiltrosUrl } from '@/lib/url'
+import { CartaoPainel } from '../componentes/CartaoPainel'
 import { mostrarFaltas, useFocoNoErroDoServidor } from '../componentes/formulario'
 import { useCondominioAtual } from '../condominio'
 
@@ -126,7 +128,7 @@ export default function Regras() {
             }
           />
         ) : (
-          <div className="flex flex-col gap-10 xl:grid xl:grid-cols-[minmax(0,72ch)_minmax(18rem,1fr)] xl:items-start xl:gap-x-12">
+          <div className="flex flex-col gap-4 md:gap-6 xl:grid xl:grid-cols-[minmax(0,72ch)_minmax(18rem,1fr)] xl:items-start">
             <div className="flex max-w-[72ch] min-w-0 flex-col gap-4">
               {vendo && !vendo.ativo && (
                 <Callout
@@ -145,7 +147,7 @@ export default function Regras() {
               {(versoes.data?.length ?? 0) > 1 && (
                 <a
                   href="#versoes"
-                  className="inline-flex min-h-10 items-center gap-1.5 self-start text-base font-medium text-marca underline decoration-marca/40 underline-offset-[0.2em] hover:decoration-marca xl:hidden"
+                  className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-xs text-base font-medium text-primary underline decoration-primary/60 underline-offset-4 hover:decoration-primary pointer-coarse:min-h-11 xl:hidden"
                 >
                   <History className="size-4" aria-hidden />
                   Ver as {versoes.data?.length} versões
@@ -204,23 +206,33 @@ function Historico({
       ) : erro ? (
         <ErrorState erro={erro} aoTentarDeNovo={aoTentarDeNovo} />
       ) : (
-        <ol className="divide-y divide-fio rounded-md border border-fio bg-superficie">
+        // De ponta a ponta no cartão, como as linhas de uma tabela (8 px mais perto do título: a folga
+        // da primeira linha já separa os dois); a versão na tela fica em destaque.
+        <ol className="-mx-(--card-spacing) -my-2 divide-y">
           {(versoes ?? []).map((d) => {
             const atual = d.id === vendoId
             return (
-              <li key={d.id} className={cx('flex items-start justify-between gap-3 px-4 py-3', atual && 'bg-marca-fundo/45')}>
-                <div className="min-w-0">
+              <li
+                key={d.id}
+                aria-current={atual || undefined}
+                className={cx(
+                  // Sem lugar (coluna estreita, letra grande), "Ver" e "Na tela" descem para baixo do texto.
+                  'flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-(--card-spacing) py-3',
+                  atual && 'bg-marca-fundo/45',
+                )}
+              >
+                <div className="min-w-0 flex-[1_1_12rem]">
                   <p className="flex flex-wrap items-center gap-2">
-                    <span className="placa-numero text-lg text-tinta">Versão {d.versao}</span>
+                    <span className="placa-numero text-lg text-foreground">Versão {d.versao}</span>
                     {d.ativo && <Badge tom="acordo">Em vigor</Badge>}
                   </p>
-                  <p className="text-sm text-tinta-2">
+                  <p className="text-sm text-muted-foreground">
                     {d.dataVigencia ? `Vigência ${formatarData(`${d.dataVigencia}T12:00:00-03:00`)} · ` : ''}
                     publicada em {formatarData(d.atualizadoEm)}
                   </p>
                 </div>
                 {atual ? (
-                  <span className="inline-flex min-h-9 shrink-0 items-center gap-1.5 px-1 text-sm font-medium text-tinta-2 lg:min-h-8">
+                  <span className="inline-flex min-h-8 shrink-0 items-center gap-1.5 px-1 text-sm font-medium text-muted-foreground pointer-coarse:min-h-11">
                     <Eye className="size-4" aria-hidden />
                     Na tela
                   </span>
@@ -251,7 +263,6 @@ function Editor({
   aoFechar: () => void
   aoPublicar: () => void
 }) {
-  const idTitulo = useId()
   const publicar = usePublicarRegra(cid)
   const [titulo, setTitulo] = useState(atual?.titulo ?? `${ROTULO_TIPO_DOCUMENTO[tipo]} do condomínio`)
   const [vigencia, setVigencia] = useState(diaNoFuso() ?? '')
@@ -290,17 +301,28 @@ function Editor({
   const geral = erro && !(eApiError(erro) && erro.status === 400 && Object.keys(erro.campos).length > 0)
   useFocoNoErroDoServidor(formRef, erro)
 
+  // Abre no lugar do documento, num cartão: o título diz qual versão nasce e a descrição, o que muda
+  // para a SophIA.
   return (
-    <section aria-labelledby={idTitulo} className="max-w-[80ch]">
-      <h2 id={idTitulo} className="text-xl font-semibold text-tinta">
-        {atual ? `Nova versão do ${ROTULO_TIPO_DOCUMENTO[tipo].toLowerCase()} (versão ${proxima})` : `Publicar o ${ROTULO_TIPO_DOCUMENTO[tipo].toLowerCase()}`}
-      </h2>
-      <Callout tom="info" icone={Sparkles} className="mt-4">
-        A SophIA passa a usar a nova versão nas próximas mediações.
-        {atual && ` A versão ${atual.versao} continua guardada no histórico.`}
-      </Callout>
-      <form ref={formRef} noValidate onSubmit={enviar} className="mt-6 flex flex-col gap-5">
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
+    <CartaoPainel
+      className="max-w-[80ch]"
+      titulo={
+        atual
+          ? `Nova versão do ${ROTULO_TIPO_DOCUMENTO[tipo].toLowerCase()} (versão ${proxima})`
+          : `Publicar o ${ROTULO_TIPO_DOCUMENTO[tipo].toLowerCase()}`
+      }
+      descricao={
+        <span className="inline-flex gap-2">
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
+          <span>
+            A SophIA passa a usar a nova versão nas próximas mediações.
+            {atual && ` A versão ${atual.versao} continua guardada no histórico.`}
+          </span>
+        </span>
+      }
+    >
+      <form ref={formRef} noValidate onSubmit={enviar} className="flex flex-col gap-5">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
           <Field rotulo="Título" erro={local.titulo ?? (eApiError(erro) ? erro.campo('titulo') : undefined)}>
             <Input ref={tituloRef} value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={200} />
           </Field>
@@ -322,7 +344,7 @@ function Editor({
           />
         </Field>
         {geral && <Callout tom="erro">{eApiError(erro) ? erro.erro : 'Algo deu errado. Tente de novo.'}</Callout>}
-        {igual && <p className="text-sm text-tinta-2">O texto ainda é igual ao da versão em vigor.</p>}
+        {igual && <p className="text-sm text-muted-foreground">O texto ainda é igual ao da versão em vigor.</p>}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variante="primario" icone={FilePlus2} carregando={publicar.isPending}>
             Publicar versão {proxima}
@@ -330,17 +352,29 @@ function Editor({
           <Button onClick={aoFechar}>Cancelar</Button>
         </div>
       </form>
-    </section>
+    </CartaoPainel>
   )
 }
 
+/** Esqueleto com a forma da folha do documento (o cartão do DocumentoTexto). */
 function Carregando() {
   return (
-    <div role="status" className="flex max-w-[72ch] flex-col gap-4 rounded-md border border-fio bg-superficie p-6 lg:p-9">
+    <div role="status">
       <span className="sr-only">Carregando as regras…</span>
-      <Skeleton className="h-6 w-2/3" />
-      <Skeleton className="h-4 w-1/3" />
-      <SkeletonTexto linhas={8} className="mt-4" />
+      <Card
+        aria-hidden
+        className="max-w-[calc(58ch+2*var(--card-spacing))] text-base [--card-spacing:--spacing(5)] forced-colors:border sm:[--card-spacing:--spacing(8)]"
+      >
+        <CardHeader className="border-b [.border-b]:pb-4">
+          <Skeleton className="h-6 w-2/3" />
+          <Skeleton className="h-4 w-1/3" />
+        </CardHeader>
+        <CardContent className="gap-2.5">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className={cx('h-4', i === 7 ? 'w-3/5' : 'w-full')} />
+          ))}
+        </CardContent>
+      </Card>
     </div>
   )
 }

@@ -22,9 +22,11 @@ import {
   UserRound,
 } from 'lucide-react'
 import { useParams } from 'react-router'
+import { cn } from 'cn'
 import { eApiError } from '@/api/http'
 import { useDialogo } from '@/api/sindico'
 import type { AceiteRequerido, DialogoDetalhe as Dialogo, TipoEventoLinhaDoTempo } from '@/api/tipos'
+import { Card, CardContent, CardHeader } from '@/components/shadcn/card'
 import {
   AceiteBadge,
   ButtonLink,
@@ -44,6 +46,7 @@ import {
 import { cx } from '@/lib/cx'
 import { formatarData, formatarDataHora } from '@/lib/formato'
 import { estaAberto, ROTULO_EVENTO, ROTULO_TIPO_DIALOGO, TOM_EVENTO } from '@/lib/rotulos'
+import { CLASSE_CARTAO } from '../componentes/CartaoPainel'
 import { MarcaNovo, OrigemBadge } from '../componentes/marcas'
 import { Transcricao, type EntradaTranscricao } from '../componentes/Transcricao'
 import { nomeUnidade, ParDeUnidades, PlacaSindico, PlacaUnidade, textoPar } from '../componentes/Unidades'
@@ -122,17 +125,17 @@ export default function DialogoDetalhe() {
       </PageHeader>
 
       {!d.sindicoEParte && (
-        <Callout tom="info" icone={Lock} className="mb-8 max-w-[72ch]">
+        <Callout tom="info" icone={Lock} className="mb-4 max-w-[72ch] md:mb-6">
           {TEXTO_PRIVACIDADE}
         </Callout>
       )}
 
       {comVoce && estaAberto(d.estado) && <AvisoDaVez d={d} />}
 
-      <div className="flex flex-col gap-10 xl:grid xl:grid-cols-[minmax(0,72ch)_minmax(20rem,1fr)] xl:items-start xl:gap-x-12">
+      <div className="flex flex-col gap-4 md:gap-6 xl:grid xl:grid-cols-[minmax(0,72ch)_minmax(20rem,1fr)] xl:items-start">
         <aside
           aria-label="Andamento do diálogo"
-          className="flex max-w-[72ch] min-w-0 flex-col gap-10 xl:col-start-2 xl:row-start-1 xl:max-w-[30rem]"
+          className="flex max-w-[72ch] min-w-0 flex-col gap-4 md:gap-6 xl:col-start-2 xl:row-start-1 xl:max-w-[30rem]"
         >
           <TermoDeAceite d={d} />
           <Section titulo="Linha do tempo" descricao="Só os passos e os horários, sem o que foi dito.">
@@ -143,7 +146,7 @@ export default function DialogoDetalhe() {
 
         <div
           className={cx(
-            'flex max-w-[72ch] min-w-0 flex-col gap-10 xl:col-start-1 xl:row-start-1',
+            'flex max-w-[72ch] min-w-0 flex-col gap-4 md:gap-6 xl:col-start-1 xl:row-start-1',
             parte && 'order-first xl:order-none',
           )}
         >
@@ -176,12 +179,12 @@ function AvisoDaVez({ d }: { d: Dialogo }) {
   // Diálogo com o síndico: ele é o requerido. Nos AGUARDANDO_REQUERIDO_* a vez é dele.
   const suaVez = d.estado === 'AGUARDANDO_REQUERIDO_ACEITAR' || d.estado === 'AGUARDANDO_REQUERIDO_PROPOSTA'
   return suaVez ? (
-    <Callout tom="aviso" icone={Smartphone} titulo="É a sua vez de responder" className="mb-8 max-w-[72ch]">
+    <Callout tom="aviso" icone={Smartphone} titulo="É a sua vez de responder" className="mb-4 max-w-[72ch] md:mb-6">
       Responda pela SophIA, no WhatsApp: ela reescreve sua mensagem com cuidado e você confirma o texto antes do envio.
       O painel é só para acompanhar.
     </Callout>
   ) : (
-    <Callout tom="info" icone={Smartphone} titulo="O morador está avaliando sua resposta" className="mb-8 max-w-[72ch]">
+    <Callout tom="info" icone={Smartphone} titulo="O morador está avaliando sua resposta" className="mb-4 max-w-[72ch] md:mb-6">
       Quando ele responder, a SophIA avisa você pelo WhatsApp.
     </Callout>
   )
@@ -206,30 +209,32 @@ function TermoDeAceite({ d }: { d: Dialogo }) {
   const voce = d.tipo === 'SINDICO'
   return (
     <Section titulo="Termo de aceite" descricao={`Versão ${d.termoAceite.versao}, o mesmo texto que a SophIA mostra no WhatsApp.`}>
-      <ul className="divide-y divide-fio rounded-md border border-fio bg-superficie">
-        <li className="flex flex-col gap-2 px-4 py-3.5">
+      {/* As duas partes separadas por um fio, sem moldura própria (o cartão já é a moldura); outro
+          fio separa as partes do texto do termo. */}
+      <ul className="divide-y">
+        <li className="flex flex-col gap-2 pb-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2">
+            <span className="inline-flex flex-wrap items-center gap-2">
               <PlacaUnidade nome={d.unidadeRequerente} />
-              <span className="text-sm text-tinta-2">abriu o diálogo</span>
+              <span className="text-sm text-muted-foreground">abriu o diálogo</span>
             </span>
             <AceiteBadge aceite={d.aceite.requerente} />
           </div>
-          <p className="text-sm text-tinta-2">Aceitou o termo ao abrir, em {formatarDataHora(d.aceite.requerenteEm)}</p>
+          <p className="text-sm text-muted-foreground">Aceitou o termo ao abrir, em {formatarDataHora(d.aceite.requerenteEm)}</p>
         </li>
-        <li className="flex flex-col gap-2 px-4 py-3.5">
+        <li className="flex flex-col gap-2 py-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2">
+            <span className="inline-flex flex-wrap items-center gap-2">
               {d.unidadeRequerida ? <PlacaUnidade nome={d.unidadeRequerida} /> : <PlacaSindico voce />}
-              <span className="text-sm text-tinta-2">{voce ? 'recebeu o convite, como síndico' : 'recebeu o convite'}</span>
+              <span className="text-sm text-muted-foreground">{voce ? 'recebeu o convite, como síndico' : 'recebeu o convite'}</span>
             </span>
             <AceiteBadge aceite={d.aceite.requerido} />
           </div>
-          <p className="text-sm text-tinta-2">{textoAceiteRequerido(d.aceite.requerido, d.aceite.requeridoEm)}</p>
+          <p className="text-sm text-muted-foreground">{textoAceiteRequerido(d.aceite.requerido, d.aceite.requeridoEm)}</p>
         </li>
       </ul>
-      <details className="group mt-3">
-        <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-xs text-base font-medium text-marca select-none hover:underline [&::-webkit-details-marker]:hidden">
+      <details className="group border-t pt-2">
+        <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-xs text-base font-medium text-primary select-none hover:underline pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
           <ChevronRight className="size-4 transition-transform duration-150 group-open:rotate-90" aria-hidden />
           Ler os {d.termoAceite.texto.length} itens do termo
         </summary>
@@ -340,9 +345,9 @@ function Conteudo({ d }: { d: Dialogo }) {
       titulo={d.tipo === 'SINDICO' ? 'O que foi dito a você' : 'A conversa'}
       descricao="Você é parte deste diálogo, por isso vê o que foi escrito. As mensagens chegam reescritas pela SophIA."
     >
-      <Transcricao entradas={entradas} rotulo="Mensagens do diálogo, da primeira para a última" />
+      <Transcricao entradas={entradas} rotulo="Mensagens do diálogo, da primeira para a última" className="-my-2" />
       {d.tipo !== 'SINDICO' && estaAberto(d.estado) && (
-        <p className="mt-3 flex max-w-[72ch] gap-2 text-sm text-tinta-2">
+        <p className="mt-4 flex max-w-[72ch] gap-2 text-sm text-muted-foreground">
           <Smartphone className="mt-0.5 size-4 shrink-0" aria-hidden />
           Para responder, use o WhatsApp: é lá que a SophIA conduz o diálogo.
         </p>
@@ -391,19 +396,26 @@ function Carregando({ volta }: { volta: Volta }) {
       <PageHeader voltar={volta} titulo={<Skeleton className="h-9 w-72 max-w-full" />} tituloDocumento="Diálogo">
         <Skeleton className="h-6 w-40" />
       </PageHeader>
-      <div className="flex flex-col gap-10 xl:grid xl:grid-cols-[minmax(0,72ch)_minmax(20rem,1fr)] xl:gap-x-12">
-        <div className="flex max-w-[72ch] flex-col gap-4 xl:col-start-2 xl:row-start-1">
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-36 w-full" />
-          <SkeletonTexto linhas={4} />
-        </div>
-        <div className="flex max-w-[72ch] flex-col gap-4 xl:col-start-1 xl:row-start-1">
-          <Skeleton className="h-6 w-48" />
-          <div className="flex items-center gap-3 rounded-md border border-fio bg-superficie p-6">
-            <BookOpenText className="size-6 text-tinta-3" aria-hidden />
+      {/* A forma da página que vem: o andamento num cartão ao lado e o termo num cartão maior. */}
+      <div className="flex flex-col gap-4 md:gap-6 xl:grid xl:grid-cols-[minmax(0,72ch)_minmax(20rem,1fr)] xl:items-start">
+        <Card className={cn(CLASSE_CARTAO, 'max-w-[72ch] xl:col-start-2 xl:row-start-1 xl:max-w-[30rem]')}>
+          <CardHeader>
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-4 w-64" />
+          </CardHeader>
+          <CardContent>
+            <SkeletonTexto linhas={4} />
+          </CardContent>
+        </Card>
+        <Card className={cn(CLASSE_CARTAO, 'max-w-[72ch] xl:col-start-1 xl:row-start-1')}>
+          <CardHeader>
+            <Skeleton className="h-6 w-48" />
+          </CardHeader>
+          <CardContent className="flex-row items-center gap-3">
+            <BookOpenText className="size-6 shrink-0 text-tinta-3" aria-hidden />
             <SkeletonTexto linhas={6} className="flex-1" />
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

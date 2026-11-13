@@ -1,6 +1,6 @@
 // Chamados de suporte com a ODRCon: lista, abertura em linha e o atalho do WhatsApp ao lado.
-import { BellDot, LifeBuoy, MessageSquareDot, Plus, Send, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { BellDot, LifeBuoy, MessageSquareDot, Plus, Send } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { eApiError } from '@/api/http'
 import { useAbrirChamado, useChamados } from '@/api/sindico'
@@ -12,7 +12,6 @@ import {
   EmptyState,
   ErrorState,
   Field,
-  IconButton,
   Input,
   PageHeader,
   RelativeTime,
@@ -25,6 +24,7 @@ import {
 } from '@/components/ui'
 import { formatarNumero } from '@/lib/formato'
 import { ROTULO_CATEGORIA_CHAMADO } from '@/lib/rotulos'
+import { CartaoPainel } from '../componentes/CartaoPainel'
 import { FalarAgora } from '../componentes/FalarAgora'
 import { mostrarFaltas, useFocoNoErroDoServidor } from '../componentes/formulario'
 import { useCondominioAtual } from '../condominio'
@@ -88,8 +88,8 @@ export default function Suporte() {
           )
         }
       />
-      <div className="flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-10">
-        <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
           {novo && (
             <NovoChamado
               key={cid}
@@ -107,7 +107,7 @@ export default function Suporte() {
           ) : (
             <>
               {lista.length > 0 && (
-                <p className="text-sm text-tinta-2">
+                <p className="text-sm text-muted-foreground">
                   {formatarNumero(lista.length)} {lista.length === 1 ? 'chamado' : 'chamados'}
                   {lista.some((c) => c.naoLido) && `, ${lista.filter((c) => c.naoLido).length} com novidade`}.
                 </p>
@@ -156,7 +156,6 @@ function NovoChamado({
   inicial: { assunto: string; categoria: CategoriaChamado | '' }
   aoFechar: () => void
 }) {
-  const idTitulo = useId()
   const navegar = useNavigate()
   const formRef = useRef<HTMLFormElement>(null)
   const assuntoRef = useRef<HTMLInputElement>(null)
@@ -200,18 +199,13 @@ function NovoChamado({
   useFocoNoErroDoServidor(formRef, erro)
 
   return (
-    <section aria-labelledby={idTitulo} className="rounded-md border border-fio bg-superficie p-4 sm:p-5 lg:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 id={idTitulo} className="text-xl font-semibold text-tinta">
-            Novo chamado
-          </h2>
-          <p className="mt-1 text-base text-tinta-2">Conte o que aconteceu. Você recebe a resposta aqui no painel.</p>
-        </div>
-        <IconButton icone={X} rotulo="Fechar" onClick={aoFechar} className="-mt-1.5 -mr-1.5" />
-      </div>
-      <form ref={formRef} noValidate onSubmit={enviar} className="mt-5 flex flex-col gap-4">
-        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_16rem]">
+    <CartaoPainel
+      titulo="Novo chamado"
+      descricao="Conte o que aconteceu. Você recebe a resposta aqui no painel."
+      fechar={{ rotulo: 'Fechar', aoFechar }}
+    >
+      <form ref={formRef} noValidate onSubmit={enviar} className="flex flex-col gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_16rem]">
           <Field rotulo="Assunto" erro={local.assunto ?? campo('assunto')}>
             <Input ref={assuntoRef} value={assunto} onChange={(e) => setAssunto(e.target.value)} maxLength={140} />
           </Field>
@@ -241,6 +235,6 @@ function NovoChamado({
           <Button onClick={aoFechar}>Cancelar</Button>
         </div>
       </form>
-    </section>
+    </CartaoPainel>
   )
 }

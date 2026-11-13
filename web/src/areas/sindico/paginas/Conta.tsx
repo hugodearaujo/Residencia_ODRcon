@@ -24,7 +24,7 @@ export default function Conta() {
   return (
     <>
       <PageHeader titulo="Minha conta" descricao="Seu nome, seu telefone e a senha de acesso ao painel." />
-      <div className="flex max-w-2xl flex-col gap-12">
+      <div className="flex max-w-2xl flex-col gap-4 md:gap-6">
         <Section titulo="Seus dados">
           {conta.isPending ? (
             <div role="status" className="flex flex-col gap-4">

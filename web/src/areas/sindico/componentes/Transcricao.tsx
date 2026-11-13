@@ -4,7 +4,7 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cx } from '@/lib/cx'
-import { formatarDataHora } from '@/lib/formato'
+import { formatarData, formatarHora } from '@/lib/formato'
 
 export interface EntradaTranscricao {
   id: string
@@ -33,25 +33,31 @@ export function Transcricao({
   rotulo: string
   className?: string
 }) {
+  // Vive dentro de um cartão (o conteúdo de um diálogo, a conversa de um chamado): as mensagens vão
+  // de ponta a ponta, separadas só pelos fios entre elas (como as linhas de uma tabela), e o texto
+  // alinha com o do cartão.
   return (
-    <ol aria-label={rotulo} className={cx('divide-y divide-fio rounded-md border border-fio bg-superficie', className)}>
+    <ol aria-label={rotulo} className={cx('-mx-(--card-spacing) divide-y', className)}>
       {entradas.map((e) => {
         const Icone = e.icone
         return (
-          <li key={e.id} className={cx('px-4 py-4 sm:px-5', e.papel === 'voce' && 'bg-marca-fundo/35')}>
+          <li key={e.id} className={cx('px-(--card-spacing) py-4', e.papel === 'voce' && 'bg-marca-fundo/35')}>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
               <span className={cx('inline-flex items-center gap-1.5 font-semibold', COR_AUTOR[e.papel])}>
                 {Icone && <Icone className="size-4 shrink-0" aria-hidden />}
                 {e.autor}
               </span>
               {e.em && (
-                <time dateTime={e.em} className="text-tinta-2 tabular-nums">
-                  {formatarDataHora(e.em)}
+                // A data e o "às 14:03" não se partem; só quando nem os dois cabem numa linha (letra
+                // muito grande numa tela estreita) a hora desce para baixo da data, em vez de vazar.
+                <time dateTime={e.em} className="min-w-0 text-muted-foreground tabular-nums">
+                  <span className="whitespace-nowrap">{formatarData(e.em)}</span>{' '}
+                  <span className="whitespace-nowrap">às {formatarHora(e.em)}</span>
                 </time>
               )}
             </p>
-            {e.nota && <p className="mt-1 text-sm text-tinta-2">{e.nota}</p>}
-            <p className="mt-1.5 max-w-[64ch] text-base whitespace-pre-line text-tinta [overflow-wrap:anywhere]">{e.texto}</p>
+            {e.nota && <p className="mt-1 text-sm text-muted-foreground">{e.nota}</p>}
+            <p className="mt-1.5 max-w-[64ch] text-base whitespace-pre-line text-foreground [overflow-wrap:anywhere]">{e.texto}</p>
           </li>
         )
       })}

@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { eApiError } from '@/api/http'
 import { useDadosCondominio, useSalvarDadosCondominio } from '@/api/sindico'
 import type { CondominioDados, CondominioDadosEdicao } from '@/api/tipos'
+import { Card, CardContent, CardHeader } from '@/components/shadcn/card'
 import {
   Button,
   Callout,
@@ -20,6 +21,7 @@ import {
   toast,
 } from '@/components/ui'
 import { formatarData, formatarTelefone, mascararCep, mascararTelefone } from '@/lib/formato'
+import { CLASSE_CARTAO } from '../componentes/CartaoPainel'
 import { useCondominioAtual } from '../condominio'
 
 const UFS = [
@@ -109,7 +111,7 @@ function Formulario({ cid, dados }: { cid: string; dados: CondominioDados }) {
   }
 
   return (
-    <form noValidate onSubmit={enviar} className="flex max-w-3xl flex-col gap-10">
+    <form noValidate onSubmit={enviar} className="flex max-w-3xl flex-col gap-4 md:gap-6">
       <Section titulo="Identificação">
         <DescriptionList
           className="border-t-0"
@@ -117,13 +119,15 @@ function Formulario({ cid, dados }: { cid: string; dados: CondominioDados }) {
             {
               id: 'nome',
               termo: 'Nome',
-              valor: <NomeComDemo nome={dados.nome} demo={dados.demo} />,
+              // Abaixo de 1024 px a etiqueta de demonstração fica só com o ícone, como nas listas: com a
+              // letra grande, a palavra inteira não cabe ao lado do nome.
+              valor: <NomeComDemo nome={dados.nome} demo={dados.demo} compacta="celular" />,
             },
             { id: 'cnpj', termo: 'CNPJ', valor: dados.cnpj ?? <span className="text-tinta-2">Não informado</span> },
             { id: 'desde', termo: 'Na ODRCon desde', valor: formatarData(dados.criadoEm) },
           ]}
         />
-        <p className="mt-3 flex items-start gap-2 text-sm text-tinta-2">
+        <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
           <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             Nome e CNPJ: para alterar, fale com a ODRCon.{' '}
@@ -137,7 +141,7 @@ function Formulario({ cid, dados }: { cid: string; dados: CondominioDados }) {
       </Section>
 
       <Section titulo="Endereço">
-        <div className="grid gap-4 sm:grid-cols-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-6">
           <Field rotulo="Rua" opcional erro={campo('rua')} className="sm:col-span-4">
             <Input value={v.rua} onChange={(e) => mudarRuaNumero('rua', e.target.value)} autoComplete="address-line1" maxLength={200} />
           </Field>
@@ -175,7 +179,7 @@ function Formulario({ cid, dados }: { cid: string; dados: CondominioDados }) {
       </Section>
 
       <Section titulo="Contato">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
           <Field rotulo="Telefone" erro={campo('telefone')}>
             <Input
               value={v.telefone}
@@ -198,7 +202,8 @@ function Formulario({ cid, dados }: { cid: string; dados: CondominioDados }) {
         </div>
       </Section>
 
-      <div className="flex flex-col gap-4 border-t border-fio pt-5">
+      {/* Salvar vale para os três cartões: fica embaixo deles, no chão. */}
+      <div className="flex flex-col gap-4">
         {erro && <Callout tom="erro">{eApiError(erro) ? erro.erro : 'Algo deu errado. Tente de novo.'}</Callout>}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variante="primario" icone={Save} carregando={salvar.isPending}>
@@ -221,18 +226,29 @@ function Formulario({ cid, dados }: { cid: string; dados: CondominioDados }) {
   )
 }
 
+/** Esqueleto com a forma dos cartões: a identificação e os campos do endereço. */
 function Carregando() {
   return (
-    <div role="status" className="flex max-w-3xl flex-col gap-6">
+    <div role="status" className="flex max-w-3xl flex-col gap-4 md:gap-6">
       <span className="sr-only">Carregando os dados do condomínio…</span>
-      <Skeleton className="h-6 w-40" />
-      <Skeleton className="h-28 w-full" />
-      <Skeleton className="h-6 w-32" />
-      <div className="grid gap-4 sm:grid-cols-2">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-16 w-full" />
-        ))}
-      </div>
+      <Card aria-hidden className={CLASSE_CARTAO}>
+        <CardHeader>
+          <Skeleton className="h-6 w-40" />
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-28 w-full" />
+        </CardContent>
+      </Card>
+      <Card aria-hidden className={CLASSE_CARTAO}>
+        <CardHeader>
+          <Skeleton className="h-6 w-32" />
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-16 w-full" />
+          ))}
+        </CardContent>
+      </Card>
     </div>
   )
 }
