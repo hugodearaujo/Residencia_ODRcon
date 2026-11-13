@@ -37,10 +37,6 @@ export interface ShellAreaProps {
   titulo?: ReactNode
   /** Frase curta ao lado do nome da área no computador, quando não há `titulo` (ODRCon). */
   descricao?: string
-  /** @deprecated A moldura desenha o cabeçalho e a troca de condomínio sozinha: ignorado. */
-  topo?: ReactNode
-  /** @deprecated Idem: ignorado. */
-  topoCelular?: ReactNode
   children?: ReactNode
 }
 
