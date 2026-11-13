@@ -450,7 +450,7 @@ export interface CondominioPainel {
 /** blocos [] = sem bloco → "101"; com bloco → "A-101" */
 export type GeradorUnidades =
   | { modo: 'TORRES'; blocos: string[]; andares: number; unidadesPorAndar: number }
-  | { modo: 'CASAS'; quantidade: number } // "Casa 1".."Casa N"
+  | { modo: 'CASAS'; quantidade: number; numeros?: string[] } // "Casa 1".."Casa N", ou "Casa {numeros[i]}"
   | { modo: 'LISTA'; nomes: string[] }
 
 /** PUT /api/odrcon/condominios/{id}/dados e `dados` do POST de condomínio */

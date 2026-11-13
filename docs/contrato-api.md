@@ -351,7 +351,9 @@ interface CondominioPainel {
 }
 type GeradorUnidades =
   | { modo: 'TORRES'; blocos: string[]; andares: number; unidadesPorAndar: number }   // blocos [] = sem bloco → "101"; com bloco → "A-101"
-  | { modo: 'CASAS'; quantidade: number }                                              // "Casa 1".."Casa N"
+  | { modo: 'CASAS'; quantidade: number; numeros?: string[] }                          // "Casa 1".."Casa N"; com numeros, "Casa {numeros[i]}"
+  // Limites: até 26 blocos, sem nome repetido (até 3 letras ou números cada); de 1 a 300 casas;
+  // numeros tem um item por casa (vazio = a posição, 1..N), cada um com até 4 algarismos e uma letra opcional ("12", "12A"), sem repetir.
   | { modo: 'LISTA'; nomes: string[] }
 ```
 

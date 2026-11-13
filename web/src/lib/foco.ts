@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 
-/** Depois de mostrar os erros, leva o foco ao primeiro campo inválido do formulário. */
+/**
+ * Depois de mostrar os erros, leva o foco ao primeiro campo inválido do formulário. Num grupo
+ * inválido que não recebe foco (um radiogroup), o foco vai para a opção que recebe o Tab.
+ */
 export function focarPrimeiroErro(form: HTMLFormElement | null) {
   window.setTimeout(() => {
-    const campo = form?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    const invalido = form?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    const campo = invalido && invalido.tabIndex < 0 ? invalido.querySelector<HTMLElement>('[tabindex="0"]') : invalido
     if (!campo) return
     const calmo = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     campo.focus({ preventScroll: true })

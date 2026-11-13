@@ -2,6 +2,7 @@ package com.hugodearaujo.painel.condominios;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -142,5 +143,54 @@ class CondominiosTest {
         mvc.perform(post("/api/odrcon/condominios").with(Fixtures.sindico(Fixtures.S1)).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(casas))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void casasComNumeroProprioELimites() throws Exception {
+        String casas = """
+                {"dados": %s, "unidades": {"modo":"CASAS","quantidade":3,"numeros":["10","","12a"]}}"""
+                .formatted(DADOS.formatted("TESTE-PAINEL Casas Numeradas", "null"));
+        String json = mvc.perform(post("/api/odrcon/condominios").with(Fixtures.equipe()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(casas))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        mvc.perform(get("/api/odrcon/condominios/" + JsonPath.read(json, "$.id") + "/unidades").with(Fixtures.equipe()))
+                .andExpect(jsonPath("$[*].nome", containsInAnyOrder("Casa 10", "Casa 2", "Casa 12A")))
+                .andExpect(jsonPath("$[*].tipo", contains("Casa", "Casa", "Casa")));
+
+        String[][] ruins = {
+                {"{\"modo\":\"CASAS\",\"quantidade\":301}", "unidades.quantidade"},
+                {"{\"modo\":\"CASAS\",\"quantidade\":2,\"numeros\":[\"1\",\"1\"]}", "unidades.numeros"},
+                {"{\"modo\":\"CASAS\",\"quantidade\":2,\"numeros\":[\"\",\"1\"]}", "unidades.numeros"},
+                {"{\"modo\":\"CASAS\",\"quantidade\":2,\"numeros\":[\"1\"]}", "unidades.numeros"},
+                {"{\"modo\":\"CASAS\",\"quantidade\":1,\"numeros\":[\"Lote 1\"]}", "unidades.numeros"},
+                {"{\"modo\":\"TORRES\",\"blocos\":[\"A\",\"a\"],\"andares\":2,\"unidadesPorAndar\":2}", "unidades.blocos"},
+                {"{\"modo\":\"TORRES\",\"blocos\":" + blocos(27) + ",\"andares\":1,\"unidadesPorAndar\":1}", "unidades.blocos"},
+        };
+        for (String[] caso : ruins) {
+            String corpo = "{\"dados\": %s, \"unidades\": %s}"
+                    .formatted(DADOS.formatted("TESTE-PAINEL Limite", "null"), caso[0]);
+            mvc.perform(post("/api/odrcon/condominios").with(Fixtures.equipe()).with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campos['" + caso[1] + "']").exists());
+        }
+        assertThat(jdbc.queryForObject("select count(*) from public.condominios where nome = 'TESTE-PAINEL Limite'",
+                Integer.class)).isZero();
+
+        String vinteSeis = """
+                {"dados": %s, "unidades": {"modo":"TORRES","blocos":%s,"andares":1,"unidadesPorAndar":1}}"""
+                .formatted(DADOS.formatted("TESTE-PAINEL Vinte e Seis", "null"), blocos(26));
+        mvc.perform(post("/api/odrcon/condominios").with(Fixtures.equipe()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(vinteSeis))
+                .andExpect(status().isCreated());
+    }
+
+    /** ["A","B",…] com n nomes (depois do Z, "A1", "B1"…). */
+    private static String blocos(int n) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < n; i++) {
+            sb.append(i == 0 ? "" : ",").append('"').append((char) ('A' + i % 26)).append(i >= 26 ? "1" : "").append('"');
+        }
+        return sb.append(']').toString();
     }
 }

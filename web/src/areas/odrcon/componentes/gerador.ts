@@ -6,26 +6,53 @@ import { formatarNumero } from '@/lib/formato'
 
 export type ModoGerador = GeradorUnidades['modo']
 
-/** Valores dos campos como digitados (texto), para inputs controlados. */
+/** Limites da tela (e do servidor): blocos de A a Z; casas, um condomínio horizontal grande. */
+export const MAX_BLOCOS = 26
+export const MAX_CASAS = 300
+
+/** Valor da escolha "Personalizado": a quantidade vem do campo digitado. */
+export const OUTRO = 'outro'
+
+/** Valores dos campos como estão na tela, para controles controlados. */
 export interface EntradaGerador {
   modo: ModoGerador
+  /** Atalho escolhido ('0' = sem blocos, '1'…'4') ou OUTRO (vale `blocosOutro`). */
   blocos: string
+  blocosOutro: string
+  /** Nome de cada bloco, na ordem; vazio fica com a letra da posição (A, B, C…). */
+  nomesBlocos: string[]
   andares: string
   unidadesPorAndar: string
-  quantidade: string
+  /** Atalho escolhido ou OUTRO (vale `casasOutro`); '' enquanto nada foi escolhido. */
+  casas: string
+  casasOutro: string
+  /** Número de cada casa, na ordem; vazio fica com a posição (1, 2, 3…). */
+  numerosCasas: string[]
   lista: string
 }
 
 export const ENTRADA_INICIAL: EntradaGerador = {
   modo: 'TORRES',
-  blocos: '',
+  blocos: '0',
+  blocosOutro: '',
+  nomesBlocos: [],
   andares: '',
   unidadesPorAndar: '',
-  quantidade: '',
+  casas: '',
+  casasOutro: '',
+  numerosCasas: [],
   lista: '',
 }
 
-export type CampoGerador = 'blocos' | 'andares' | 'unidadesPorAndar' | 'quantidade' | 'lista' | 'total'
+export type CampoGerador =
+  | 'blocos'
+  | 'nomesBlocos'
+  | 'andares'
+  | 'unidadesPorAndar'
+  | 'casas'
+  | 'numerosCasas'
+  | 'lista'
+  | 'total'
 export type ErrosGerador = Partial<Record<CampoGerador, string>>
 
 export interface ResultadoGerador {
@@ -41,22 +68,34 @@ export interface ResultadoGerador {
   /** Lista: nomes repetidos que foram ignorados. */
   repetidos: number
   blocos: string[]
+  /** Quantas caixas de nome mostrar (0 enquanto a quantidade não vale). */
+  quantidadeBlocos: number
+  quantidadeCasas: number
+  /** Posições das caixas com nome inválido ou repetido. */
+  blocosInvalidos: number[]
+  casasInvalidas: number[]
+  /** Casas: algum número foi digitado (senão, de 1 a N). */
+  numeracaoPropria: boolean
+  /** Máximo de casas de uma vez (300, ou menos se o limite de unidades for menor). */
+  limiteCasas: number
 }
 
 const BLOCO = /^[A-Z0-9]{1,3}$/
+const NUMERO_CASA = /^\d{1,4}[A-Z]?$/
+
+/** A letra de cada posição: 0 → A … 25 → Z. */
+export function letraDoBloco(i: number): string {
+  return String.fromCharCode(65 + i)
+}
+
+/** "1º", "2º"… (masculino) ou "1ª", "2ª"… (feminino). */
+export function ordinal(i: number, feminino = false): string {
+  return `${i + 1}${feminino ? 'ª' : 'º'}`
+}
 
 function inteiro(texto: string): number | null {
   const t = texto.trim()
   return /^\d{1,6}$/.test(t) ? Number(t) : null
-}
-
-export function separarBlocos(texto: string): string[] {
-  const vistos = new Set<string>()
-  for (const parte of texto.split(/[,;\s]+/)) {
-    const b = parte.trim().toUpperCase()
-    if (b) vistos.add(b)
-  }
-  return [...vistos]
 }
 
 /** Nomes da lista como o servidor lê: sem espaços sobrando, sem repetidos (maiúsculas não contam). */
@@ -75,6 +114,72 @@ export function lerLista(texto: string): { nomes: string[]; repetidos: number; l
   return { nomes: [...vistos.values()], repetidos, longo }
 }
 
+/** Quantidade escolhida num atalho ou digitada em "Personalizado"; null enquanto não vale. */
+function lerQuantidade(
+  escolha: string,
+  digitada: string,
+  minimo: number,
+  maximo: number,
+  textos: { falta: string; faixa: string },
+  campo: CampoGerador,
+  erros: ErrosGerador,
+  faltando: ErrosGerador,
+): number | null {
+  if (escolha === '') {
+    faltando[campo] = textos.falta
+    return null
+  }
+  if (escolha !== OUTRO) return Number(escolha)
+  const n = inteiro(digitada)
+  if (!digitada.trim()) faltando[campo] = textos.falta
+  else if (n === null || n < minimo || n > maximo) erros[campo] = textos.faixa
+  else return n
+  return null
+}
+
+interface Caixas {
+  nomes: string[]
+  invalidas: number[]
+  erro?: string
+}
+
+/**
+ * Lê as caixas de nome: vazia fica com o padrão da posição; o que foi digitado vai em
+ * maiúsculas e precisa seguir o formato; nomes repetidos marcam a caixa de baixo.
+ */
+function lerCaixas(
+  valores: string[],
+  quantidade: number,
+  padrao: (i: number) => string,
+  formato: RegExp,
+  textos: { formato: (i: number) => string; repetido: (nome: string, antes: number, i: number) => string },
+): Caixas {
+  const nomes: string[] = []
+  const invalidas: number[] = []
+  const mensagens: string[] = []
+  const vistos = new Map<string, number>()
+  for (let i = 0; i < quantidade; i++) {
+    const digitado = (valores[i] ?? '').trim().toUpperCase()
+    const nome = digitado || padrao(i)
+    if (digitado && !formato.test(digitado)) {
+      invalidas.push(i)
+      mensagens.push(textos.formato(i))
+      continue
+    }
+    const antes = vistos.get(nome)
+    if (antes !== undefined) {
+      invalidas.push(i)
+      mensagens.push(textos.repetido(nome, antes, i))
+    } else vistos.set(nome, i)
+    nomes.push(nome)
+  }
+  const outras = mensagens.length - 1
+  const erro = mensagens.length
+    ? `${mensagens[0]}${outras > 0 ? ` E mais ${outras === 1 ? '1 caixa' : `${outras} caixas`} para conferir.` : ''}`
+    : undefined
+  return { nomes, invalidas, erro }
+}
+
 /**
  * Interpreta os campos. `maximo`: 5.000 no cadastro do condomínio, 2.000 por vez ao
  * acrescentar unidades. `tipoLista`: o tipo escolhido no modo lista (acréscimo de unidades).
@@ -87,17 +192,42 @@ export function interpretarGerador(
   const erros: ErrosGerador = {}
   const faltando: ErrosGerador = {}
   const limite = `No máximo ${formatarNumero(maximo)} unidades de uma vez.`
+  const teto = Math.min(MAX_CASAS, maximo)
+  const vazio = {
+    quantidadeBlocos: 0,
+    quantidadeCasas: 0,
+    blocosInvalidos: [],
+    casasInvalidas: [],
+    numeracaoPropria: false,
+    limiteCasas: teto,
+  }
 
   if (e.modo === 'TORRES') {
-    const blocos = separarBlocos(e.blocos)
-    if (blocos.some((b) => !BLOCO.test(b))) erros.blocos = 'Use até 3 letras ou números por bloco (ex.: A, B, 1).'
+    const qtdBlocos =
+      lerQuantidade(
+        e.blocos,
+        e.blocosOutro,
+        1,
+        MAX_BLOCOS,
+        { falta: 'Informe quantos blocos.', faixa: `Informe de 1 a ${MAX_BLOCOS} blocos.` },
+        'blocos',
+        erros,
+        faltando,
+      ) ?? 0
+    const caixas = lerCaixas(e.nomesBlocos, qtdBlocos, letraDoBloco, BLOCO, {
+      formato: (i) => `No ${ordinal(i)} bloco, use só letras e números, até 3.`,
+      repetido: (nome, antes, i) => `O nome ${nome} está no ${ordinal(antes)} e no ${ordinal(i)} bloco.`,
+    })
+    if (caixas.erro) erros.nomesBlocos = caixas.erro
+    const blocos = caixas.nomes
     const andares = inteiro(e.andares)
     if (!e.andares.trim()) faltando.andares = 'Informe quantos andares.'
     else if (andares === null || andares < 1 || andares > 99) erros.andares = 'Informe de 1 a 99 andares.'
     const porAndar = inteiro(e.unidadesPorAndar)
     if (!e.unidadesPorAndar.trim()) faltando.unidadesPorAndar = 'Informe quantas unidades por andar.'
     else if (porAndar === null || porAndar < 1 || porAndar > 99) erros.unidadesPorAndar = 'Informe de 1 a 99 unidades por andar.'
-    const ok = !erros.blocos && !erros.andares && !erros.unidadesPorAndar && andares && porAndar
+    const blocosOk = !erros.blocos && !faltando.blocos && !erros.nomesBlocos
+    const ok = blocosOk && !erros.andares && !erros.unidadesPorAndar && andares && porAndar
     const total = ok ? Math.max(1, blocos.length) * andares * porAndar : 0
     if (total > maximo) erros.total = limite
     const nomes: string[] = []
@@ -113,6 +243,7 @@ export function interpretarGerador(
     }
     const pronto = nomes.length > 0 && Object.keys(erros).length === 0
     return {
+      ...vazio,
       gerador: pronto && andares && porAndar ? { modo: 'TORRES', blocos, andares, unidadesPorAndar: porAndar } : null,
       nomes,
       tipo: 'Apartamento',
@@ -120,23 +251,43 @@ export function interpretarGerador(
       faltando,
       repetidos: 0,
       blocos,
+      quantidadeBlocos: qtdBlocos,
+      blocosInvalidos: caixas.invalidas,
     }
   }
 
   if (e.modo === 'CASAS') {
-    const quantidade = inteiro(e.quantidade)
-    if (!e.quantidade.trim()) faltando.quantidade = 'Informe quantas casas.'
-    else if (quantidade === null || quantidade < 1) erros.quantidade = 'Informe pelo menos 1 casa.'
-    else if (quantidade > maximo) erros.quantidade = limite
-    const nomes = quantidade && !erros.quantidade ? Array.from({ length: quantidade }, (_, i) => `Casa ${i + 1}`) : []
+    const qtdCasas =
+      lerQuantidade(
+        e.casas,
+        e.casasOutro,
+        1,
+        teto,
+        { falta: 'Escolha quantas casas.', faixa: `Informe de 1 a ${formatarNumero(teto)} casas.` },
+        'casas',
+        erros,
+        faltando,
+      ) ?? 0
+    const caixas = lerCaixas(e.numerosCasas, qtdCasas, (i) => String(i + 1), NUMERO_CASA, {
+      formato: (i) => `Na ${ordinal(i, true)} casa, use o número, com uma letra no fim se precisar (ex.: 12 ou 12A).`,
+      repetido: (numero, antes, i) => `O número ${numero} está na ${ordinal(antes, true)} e na ${ordinal(i, true)} casa.`,
+    })
+    if (caixas.erro) erros.numerosCasas = caixas.erro
+    const pronto = qtdCasas > 0 && !erros.casas && !erros.numerosCasas
+    const numeros = pronto ? caixas.nomes : []
+    const propria = numeros.some((n, i) => n !== String(i + 1))
     return {
-      gerador: nomes.length ? { modo: 'CASAS', quantidade: nomes.length } : null,
-      nomes,
+      ...vazio,
+      gerador: pronto ? { modo: 'CASAS', quantidade: numeros.length, ...(propria ? { numeros } : {}) } : null,
+      nomes: numeros.map((n) => `Casa ${n}`),
       tipo: 'Casa',
       erros,
       faltando,
       repetidos: 0,
       blocos: [],
+      quantidadeCasas: qtdCasas,
+      casasInvalidas: caixas.invalidas,
+      numeracaoPropria: propria,
     }
   }
 
@@ -146,6 +297,7 @@ export function interpretarGerador(
   if (nomes.length === 0) faltando.lista = 'Escreva as unidades, uma por linha.'
   const pronto = nomes.length > 0 && !erros.lista
   return {
+    ...vazio,
     gerador: pronto ? { modo: 'LISTA', nomes } : null,
     nomes: erros.lista ? [] : nomes,
     tipo: tipoLista,
@@ -234,10 +386,11 @@ export function amostraNomes(nomes: string[], inicio = 6, fim = 2): string {
 /** Erros do servidor no gerador ("unidades.andares", "nomes"…) nos campos da tela. */
 export function errosDoServidorNoGerador(campos: Record<string, string>): ErrosGerador {
   const mapa: Record<string, CampoGerador> = {
-    'unidades.blocos': 'blocos',
+    'unidades.blocos': 'nomesBlocos',
     'unidades.andares': 'andares',
     'unidades.unidadesPorAndar': 'unidadesPorAndar',
-    'unidades.quantidade': 'quantidade',
+    'unidades.quantidade': 'casas',
+    'unidades.numeros': 'numerosCasas',
     'unidades.nomes': 'lista',
     nomes: 'lista',
     'unidades.modo': 'total',
@@ -256,6 +409,7 @@ export const CAMPOS_SERVIDOR_GERADOR = [
   'unidades.andares',
   'unidades.unidadesPorAndar',
   'unidades.quantidade',
+  'unidades.numeros',
   'unidades.nomes',
   'nomes',
   'unidades.modo',

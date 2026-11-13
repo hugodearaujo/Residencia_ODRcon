@@ -535,6 +535,10 @@ Firmes e de leitura imediata, sempre com o verbo da ação.
 
 Grupo de rádio segmentado "Visual: Prédio | Padrão" (ícones de prédio e de grade): fio de 1px e 2px de folga em volta; as setas do teclado mudam a opção. Sobre a placa: contorno `placa-fio`, opções em `gravado-2`, escolhida em branco gravado com texto azul. Sobre fundo claro: contorno `fio-controle`, escolhida na placa com texto gravado. A escolha fica guardada no navegador por área, e "Prédio" é o padrão.
 
+### Escolha de quantidade e caixas de nome
+
+Para contar blocos e casas no cadastro de unidades, sem digitar: um seletor segmentado de atalhos ("0 · 1 · 2 · 3 · 4 · Personalizado" para blocos; "10 · 20 · 30 · 50 · Personalizado" para casas), com opções de um algarismo quadradas (32px no mouse, 44px no toque) e o nome inteiro para leitores de tela ("3 blocos"). Casas começam sem opção escolhida: a primeira recebe o Tab, e salvar sem escolher marca o grupo com fio `critico` e leva o foco a ele. "Personalizado" abre ao lado um campo curto com a palavra da unidade e o limite ("[ 12 ] blocos até 26"), já preenchido com o atalho que estava escolhido; até 26 blocos e 300 casas. Escolhida a quantidade, aparece uma caixa por bloco ou casa, lida como a placa final: prefixo "Bloco" ou "Casa" em `tinta-2` 0.875rem e o nome em `placa-numero`, com o padrão da posição como placeholder em peso normal (A, B, C… e 1, 2, 3…); em branco vale o padrão. Grade de colunas de pelo menos 6.75rem, 8px de vão; acima de 30 caixas a lista rola dentro de um fio `fio` de raio 6px com 24rem de altura, que corta a linha seguinte no meio para mostrar que continua. Nome repetido ou fora do formato marca a caixa com fio `critico` e uma mensagem só, embaixo, que diz qual caixa e quantas mais conferir. A prévia do prédio troca o estado vazio por "Falta acertar as unidades" enquanto houver erro.
+
 ### Fachada
 
 A assinatura do síndico: o prédio dele, unidade por unidade.

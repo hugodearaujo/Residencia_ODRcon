@@ -37,8 +37,9 @@ public class CondominiosService {
                         String cidade, String estado, String cep, String telefone, String email, String responsavel) {
     }
 
+    /** numeros (CASAS, opcional): um por casa, na ordem; vazio fica com a posição (1..N). */
     public record GeradorUnidades(String modo, List<String> blocos, Integer andares, Integer unidadesPorAndar,
-                                  Integer quantidade, List<String> nomes) {
+                                  Integer quantidade, List<String> nomes, List<String> numeros) {
     }
 
     record UnidadeNova(String nome, String tipo) {
@@ -47,8 +48,12 @@ public class CondominiosService {
     static final Set<String> UFS = Set.of("AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
             "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO");
     private static final Pattern BLOCO = Pattern.compile("^[A-Za-z0-9]{1,3}$");
+    private static final Pattern NUMERO_CASA = Pattern.compile("^\\d{1,4}[A-Za-z]?$");
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     static final int MAX_UNIDADES = 5000;
+    /** Limites da tela de cadastro: blocos de A a Z; casas, um condomínio horizontal grande. */
+    static final int MAX_BLOCOS = 26;
+    static final int MAX_CASAS = 300;
 
     private final JdbcClient jdbc;
     private final JdbcTemplate jdbcTemplate;
@@ -125,7 +130,10 @@ public class CondominiosService {
 
     // ---------- gerador de unidades ----------
 
-    /** TORRES: "101".."{andares}{nn}" (com bloco: "A-101"); CASAS: "Casa 1".."Casa N"; LISTA: os nomes dados. */
+    /**
+     * TORRES: "101".."{andares}{nn}" (com bloco: "A-101"); CASAS: "Casa 1".."Casa N" ou "Casa {numero}";
+     * LISTA: os nomes dados.
+     */
     static List<UnidadeNova> gerar(GeradorUnidades g) {
         if (g == null || g.modo() == null) {
             return List.of();
@@ -142,7 +150,13 @@ public class CondominiosService {
                         throw ApiException.invalido("unidades.blocos",
                                 "Use até 3 letras ou números no nome do bloco (ex.: A, B, 1).");
                     }
-                    blocos.add(b.trim().toUpperCase(Locale.ROOT));
+                    String nome = b.trim().toUpperCase(Locale.ROOT);
+                    if (!blocos.add(nome)) {
+                        throw ApiException.invalido("unidades.blocos", "Há dois blocos com o nome " + nome + ".");
+                    }
+                }
+                if (blocos.size() > MAX_BLOCOS) {
+                    throw ApiException.invalido("unidades.blocos", "No máximo " + MAX_BLOCOS + " blocos.");
                 }
                 int andares = faixa(g.andares(), 1, 99, "unidades.andares", "Informe de 1 a 99 andares.");
                 int porAndar = faixa(g.unidadesPorAndar(), 1, 99, "unidades.unidadesPorAndar",
@@ -161,10 +175,24 @@ public class CondominiosService {
                 }
             }
             case "CASAS" -> {
-                int n = faixa(g.quantidade(), 1, MAX_UNIDADES, "unidades.quantidade",
-                        "Informe de 1 a " + MAX_UNIDADES + " casas.");
-                for (int i = 1; i <= n; i++) {
-                    lista.add(new UnidadeNova("Casa " + i, "Casa"));
+                int n = faixa(g.quantidade(), 1, MAX_CASAS, "unidades.quantidade",
+                        "Informe de 1 a " + MAX_CASAS + " casas.");
+                List<String> numeros = g.numeros();
+                if (numeros != null && numeros.size() != n) {
+                    throw ApiException.invalido("unidades.numeros", "Informe um número para cada casa.");
+                }
+                Set<String> vistos = new LinkedHashSet<>();
+                for (int i = 0; i < n; i++) {
+                    String digitado = numeros == null || numeros.get(i) == null ? "" : numeros.get(i).trim();
+                    String numero = digitado.isEmpty() ? String.valueOf(i + 1) : digitado.toUpperCase(Locale.ROOT);
+                    if (!NUMERO_CASA.matcher(numero).matches()) {
+                        throw ApiException.invalido("unidades.numeros",
+                                "Use o número da casa, com uma letra no fim se precisar (ex.: 12 ou 12A).");
+                    }
+                    if (!vistos.add(numero)) {
+                        throw ApiException.invalido("unidades.numeros", "O número " + numero + " aparece em duas casas.");
+                    }
+                    lista.add(new UnidadeNova("Casa " + numero, "Casa"));
                 }
             }
             case "LISTA" -> {
