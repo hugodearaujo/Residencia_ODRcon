@@ -23,14 +23,27 @@ export interface DescriptionListProps {
 export function DescriptionList({ itens, variante = 'grade', className }: DescriptionListProps) {
   if (variante === 'pontilhada') {
     return (
-      <dl className={cn('flex flex-col wrap-anywhere', className)}>
+      // Coluna estreita (abaixo de 18rem: celular estreito ou letra grande do navegador): o rótulo fica
+      // numa linha e o valor desce para a de baixo, à direita, sem o fio pontilhado; assim nem o rótulo
+      // nem a variação embaixo do valor se partem letra a letra. A medida em rem acompanha a letra.
+      <dl className={cn('@container/pares flex flex-col wrap-break-word', className)}>
         {itens.map((item, i) => (
-          <div key={item.id ?? i} className="flex min-h-9 items-baseline gap-2 py-1">
-            {/* Em tela estreita: rótulo curto nunca quebra por causa do valor; rótulo longo quebra a partir de 60%;
-                o valor encolhe e quebra (a variação vai para a linha de baixo). O fio pontilhado continua entre os dois. */}
-            <dt className="max-w-[60%] shrink-0 text-base text-muted-foreground">{item.termo}</dt>
-            <span aria-hidden className="min-w-4 flex-1 translate-y-[-0.3em] border-b border-dotted border-fio-controle/70" />
-            <dd className="min-w-0 text-right text-lg font-semibold text-foreground tabular-nums">{item.valor}</dd>
+          <div
+            key={item.id ?? i}
+            className="flex min-h-9 items-baseline gap-2 py-1 @max-[18rem]/pares:flex-wrap @max-[18rem]/pares:gap-y-0.5"
+          >
+            {/* Em coluna larga: rótulo curto nunca quebra por causa do valor; rótulo longo quebra a partir
+                de 60% e hifeniza ("Diá-logos"); o valor encolhe e quebra. O fio pontilhado fica entre os dois. */}
+            <dt className="max-w-[60%] shrink-0 text-base text-muted-foreground [hyphens:auto] @max-[18rem]/pares:max-w-full @max-[18rem]/pares:basis-full">
+              {item.termo}
+            </dt>
+            <span
+              aria-hidden
+              className="min-w-4 flex-1 translate-y-[-0.3em] border-b border-dotted border-fio-controle/70 @max-[18rem]/pares:hidden"
+            />
+            <dd className="min-w-0 text-right text-lg font-semibold text-foreground tabular-nums @max-[18rem]/pares:ml-auto @max-[18rem]/pares:max-w-full">
+              {item.valor}
+            </dd>
           </div>
         ))}
       </dl>

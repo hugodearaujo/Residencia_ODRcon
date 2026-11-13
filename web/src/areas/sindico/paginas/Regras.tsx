@@ -363,7 +363,7 @@ function Carregando() {
       <span className="sr-only">Carregando as regras…</span>
       <Card
         aria-hidden
-        className="max-w-[calc(58ch+2*var(--card-spacing))] text-base [--card-spacing:--spacing(5)] forced-colors:border sm:[--card-spacing:--spacing(8)]"
+        className="text-base [--card-spacing:--spacing(5)] forced-colors:border sm:[--card-spacing:--spacing(8)]"
       >
         <CardHeader className="border-b [.border-b]:pb-4">
           <Skeleton className="h-6 w-2/3" />
@@ -371,7 +371,7 @@ function Carregando() {
         </CardHeader>
         <CardContent className="gap-2.5">
           {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className={cx('h-4', i === 7 ? 'w-3/5' : 'w-full')} />
+            <Skeleton key={i} className={cx('h-4 max-w-[58ch]', i === 7 ? 'w-3/5' : 'w-full')} />
           ))}
         </CardContent>
       </Card>

@@ -50,9 +50,9 @@ export function DocumentoTexto({ titulo, subtitulo, texto, children, imprimivel 
     <article ref={ref} aria-labelledby={idTitulo} lang="pt-BR" className={cn('documento min-w-0', className)}>
       <Card
         className={cn(
-          // A medida vale para o texto: a folga do cartão fica por fora dos 58ch (cerca de 65
-          // caracteres por linha). text-base no cartão para o ch ser o da letra do texto.
-          'max-w-[calc(58ch+2*var(--card-spacing))] overflow-visible text-base [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(8)]',
+          // O cartão ocupa a coluna (alinha com os cartões vizinhos); a medida de 58ch (cerca de 65
+          // caracteres por linha) vale só para o texto. text-base no cartão para o ch ser o da letra do texto.
+          'overflow-visible text-base [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(8)]',
           'forced-colors:border',
           plano && 'rounded-none bg-transparent py-0 shadow-none ring-0 [--card-spacing:0px] sm:[--card-spacing:0px] gap-5',
           'print:max-w-none print:rounded-none print:bg-transparent print:py-0 print:shadow-none print:ring-0 print:[--card-spacing:0px]',
@@ -77,11 +77,11 @@ export function DocumentoTexto({ titulo, subtitulo, texto, children, imprimivel 
         <CardContent className="block">
           <DentroDeCartao>
             {texto !== undefined && (
-              <div className="text-base leading-7 whitespace-pre-line text-foreground [hyphens:auto] [text-wrap:pretty] [overflow-wrap:break-word]">
+              <div className="max-w-[58ch] text-base leading-7 whitespace-pre-line text-foreground [hyphens:auto] [text-wrap:pretty] [overflow-wrap:break-word] print:max-w-none">
                 {texto}
               </div>
             )}
-            {children && <div className="text-base leading-7 text-foreground">{children}</div>}
+            {children && <div className="max-w-[58ch] text-base leading-7 text-foreground print:max-w-none">{children}</div>}
           </DentroDeCartao>
         </CardContent>
         {rodape && <CardFooter className="block border-t text-sm text-muted-foreground [.border-t]:pt-4">{rodape}</CardFooter>}
