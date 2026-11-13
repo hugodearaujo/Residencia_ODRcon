@@ -1,7 +1,26 @@
-import * as RadixDialog from '@radix-ui/react-dialog'
+import { cn } from 'cn'
 import { X } from 'lucide-react'
+import { AlertDialog as AlertDialogPrimitive } from 'radix-ui'
 import { useRef, type ReactNode, type RefObject } from 'react'
-import { cx } from '@/lib/cx'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/shadcn/alert-dialog'
+import {
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  Dialog as DialogRaiz,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/shadcn/dialog'
+import { SheetContent, SheetDescription, Sheet as SheetRaiz, SheetTitle, SheetTrigger } from '@/components/shadcn/sheet'
 import { Button } from './Button'
 import { IconButton } from './IconButton'
 
@@ -65,8 +84,14 @@ function vigiarAbridor(abridor: HTMLElement, ancestrais: HTMLElement[]) {
   prazo = window.setTimeout(parar, 5000)
 }
 
-/** onOpenAutoFocus/onCloseAutoFocus que lembram quem abriu e devolvem o foco a ele (ou a um lugar próximo). */
-function useFocoDeVolta() {
+/**
+ * onOpenAutoFocus/onCloseAutoFocus que lembram quem abriu e devolvem o foco a ele (ou a um lugar
+ * próximo). Os diálogos daqui já usam; serve também a um Dialog/Sheet do Radix ou do shadcn aberto
+ * por um botão que não é o Trigger dele (o painel da Sidebar no celular, por exemplo):
+ *   const foco = useFocoDeVolta()
+ *   <SheetContent onOpenAutoFocus={foco.lembrar} onCloseAutoFocus={foco.devolver}>
+ */
+export function useFocoDeVolta() {
   const abridor = useRef<HTMLElement | null>(null)
   const ancestrais = useRef<HTMLElement[]>([])
 
@@ -103,6 +128,22 @@ function useFocoDeVolta() {
 
   return { lembrar, devolver }
 }
+
+// ───────────── Aparência comum ─────────────
+// Cartão branco do shadcn (Vega) sobre o véu da placa (placa/30 com blur leve, nos componentes do
+// shadcn), com sombra lg. Quando não cabe na tela (letra do navegador grande, celular deitado), o
+// diálogo inteiro rola: título, texto e botões continuam alcançáveis. O contorno de 1px só aparece
+// em alto contraste, onde o anel do shadcn (box-shadow) some. Entra em 160 ms e sai em 120 ms.
+const CLASSE_CAIXA = cn(
+  'max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto overscroll-contain p-0 text-base shadow-lg forced-colors:border',
+  'data-open:duration-160 data-open:ease-saida data-closed:duration-120 data-closed:ease-in',
+)
+const CLASSE_CABECALHO = 'gap-1.5 px-5 pt-5 sm:px-6 sm:pt-6'
+const CLASSE_TITULO = 'text-xl leading-7 font-semibold text-foreground'
+const CLASSE_DESCRICAO = 'text-base text-pretty text-muted-foreground'
+const CLASSE_CORPO = 'px-5 pt-5 sm:px-6'
+// Ação principal por último; no celular os botões empilham na largura toda, com ela em cima.
+const CLASSE_RODAPE = 'px-5 pt-6 pb-5 sm:px-6 sm:pb-6'
 
 // ───────────── Diálogo ─────────────
 
@@ -142,52 +183,47 @@ export function Dialog({
 }: DialogProps) {
   const foco = useFocoDeVolta()
   return (
-    <RadixDialog.Root open={aberto} onOpenChange={aoMudar}>
-      {gatilho && <RadixDialog.Trigger asChild>{gatilho}</RadixDialog.Trigger>}
-      <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-veu data-[state=closed]:animate-sumir data-[state=open]:animate-veu" />
-        <RadixDialog.Content
-          {...(descricao ? {} : { 'aria-describedby': undefined })}
-          role={alerta ? 'alertdialog' : 'dialog'}
-          onOpenAutoFocus={(evento) => {
-            foco.lembrar()
-            const alvo = focoInicial?.current
-            if (!alvo) return
-            evento.preventDefault()
-            alvo.focus()
-          }}
-          onCloseAutoFocus={foco.devolver}
-          className={cx(
-            'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col',
-            'rounded-md border border-fio bg-superficie shadow-sobreposicao focus:outline-none',
-            'data-[state=closed]:animate-sumir data-[state=open]:animate-surgir',
-            tamanho === 'md' ? 'max-w-lg' : 'max-w-2xl',
-          )}
-        >
-          <div className="flex items-start justify-between gap-4 border-b border-fio py-3 pr-3 pl-5">
-            <div className="min-w-0 pt-1.5">
-              <RadixDialog.Title className="text-xl font-semibold text-tinta">{titulo}</RadixDialog.Title>
-              {descricao && (
-                <RadixDialog.Description className="mt-1 text-base text-tinta-2">{descricao}</RadixDialog.Description>
-              )}
-            </div>
-            <RadixDialog.Close asChild>
-              <IconButton icone={X} rotulo="Fechar" dica={false} />
-            </RadixDialog.Close>
-          </div>
-          {children && <div className="min-h-0 overflow-y-auto px-5 py-4">{children}</div>}
-          {rodape && (
-            <div className="flex flex-col-reverse gap-2 border-t border-fio px-5 py-4 sm:flex-row sm:justify-end">{rodape}</div>
-          )}
-        </RadixDialog.Content>
-      </RadixDialog.Portal>
-    </RadixDialog.Root>
+    <DialogRaiz open={aberto} onOpenChange={aoMudar}>
+      {gatilho && <DialogTrigger asChild>{gatilho}</DialogTrigger>}
+      <DialogContent
+        {...(descricao ? {} : { 'aria-describedby': undefined })}
+        role={alerta ? 'alertdialog' : 'dialog'}
+        showCloseButton={false}
+        onOpenAutoFocus={(evento) => {
+          foco.lembrar()
+          const alvo = focoInicial?.current
+          if (!alvo) return
+          evento.preventDefault()
+          alvo.focus()
+        }}
+        onCloseAutoFocus={foco.devolver}
+        className={cn(CLASSE_CAIXA, !rodape && 'pb-5 sm:pb-6', tamanho === 'md' ? 'sm:max-w-lg' : 'sm:max-w-2xl')}
+      >
+        {/* Primeiro na ordem do Tab (recebe o foco ao abrir), no canto à direita do título: a faixa tem a
+            altura da primeira linha do título e centra o botão nela, seja qual for o tamanho dele. */}
+        <div className="absolute top-5 right-3 flex h-7 items-center sm:top-6 sm:right-4">
+          <DialogClose asChild>
+            <IconButton icone={X} rotulo="Fechar" dica={false} />
+          </DialogClose>
+        </div>
+        {/* Folga para o X; o sm:pr-16 repete porque o sm:px-6 do cabeçalho a desfaria. */}
+        <DialogHeader className={cn(CLASSE_CABECALHO, 'pr-16 sm:pr-16')}>
+          <DialogTitle className={CLASSE_TITULO}>{titulo}</DialogTitle>
+          {descricao && <DialogDescription className={CLASSE_DESCRICAO}>{descricao}</DialogDescription>}
+        </DialogHeader>
+        {children && <div className={CLASSE_CORPO}>{children}</div>}
+        {rodape && <DialogFooter className={CLASSE_RODAPE}>{rodape}</DialogFooter>}
+      </DialogContent>
+    </DialogRaiz>
   )
 }
 
-/** Fecha o diálogo ao clicar (para botões "Cancelar" no rodapé). */
+/**
+ * Fecha o diálogo ao clicar (para botões "Cancelar" no rodapé). Vale dentro de Dialog e Sheet; o
+ * ConfirmDialog é um AlertDialog, com contexto próprio, e já traz o seu "Cancelar".
+ */
 export function DialogFechar({ children }: { children: ReactNode }) {
-  return <RadixDialog.Close asChild>{children}</RadixDialog.Close>
+  return <DialogClose asChild>{children}</DialogClose>
 }
 
 export interface ConfirmDialogProps {
@@ -205,8 +241,11 @@ export interface ConfirmDialogProps {
 }
 
 /**
- * Confirmação de ação destrutiva ou irreversível. Com `perigo`, o foco começa em "Cancelar"
- * (um Enter apressado não remove nada) e o diálogo é anunciado como alerta.
+ * Confirmação de ação destrutiva ou irreversível (AlertDialog do shadcn: não fecha com clique fora,
+ * Esc cancela). Com `perigo`, o foco começa em "Cancelar" (um Enter apressado não remove nada) e o
+ * diálogo é anunciado como alerta; sem `perigo`, é um diálogo comum com o foco na ação.
+ * Confirmar não fecha sozinho: a tela fecha quando a ação dá certo e, se der errado, o erro
+ * aparece aqui dentro (children).
  */
 export function ConfirmDialog({
   aberto,
@@ -220,28 +259,38 @@ export function ConfirmDialog({
   aoConfirmar,
   children,
 }: ConfirmDialogProps) {
-  const cancelarRef = useRef<HTMLButtonElement>(null)
+  const foco = useFocoDeVolta()
+  const confirmarRef = useRef<HTMLButtonElement>(null)
   return (
-    <Dialog
-      aberto={aberto}
-      aoMudar={aoMudar}
-      titulo={titulo}
-      descricao={descricao}
-      focoInicial={perigo ? cancelarRef : undefined}
-      alerta={perigo}
-      rodape={
-        <>
-          <DialogFechar>
-            <Button ref={cancelarRef}>{cancelar}</Button>
-          </DialogFechar>
-          <Button variante={perigo ? 'perigo' : 'primario'} carregando={carregando} onClick={aoConfirmar}>
+    <AlertDialog open={aberto} onOpenChange={aoMudar}>
+      <AlertDialogContent
+        {...(descricao ? {} : { 'aria-describedby': undefined })}
+        role={perigo ? 'alertdialog' : 'dialog'}
+        onOpenAutoFocus={(evento) => {
+          foco.lembrar()
+          // Com perigo, o AlertDialog põe o foco no Cancelar.
+          if (perigo || !confirmarRef.current) return
+          evento.preventDefault()
+          confirmarRef.current.focus()
+        }}
+        onCloseAutoFocus={foco.devolver}
+        className={cn(CLASSE_CAIXA, 'data-[size=default]:max-w-[calc(100%-2rem)]')}
+      >
+        <AlertDialogHeader className={cn(CLASSE_CABECALHO, 'place-items-start text-left')}>
+          <AlertDialogTitle className={CLASSE_TITULO}>{titulo}</AlertDialogTitle>
+          {descricao && <AlertDialogDescription className={CLASSE_DESCRICAO}>{descricao}</AlertDialogDescription>}
+        </AlertDialogHeader>
+        {children && <div className={CLASSE_CORPO}>{children}</div>}
+        <AlertDialogFooter className={CLASSE_RODAPE}>
+          <AlertDialogPrimitive.Cancel asChild>
+            <Button>{cancelar}</Button>
+          </AlertDialogPrimitive.Cancel>
+          <Button ref={confirmarRef} variante={perigo ? 'perigo' : 'primario'} carregando={carregando} onClick={aoConfirmar}>
             {confirmar}
           </Button>
-        </>
-      }
-    >
-      {children}
-    </Dialog>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 
@@ -265,7 +314,10 @@ export interface SheetProps {
   children?: ReactNode
 }
 
-/** Painel lateral sobre a página (navegação no celular, filtros longos). */
+// Largura do painel: 21rem, sem passar de 88% da tela (sobra uma faixa do véu para tocar e fechar).
+const LARGURA_SHEET = 'data-[side=left]:w-[min(21rem,88vw)] data-[side=right]:w-[min(21rem,88vw)]'
+
+/** Painel lateral sobre a página (navegação no celular, filtros longos). Sem botão de fechar próprio: ponha um no conteúdo. */
 export function Sheet({
   aberto,
   aoMudar,
@@ -281,36 +333,36 @@ export function Sheet({
 }: SheetProps) {
   const foco = useFocoDeVolta()
   return (
-    <RadixDialog.Root open={aberto} onOpenChange={aoMudar}>
-      {gatilho && <RadixDialog.Trigger asChild>{gatilho}</RadixDialog.Trigger>}
-      <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-veu data-[state=closed]:animate-sumir data-[state=open]:animate-veu" />
-        <RadixDialog.Content
-          {...(descricao ? {} : { 'aria-describedby': undefined })}
-          onOpenAutoFocus={(evento) => {
-            foco.lembrar()
-            const alvo = focoInicial?.current
-            if (!alvo) return
-            evento.preventDefault()
-            alvo.focus()
-          }}
-          onCloseAutoFocus={foco.devolver}
-          className={cx(
-            'fixed inset-y-0 z-50 flex w-[min(21rem,88vw)] flex-col shadow-sobreposicao focus:outline-none',
-            lado === 'esquerda'
-              ? 'left-0 data-[state=open]:animate-entrar-esquerda'
-              : 'right-0 data-[state=open]:animate-entrar-direita',
-            'data-[state=closed]:animate-sumir',
-            sobrePlaca ? 'sobre-placa' : 'border-l border-fio bg-superficie',
-            className,
-          )}
-        >
-          <RadixDialog.Title className={tituloVisivel ? 'px-5 pt-5 text-xl font-semibold' : 'sr-only'}>{titulo}</RadixDialog.Title>
-          {descricao && <RadixDialog.Description className="px-5 pt-1 text-base text-tinta-2">{descricao}</RadixDialog.Description>}
-          {children}
-        </RadixDialog.Content>
-      </RadixDialog.Portal>
-    </RadixDialog.Root>
+    <SheetRaiz open={aberto} onOpenChange={aoMudar}>
+      {gatilho && <SheetTrigger asChild>{gatilho}</SheetTrigger>}
+      <SheetContent
+        {...(descricao ? {} : { 'aria-describedby': undefined })}
+        side={lado === 'esquerda' ? 'left' : 'right'}
+        showCloseButton={false}
+        onOpenAutoFocus={(evento) => {
+          foco.lembrar()
+          const alvo = focoInicial?.current
+          if (!alvo) return
+          evento.preventDefault()
+          alvo.focus()
+        }}
+        onCloseAutoFocus={foco.devolver}
+        className={cn(
+          LARGURA_SHEET,
+          // Desliza do lado em 240 ms e sai em 160 ms.
+          'gap-0 text-base data-open:duration-240 data-open:ease-saida data-closed:duration-160 data-closed:ease-in',
+          // Na placa: fundo azul, texto gravado, foco e seleção em âmbar (sobre-placa troca o anel).
+          sobrePlaca && 'sobre-placa border-placa-fio bg-placa text-gravado',
+          className,
+        )}
+      >
+        <SheetTitle className={tituloVisivel ? 'px-5 pt-5 text-xl leading-7 font-semibold text-current' : 'sr-only'}>{titulo}</SheetTitle>
+        {descricao && (
+          <SheetDescription className={cn('px-5 pt-1 text-base', sobrePlaca && 'text-gravado-2')}>{descricao}</SheetDescription>
+        )}
+        {children}
+      </SheetContent>
+    </SheetRaiz>
   )
 }
 

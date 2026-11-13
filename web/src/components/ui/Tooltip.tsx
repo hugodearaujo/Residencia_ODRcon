@@ -1,12 +1,17 @@
-import * as RadixTooltip from '@radix-ui/react-tooltip'
 import type { ReactNode } from 'react'
+import {
+  TooltipContent,
+  TooltipProvider as TooltipProviderShadcn,
+  Tooltip as TooltipRaiz,
+  TooltipTrigger,
+} from '@/components/shadcn/tooltip'
 
-/** Fica uma vez na raiz do app (main.tsx). */
+/** Fica uma vez na raiz do app (main.tsx). A dica espera 300 ms (o shadcn abre na hora). */
 export function TooltipProvider({ children }: { children: ReactNode }) {
   return (
-    <RadixTooltip.Provider delayDuration={300} skipDelayDuration={200}>
+    <TooltipProviderShadcn delayDuration={300} skipDelayDuration={200}>
       {children}
-    </RadixTooltip.Provider>
+    </TooltipProviderShadcn>
   )
 }
 
@@ -20,18 +25,12 @@ export interface TooltipProps {
 /** Dica curta ao passar o mouse ou focar. Nunca guarde informação essencial só aqui. */
 export function Tooltip({ conteudo, children, lado = 'top' }: TooltipProps) {
   return (
-    <RadixTooltip.Root>
-      <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
-      <RadixTooltip.Portal>
-        <RadixTooltip.Content
-          side={lado}
-          sideOffset={6}
-          collisionPadding={8}
-          className="z-50 max-w-xs rounded-sm bg-tinta px-2.5 py-1.5 text-sm text-superficie shadow-sobreposicao data-[state=delayed-open]:animate-surgir"
-        >
-          {conteudo}
-        </RadixTooltip.Content>
-      </RadixTooltip.Portal>
-    </RadixTooltip.Root>
+    <TooltipRaiz>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      {/* Nanquim com texto claro e a setinha do shadcn, em 14px; em alto contraste, a caixa ganha borda. */}
+      <TooltipContent side={lado} collisionPadding={8} className="text-sm forced-colors:border">
+        {conteudo}
+      </TooltipContent>
+    </TooltipRaiz>
   )
 }
