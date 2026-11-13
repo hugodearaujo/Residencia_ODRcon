@@ -1,10 +1,10 @@
 import type { LucideIcon } from 'lucide-react'
 import { Circle } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { cx } from '@/lib/cx'
+import { cn } from 'cn'
 import { formatarDataHora } from '@/lib/formato'
 import type { Tom } from '@/lib/rotulos'
-import { TEXTO_TOM } from './tons'
+import { SUPERFICIE_TOM, TEXTO_TOM } from './tons'
 
 export interface ItemTimeline {
   id?: string
@@ -16,30 +16,36 @@ export interface ItemTimeline {
   tom?: Tom
 }
 
-/** Linha do tempo vertical, do primeiro ao último evento (passe já na ordem desejada). */
+/**
+ * Linha do tempo vertical, do primeiro ao último evento (passe já na ordem desejada): nós redondos
+ * de 32 px no fundo claro do tom, com o ícone no tom, ligados por um fio.
+ */
 export function Timeline({ itens, className }: { itens: ItemTimeline[]; className?: string }) {
   return (
-    <ol className={cx('flex flex-col', className)}>
+    <ol className={cn('flex flex-col', className)}>
       {itens.map((item, i) => {
         const Icone = item.icone ?? Circle
+        const tom = item.tom ?? 'neutro'
         const ultimo = i === itens.length - 1
         return (
-          <li key={item.id ?? i} className="relative grid grid-cols-[2rem_1fr] gap-3 pb-5 last:pb-0">
-            {!ultimo && <span aria-hidden className="absolute top-8 bottom-0 left-4 w-px -translate-x-1/2 bg-fio" />}
+          <li key={item.id ?? i} className="relative grid grid-cols-[2rem_1fr] gap-3 pb-6 last:pb-0">
+            {/* O fio é uma borda, não um fundo: continua visível no alto contraste. */}
+            {!ultimo && <span aria-hidden className="absolute top-9 bottom-1 left-4 w-0 -translate-x-1/2 border-l" />}
             <span
               aria-hidden
-              className={cx(
-                'relative flex size-8 items-center justify-center rounded-full border border-fio bg-superficie',
-                TEXTO_TOM[item.tom ?? 'neutro'],
+              className={cn(
+                'relative flex size-8 items-center justify-center rounded-full border',
+                SUPERFICIE_TOM[tom],
+                tom === 'neutro' ? 'text-muted-foreground' : TEXTO_TOM[tom],
               )}
             >
-              <Icone className={cx(item.icone ? 'size-4' : 'size-2 fill-current')} />
+              <Icone className={cn(item.icone ? 'size-4' : 'size-2 fill-current')} />
             </span>
-            <div className="min-w-0 pt-1">
-              <p className="text-base font-medium text-tinta">{item.titulo}</p>
-              {item.descricao && <p className="mt-0.5 text-base text-tinta-2">{item.descricao}</p>}
+            <div className="min-w-0 pt-1 wrap-anywhere">
+              <p className="text-base leading-6 font-medium text-foreground">{item.titulo}</p>
+              {item.descricao && <p className="mt-0.5 text-sm text-muted-foreground">{item.descricao}</p>}
               {item.em && (
-                <time dateTime={item.em} className="mt-0.5 block text-sm text-tinta-2 tabular-nums">
+                <time dateTime={item.em} className="mt-0.5 block text-sm text-muted-foreground tabular-nums">
                   {formatarDataHora(item.em)}
                 </time>
               )}

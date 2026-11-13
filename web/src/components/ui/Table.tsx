@@ -1,7 +1,15 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { cx } from '@/lib/cx'
+import { cn } from 'cn'
+import {
+  Table as TabelaShadcn,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/shadcn/table'
 import { Skeleton } from './Skeleton'
 
 export interface Coluna<T> {
@@ -51,10 +59,17 @@ export interface TableProps<T> {
 
 const ALINHAMENTO = { esquerda: 'text-left', direita: 'text-right', centro: 'text-center' } as const
 
+// Dentro de um Card (uma Section em cartão) a tabela não tem borda nem fundo próprios: ela vai de
+// ponta a ponta do cartão e a primeira e a última coluna recuam a folga dele, alinhando o texto
+// com o título do cartão.
+const PONTAS_NO_CARTAO =
+  'lg:in-data-[slot=card]:first:pl-(--card-spacing) lg:in-data-[slot=card]:last:pr-(--card-spacing)'
+
 /**
- * Tabela de dados. No computador, tabela com cabeçalhos ordenáveis; no celular (< 1024 px),
- * cada linha vira um bloco com "rótulo: valor". Botões dentro de linhas com link precisam de
- * `relative z-10` para ficarem acima do link que cobre a linha.
+ * Tabela de dados (Table do shadcn). No computador, contêiner com fio e cabeçalho bg-muted com
+ * colunas ordenáveis; no celular (< 1024 px), cada linha vira um bloco com "rótulo: valor".
+ * Botões dentro de linhas com link precisam de `relative z-10` para ficarem acima do link que
+ * cobre a linha.
  */
 export function Table<T>({
   colunas,
@@ -76,25 +91,36 @@ export function Table<T>({
 
   if (!carregando && linhas.length === 0 && vazio) return <>{vazio}</>
 
+  // Linha no celular: um bloco com folga dos lados (a do cartão, dentro de um).
+  const classeLinhaCelular = 'max-lg:block max-lg:px-4 max-lg:py-3 max-lg:in-data-[slot=card]:px-(--card-spacing)'
+
   return (
-    <div className={cx('lg:overflow-x-auto lg:rounded-md lg:border lg:border-fio lg:bg-superficie', className)}>
-      <table role="table" className="w-full border-collapse text-left text-base max-lg:block">
+    <div
+      data-slot="tabela"
+      className={cn(
+        'min-w-0 overflow-hidden rounded-lg border bg-card',
+        'in-data-[slot=card]:-mx-(--card-spacing) in-data-[slot=card]:rounded-none in-data-[slot=card]:border-0 in-data-[slot=card]:bg-transparent',
+        className,
+      )}
+    >
+      <TabelaShadcn role="table" className="border-collapse text-left text-base max-lg:block">
         <caption className="sr-only">{legenda}</caption>
-        <thead role="rowgroup" className="max-lg:sr-only">
-          <tr role="row">
+        <TableHeader role="rowgroup" className="bg-muted max-lg:sr-only">
+          <TableRow role="row" className="hover:bg-transparent">
             {colunas.map((coluna) => {
               const ativa = ordenacao?.coluna === coluna.id
               const ordenavel = Boolean(coluna.ordenarPor && aoOrdenar)
               const IconeOrdem = ativa ? (ordenacao?.direcao === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown
               return (
-                <th
+                <TableHead
                   key={coluna.id}
                   role="columnheader"
                   scope="col"
                   aria-sort={ativa ? (ordenacao?.direcao === 'asc' ? 'ascending' : 'descending') : undefined}
-                  className={cx(
-                    'h-11 border-b border-fio bg-superficie-2 px-4 text-sm font-semibold whitespace-nowrap text-tinta-2',
+                  className={cn(
+                    'h-11 px-4 text-sm font-medium text-muted-foreground',
                     ALINHAMENTO[coluna.alinhar ?? 'esquerda'],
+                    PONTAS_NO_CARTAO,
                     coluna.className,
                   )}
                 >
@@ -104,51 +130,57 @@ export function Table<T>({
                       <button
                         type="button"
                         onClick={() => aoOrdenar?.(coluna.id)}
-                        className={cx(
-                          '-mx-1.5 inline-flex min-h-8 items-center gap-1.5 rounded-xs px-1.5 hover:bg-fio/60 hover:text-tinta max-lg:hidden',
-                          ativa && 'text-tinta',
+                        className={cn(
+                          '-mx-2 inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 font-medium transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11 max-lg:hidden',
+                          ativa && 'text-foreground',
                           coluna.alinhar === 'direita' && 'flex-row-reverse',
                         )}
                       >
                         {coluna.cabecalho}
-                        <IconeOrdem className={cx('size-3.5', !ativa && 'opacity-60')} aria-hidden />
+                        <IconeOrdem className={cn('size-3.5 shrink-0', !ativa && 'opacity-60')} aria-hidden />
                       </button>
                       <span className="lg:hidden">{coluna.cabecalho}</span>
                     </>
                   ) : (
                     coluna.cabecalho
                   )}
-                </th>
+                </TableHead>
               )
             })}
-          </tr>
-        </thead>
-        <tbody role="rowgroup" className="max-lg:block">
+          </TableRow>
+        </TableHeader>
+        <TableBody role="rowgroup" className="max-lg:block">
           {carregando
             ? Array.from({ length: linhasEsqueleto }, (_, i) => (
-                <tr key={i} role="row" className="border-b border-fio last:border-b-0 max-lg:block max-lg:py-3">
+                <TableRow key={i} role="row" className={cn('hover:bg-transparent', classeLinhaCelular)}>
                   {colunas.map((coluna) => (
-                    <td
+                    <TableCell
                       key={coluna.id}
                       role="cell"
-                      className={cx('px-4 py-3.5 max-lg:block max-lg:px-0 max-lg:py-1', coluna.ocultarNoMobile && 'max-lg:hidden')}
+                      className={cn(
+                        'px-4 py-3.5 max-lg:block max-lg:px-0 max-lg:py-1',
+                        PONTAS_NO_CARTAO,
+                        coluna.ocultarNoMobile && 'max-lg:hidden',
+                      )}
                     >
-                      <Skeleton className={cx('h-4', coluna.id === idPrincipal ? 'w-40' : 'w-20')} />
-                    </td>
+                      <Skeleton className={cn('h-4', coluna.id === idPrincipal ? 'w-40' : 'w-20')} />
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))
             : linhas.map((linha) => {
                 const link = linkLinha?.(linha)
                 const realce = destacar?.(linha)
                 return (
-                  <tr
+                  <TableRow
                     key={chave(linha)}
                     role="row"
-                    className={cx(
-                      'border-b border-fio last:border-b-0 max-lg:block max-lg:py-3',
-                      link && 'relative transition-colors duration-150 hover:bg-chao lg:hover:bg-chao',
-                      realce && 'bg-marca-fundo/45',
+                    data-realce={realce || undefined}
+                    className={cn(
+                      classeLinhaCelular,
+                      // Hover só onde a linha leva a algum lugar; a linha em destaque mantém o tom.
+                      link ? 'relative' : 'hover:bg-transparent',
+                      realce && 'bg-marca-fundo/45 hover:bg-marca-fundo/60',
                     )}
                   >
                     {colunas.map((coluna) => {
@@ -156,25 +188,26 @@ export function Table<T>({
                       const rotulo = coluna.rotuloMobile ?? (typeof coluna.cabecalho === 'string' ? coluna.cabecalho : '')
                       const conteudo = coluna.celula(linha)
                       return (
-                        <td
+                        <TableCell
                           key={coluna.id}
                           role="cell"
                           data-rotulo={principal ? undefined : rotulo}
-                          className={cx(
-                            'px-4 py-3 align-middle tabular-nums',
+                          className={cn(
+                            'px-4 py-3 align-middle whitespace-normal tabular-nums wrap-break-word',
                             ALINHAMENTO[coluna.alinhar ?? 'esquerda'],
+                            PONTAS_NO_CARTAO,
                             'max-lg:flex max-lg:min-h-8 max-lg:items-baseline max-lg:gap-x-4 max-lg:px-0 max-lg:py-1',
                             // No celular, o valor fica à direita do rótulo; quando os dois não cabem lado a lado,
                             // o valor desce para a linha de baixo e pode quebrar. A coluna principal vira o título do bloco.
                             !principal && 'max-lg:flex-wrap max-lg:justify-end max-lg:gap-y-0.5 max-lg:text-right max-lg:[&>*]:min-w-0',
-                            principal && 'max-lg:justify-between max-lg:pb-1.5 max-lg:text-left max-lg:text-lg max-lg:font-semibold',
+                            principal && 'max-lg:justify-between max-lg:pb-1.5 max-lg:text-left max-lg:text-lg max-lg:font-semibold max-lg:[&>*]:min-w-0',
                             coluna.ocultarNoMobile && 'max-lg:hidden',
                             coluna.className,
                           )}
                         >
                           {/* Rótulo visível só no celular; leitores de tela já ouvem o cabeçalho da coluna. */}
                           {!principal && rotulo && (
-                            <span aria-hidden className="mr-auto max-w-full shrink-0 text-left text-sm text-tinta-2 lg:hidden">
+                            <span aria-hidden className="mr-auto max-w-full shrink-0 text-left text-sm text-muted-foreground lg:hidden">
                               {rotulo}
                             </span>
                           )}
@@ -183,21 +216,21 @@ export function Table<T>({
                               to={link}
                               state={estadoLink?.(linha)}
                               aria-label={rotuloLink?.(linha)}
-                              className="font-semibold text-tinta decoration-marca/50 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
+                              className="font-semibold text-foreground decoration-primary/50 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
                             >
                               {conteudo}
                             </Link>
                           ) : (
                             conteudo
                           )}
-                        </td>
+                        </TableCell>
                       )
                     })}
-                  </tr>
+                  </TableRow>
                 )
               })}
-        </tbody>
-      </table>
+        </TableBody>
+      </TabelaShadcn>
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import type { LucideIcon } from 'lucide-react'
 import { Inbox } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { cx } from '@/lib/cx'
+import { cn } from 'cn'
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/shadcn/empty'
 
 export interface EmptyStateProps {
   icone?: LucideIcon
@@ -16,22 +17,24 @@ export interface EmptyStateProps {
   className?: string
 }
 
-/** Estado vazio que ensina o próximo passo, em vez de só dizer "nada aqui". */
+/** Estado vazio (Empty do shadcn) que ensina o próximo passo, em vez de só dizer "nada aqui". */
 export function EmptyState({ icone: Icone = Inbox, titulo, descricao, acao, compacto, className }: EmptyStateProps) {
   return (
-    <div
-      className={cx(
-        'flex flex-col items-center rounded-md border border-dashed border-fio-controle/70 text-center',
-        compacto ? 'gap-2 px-4 py-6' : 'gap-3 px-6 py-10 lg:py-14',
+    <Empty
+      className={cn(
+        'border border-dashed border-fio-controle/45 wrap-anywhere',
+        compacto ? 'gap-3 px-4 py-6' : 'px-4 py-10 sm:px-8 lg:py-14',
         className,
       )}
     >
-      <Icone className={cx('text-tinta-3', compacto ? 'size-6' : 'size-8')} strokeWidth={1.75} aria-hidden />
-      <div className="flex max-w-[52ch] flex-col gap-1">
-        <p className={cx('font-semibold text-tinta', compacto ? 'text-base' : 'text-lg')}>{titulo}</p>
-        {descricao && <p className="text-base text-tinta-2">{descricao}</p>}
-      </div>
-      {acao && <div className="mt-1 flex flex-wrap justify-center gap-2">{acao}</div>}
-    </div>
+      <EmptyHeader className={cn('max-w-[52ch]', compacto && 'gap-1.5')}>
+        <EmptyMedia variant="icon" className={cn('bg-accent text-muted-foreground', compacto ? 'mb-1 size-9' : 'size-11')}>
+          <Icone className={compacto ? 'size-5' : 'size-6'} strokeWidth={1.75} aria-hidden />
+        </EmptyMedia>
+        <EmptyTitle className={cn('font-semibold text-foreground', compacto && 'text-base')}>{titulo}</EmptyTitle>
+        {descricao && <EmptyDescription className="text-pretty">{descricao}</EmptyDescription>}
+      </EmptyHeader>
+      {acao && <EmptyContent className="max-w-none flex-row flex-wrap justify-center gap-2">{acao}</EmptyContent>}
+    </Empty>
   )
 }

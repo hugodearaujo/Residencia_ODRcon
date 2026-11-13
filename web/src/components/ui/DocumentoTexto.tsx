@@ -1,7 +1,9 @@
 import { Printer } from 'lucide-react'
 import { useId, useRef, type ReactNode } from 'react'
-import { cx } from '@/lib/cx'
+import { cn } from 'cn'
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/shadcn/card'
 import { Button } from './Button'
+import { DentroDeCartao, useContextoSecao } from './Section'
 
 export interface DocumentoTextoProps {
   titulo: ReactNode
@@ -19,12 +21,16 @@ export interface DocumentoTextoProps {
 }
 
 /**
- * Texto jurídico longo (termo de acordo, termo de aceite, regimento): medida confortável,
- * quebras de linha preservadas e impressão só do documento.
+ * Texto jurídico longo (termo de acordo, termo de aceite, regimento) numa folha: um Card do shadcn
+ * com medida confortável, quebras de linha preservadas e impressão só do documento. Dentro de outro
+ * cartão a folha perde a moldura (nunca cartão dentro de cartão).
  */
 export function DocumentoTexto({ titulo, subtitulo, texto, children, imprimivel = true, rodape, className }: DocumentoTextoProps) {
   const idTitulo = useId()
   const ref = useRef<HTMLElement>(null)
+  const { cartao: plano, secao } = useContextoSecao()
+  // Dentro de uma seção o documento é uma subseção: h3 e um passo menor que o título do cartão.
+  const Titulo = secao ? 'h3' : 'h2'
 
   const imprimir = () => {
     const el = ref.current
@@ -41,37 +47,45 @@ export function DocumentoTexto({ titulo, subtitulo, texto, children, imprimivel 
   }
 
   return (
-    <article
-      ref={ref}
-      aria-labelledby={idTitulo}
-      lang="pt-BR"
-      className={cx(
-        // A medida vale para o texto (box-content: a folga fica por fora dos 58ch), cerca de 65 caracteres por linha.
-        'documento box-content max-w-[58ch] rounded-md border border-fio bg-superficie px-5 py-6 sm:px-8 lg:px-10 lg:py-9',
-        'print:max-w-none print:border-0 print:bg-transparent print:p-0',
-        className,
-      )}
-    >
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-fio pb-4">
-        <div className="min-w-0 flex-1">
-          <h2 id={idTitulo} className="text-xl font-semibold text-tinta">
-            {titulo}
-          </h2>
-          {subtitulo && <p className="mt-1 text-sm text-tinta-2">{subtitulo}</p>}
-        </div>
-        {imprimivel && (
-          <Button tamanho="sm" icone={Printer} onClick={imprimir} className="print:hidden">
-            Imprimir
-          </Button>
+    <article ref={ref} aria-labelledby={idTitulo} lang="pt-BR" className={cn('documento min-w-0', className)}>
+      <Card
+        className={cn(
+          // A medida vale para o texto: a folga do cartão fica por fora dos 58ch (cerca de 65
+          // caracteres por linha). text-base no cartão para o ch ser o da letra do texto.
+          'max-w-[calc(58ch+2*var(--card-spacing))] overflow-visible text-base [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(8)]',
+          'forced-colors:border',
+          plano && 'rounded-none bg-transparent py-0 shadow-none ring-0 [--card-spacing:0px] sm:[--card-spacing:0px] gap-5',
+          'print:max-w-none print:rounded-none print:bg-transparent print:py-0 print:shadow-none print:ring-0 print:[--card-spacing:0px]',
         )}
-      </header>
-      {texto !== undefined && (
-        <div className="text-base leading-7 whitespace-pre-line text-tinta [hyphens:auto] [text-wrap:pretty] [overflow-wrap:break-word]">
-          {texto}
-        </div>
-      )}
-      {children && <div className="text-base leading-7 text-tinta">{children}</div>}
-      {rodape && <footer className="mt-6 border-t border-fio pt-4 text-sm text-tinta-2">{rodape}</footer>}
+      >
+        {/* Título e subtítulo juntos; o "Imprimir" desce para baixo deles quando não cabe ao lado. */}
+        <CardHeader className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-b [.border-b]:pb-4">
+          <div className="grid min-w-0 flex-[1_1_10rem] gap-1 wrap-anywhere">
+            <CardTitle className={cn('font-semibold text-foreground', secao ? 'text-base' : 'text-xl')}>
+              <Titulo id={idTitulo}>{titulo}</Titulo>
+            </CardTitle>
+            {subtitulo && <CardDescription>{subtitulo}</CardDescription>}
+          </div>
+          {imprimivel && (
+            <CardAction className="print:hidden">
+              <Button tamanho="sm" icone={Printer} onClick={imprimir}>
+                Imprimir
+              </Button>
+            </CardAction>
+          )}
+        </CardHeader>
+        <CardContent className="block">
+          <DentroDeCartao>
+            {texto !== undefined && (
+              <div className="text-base leading-7 whitespace-pre-line text-foreground [hyphens:auto] [text-wrap:pretty] [overflow-wrap:break-word]">
+                {texto}
+              </div>
+            )}
+            {children && <div className="text-base leading-7 text-foreground">{children}</div>}
+          </DentroDeCartao>
+        </CardContent>
+        {rodape && <CardFooter className="block border-t text-sm text-muted-foreground [.border-t]:pt-4">{rodape}</CardFooter>}
+      </Card>
     </article>
   )
 }

@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { cx } from '@/lib/cx'
+import { cn } from 'cn'
 
 // Último título que uma página definiu. O anunciador de rota (ShellArea) ouve daqui, então anuncia
 // o título de verdade quando ele chega (detalhes só o têm depois dos dados), nunca o genérico.
@@ -58,13 +58,19 @@ export interface PageHeaderProps {
   className?: string
 }
 
-/** Cabeçalho de página: título (h1), descrição e ações, com um fio separando do conteúdo. */
+/**
+ * Cabeçalho de página no estilo shadcn: título forte (h1), descrição em muted-foreground, ações à
+ * direita (no celular, abaixo) e o fio separando do conteúdo. O "voltar" é um link discreto acima
+ * do título, como a trilha do shadcn: ele leva de volta a quem abriu a página (uma lista, a visão
+ * geral, outro diálogo), por isso é uma volta e não uma trilha de hierarquia.
+ */
 export function PageHeader({ titulo, descricao, acoes, voltar, children, tituloDocumento, className }: PageHeaderProps) {
   useTituloDocumento(tituloDocumento ?? (typeof titulo === 'string' ? titulo : undefined))
   return (
     <header
-      className={cx(
-        'mb-6 flex flex-col gap-4 border-b border-fio pb-5 lg:mb-8 lg:flex-row lg:items-end lg:justify-between lg:gap-8',
+      data-slot="page-header"
+      className={cn(
+        'mb-6 flex flex-col gap-4 border-b pb-5 lg:mb-8 lg:flex-row lg:items-end lg:justify-between lg:gap-8',
         className,
       )}
     >
@@ -72,14 +78,15 @@ export function PageHeader({ titulo, descricao, acoes, voltar, children, tituloD
         {voltar && (
           <Link
             to={voltar.para}
-            className="-ml-1 mb-3 inline-flex min-h-8 items-center gap-1.5 rounded-xs px-1 text-sm font-medium text-marca hover:underline pointer-coarse:mb-1.5 pointer-coarse:min-h-11"
+            className="-ml-1.5 mb-2 inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hover:underline pointer-coarse:mb-1 pointer-coarse:min-h-11"
           >
-            <ArrowLeft className="size-4" aria-hidden />
+            <ArrowLeft className="size-4 shrink-0" aria-hidden />
             {voltar.rotulo}
           </Link>
         )}
-        <h1 className="text-2xl font-semibold tracking-[-0.01em] text-tinta lg:text-3xl">{titulo}</h1>
-        {descricao && <p className="mt-2 max-w-[58ch] text-base text-pretty text-tinta-2">{descricao}</p>}
+        {/* Uma palavra longa ("Condomínios") com a letra do navegador grande, a 320 px, quebra em vez de vazar. */}
+        <h1 className="text-2xl font-semibold tracking-[-0.015em] wrap-break-word text-foreground lg:text-3xl">{titulo}</h1>
+        {descricao && <p className="mt-1.5 max-w-[58ch] text-base text-pretty text-muted-foreground">{descricao}</p>}
         {children && <div className="mt-3 flex flex-wrap items-center gap-2">{children}</div>}
       </div>
       {acoes && <div className="flex shrink-0 flex-wrap items-center gap-2">{acoes}</div>}

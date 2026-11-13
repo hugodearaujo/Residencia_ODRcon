@@ -1,17 +1,21 @@
 import type { LucideIcon } from 'lucide-react'
 import { CircleAlert, CircleCheck, Info, RotateCw, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { cn } from 'cn'
+import { Alert, AlertDescription, AlertTitle } from '@/components/shadcn/alert'
 import { mensagemDeErro } from '@/api/http'
-import { cx } from '@/lib/cx'
 import { Button } from './Button'
+import { SUPERFICIE_TOM } from './tons'
 
 export type TomCallout = 'info' | 'aviso' | 'erro' | 'sucesso'
 
+// O Alert do shadcn pinta o ícone com a cor do texto (*:[svg]:text-current); aqui o texto fica
+// em foreground e só o ícone leva o tom, sobre o fundo claro do tom com o fio no tom.
 const ESTILO: Record<TomCallout, { caixa: string; icone: string; Icone: LucideIcon }> = {
-  info: { caixa: 'border-info/35 bg-info-fundo', icone: 'text-info', Icone: Info },
-  aviso: { caixa: 'border-pendente/35 bg-pendente-fundo', icone: 'text-pendente', Icone: TriangleAlert },
-  erro: { caixa: 'border-critico/35 bg-critico-fundo', icone: 'text-critico', Icone: CircleAlert },
-  sucesso: { caixa: 'border-acordo/35 bg-acordo-fundo', icone: 'text-acordo', Icone: CircleCheck },
+  info: { caixa: SUPERFICIE_TOM.info, icone: '*:[svg]:text-info', Icone: Info },
+  aviso: { caixa: SUPERFICIE_TOM.pendente, icone: '*:[svg]:text-pendente', Icone: TriangleAlert },
+  erro: { caixa: SUPERFICIE_TOM.critico, icone: '*:[svg]:text-critico', Icone: CircleAlert },
+  sucesso: { caixa: SUPERFICIE_TOM.acordo, icone: '*:[svg]:text-acordo', Icone: CircleCheck },
 }
 
 export interface CalloutProps {
@@ -26,25 +30,37 @@ export interface CalloutProps {
   className?: string
 }
 
-/** Aviso em linha com borda de 1px no tom. */
+/** Aviso em linha (Alert do shadcn) no tom: info, aviso, erro ou sucesso. */
 export function Callout({ tom = 'info', titulo, children, acao, anunciar, icone, className }: CalloutProps) {
   const estilo = ESTILO[tom]
   const Icone = icone ?? estilo.Icone
   const anuncia = anunciar ?? tom === 'erro'
   return (
-    <div
+    <Alert
+      // O Alert do shadcn é sempre role="alert"; aqui só o erro interrompe, o resto é status ou nada.
       role={anuncia ? (tom === 'erro' ? 'alert' : 'status') : undefined}
-      className={cx('flex flex-col gap-3 rounded-md border px-4 py-3 sm:flex-row sm:items-start', estilo.caixa, className)}
+      data-tom={tom}
+      className={cn(
+        'text-foreground wrap-anywhere',
+        estilo.caixa,
+        estilo.icone,
+        // Com ação: uma terceira coluna à direita a partir de 640 px; abaixo disso, a ação desce
+        // para baixo do texto, alinhada com ele.
+        acao && 'sm:has-[>svg]:grid-cols-[auto_1fr_auto]',
+        className,
+      )}
     >
-      <div className="flex min-w-0 flex-1 gap-3">
-        <Icone className={cx('mt-0.5 size-5 shrink-0', estilo.icone)} aria-hidden />
-        <div className="min-w-0 flex-1 text-base text-tinta">
-          {titulo && <p className="font-semibold">{titulo}</p>}
-          {children && <div className={cx(titulo && 'mt-0.5', 'text-tinta')}>{children}</div>}
+      <Icone aria-hidden />
+      {titulo && <AlertTitle className="font-semibold">{titulo}</AlertTitle>}
+      {children && <AlertDescription className="col-start-2 text-foreground">{children}</AlertDescription>}
+      {acao && (
+        // Como o AlertAction do shadcn, a ação acompanha a primeira linha: a margem negativa
+        // centraliza o botão pequeno (32 px) na linha de 20 px sem esticar o aviso.
+        <div className="col-start-2 mt-2 flex flex-wrap gap-2 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:-my-1.5 sm:ml-3 sm:self-start">
+          {acao}
         </div>
-      </div>
-      {acao && <div className="shrink-0 pl-8 sm:pl-0">{acao}</div>}
-    </div>
+      )}
+    </Alert>
   )
 }
 
