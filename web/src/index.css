@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/archivo/wdth.css';
 @import './styles/tokens.css';
+@import 'tw-animate-css';
+@import './styles/shadcn-base.css';
+@import './styles/shadcn.css';
 
 @layer base {
   html {
