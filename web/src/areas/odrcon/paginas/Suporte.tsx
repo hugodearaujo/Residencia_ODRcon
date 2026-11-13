@@ -6,6 +6,7 @@ import { Button, EmptyState, ErrorState, PageHeader, Select, SkeletonTexto } fro
 import { cx } from '@/lib/cx'
 import { formatarNumero, pluralizar } from '@/lib/formato'
 import { useFiltrosUrl } from '@/lib/url'
+import { CLASSE_SELETOR_FILTRO, Filtro } from '../componentes/comum'
 import { ListaChamados } from '../componentes/ListaChamados'
 
 type Situacao = 'pendentes' | StatusChamado | 'todos'
@@ -69,7 +70,7 @@ export default function Suporte() {
         descricao="Chamados que os síndicos abrem pelo painel. Os não lidos vêm primeiro."
       >
         {todos && (
-          <p className="text-base text-tinta-2">
+          <p className="text-base text-muted-foreground">
             <Resumo valor={naoLidos} texto={naoLidos === 1 ? 'não lido' : 'não lidos'} destaque={naoLidos > 0} />
             {' · '}
             <Resumo valor={atrasados} texto="sem resposta há mais de 48 h" destaque={atrasados > 0} />
@@ -89,16 +90,15 @@ export default function Suporte() {
         />
       ) : (
         <>
+          {/* Os dois filtros lado a lado; no celular, um embaixo do outro, com os seletores alinhados.
+              Sem lugar ao lado do rótulo (letra grande), o seletor desce para baixo dele. */}
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
-            <div className="flex items-center gap-2">
-              <label htmlFor={idSituacao} className="w-28 shrink-0 text-base text-tinta-2 sm:w-auto">
-                Situação
-              </label>
+            <Filtro rotulo="Situação" id={idSituacao} classeRotulo="w-28 sm:w-auto">
               <Select
                 id={idSituacao}
                 value={situacao}
                 onChange={(e) => mudar({ situacao: e.target.value })}
-                className="min-w-0 flex-1 sm:w-56 sm:flex-none"
+                className={cx(CLASSE_SELETOR_FILTRO, 'sm:w-56 sm:flex-none')}
               >
                 {SITUACOES.map((s) => (
                   <option key={s.valor} value={s.valor}>
@@ -106,16 +106,13 @@ export default function Suporte() {
                   </option>
                 ))}
               </Select>
-            </div>
-            <div className="flex items-center gap-2">
-              <label htmlFor={idCondominio} className="w-28 shrink-0 text-base text-tinta-2 sm:w-auto">
-                Condomínio
-              </label>
+            </Filtro>
+            <Filtro rotulo="Condomínio" id={idCondominio} classeRotulo="w-28 sm:w-auto">
               <Select
                 id={idCondominio}
                 value={filtros.condominio}
                 onChange={(e) => mudar({ condominio: e.target.value })}
-                className="min-w-0 flex-1 sm:w-72 sm:flex-none"
+                className={cx(CLASSE_SELETOR_FILTRO, 'sm:w-72 sm:flex-none')}
               >
                 <option value="">Todos</option>
                 {opcoesCondominio.map(([id, { nome, n }]) => (
@@ -124,11 +121,11 @@ export default function Suporte() {
                   </option>
                 ))}
               </Select>
-            </div>
+            </Filtro>
           </div>
 
           {consulta.isPending ? (
-            <div className="rounded-md border border-fio bg-superficie p-4">
+            <div className="rounded-lg border bg-card p-4">
               <SkeletonTexto linhas={5} rotulo="Carregando chamados…" />
             </div>
           ) : lista.length === 0 ? (
@@ -149,7 +146,7 @@ export default function Suporte() {
             )
           ) : (
             <>
-              <p role="status" className="mb-2 text-sm text-tinta-2">
+              <p role="status" className="mb-2 text-sm text-muted-foreground">
                 {pluralizar(lista.length, 'chamado', 'chamados')}
               </p>
               <ListaChamados chamados={lista} className={cx(consulta.isPlaceholderData && 'opacity-60')} />
@@ -163,7 +160,7 @@ export default function Suporte() {
 
 function Resumo({ valor, texto, destaque }: { valor: number; texto: string; destaque?: boolean }) {
   return (
-    <span className={destaque ? 'font-semibold text-tinta' : undefined}>
+    <span className={destaque ? 'font-semibold text-foreground' : undefined}>
       {formatarNumero(valor)} {texto}
     </span>
   )

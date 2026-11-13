@@ -1,6 +1,7 @@
 import { ArrowLeft, KeyRound, Link2, Save, Unlink, UserRoundX } from 'lucide-react'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
+import { cn } from 'cn'
 import { mensagemDeErro } from '@/api/http'
 import {
   useCondominios,
@@ -29,7 +30,17 @@ import {
   toast,
 } from '@/components/ui'
 import { formatarData, formatarNumero, formatarTelefone } from '@/lib/formato'
-import { AvisoDeErro, EmailQuebravel, NomeCondominio, camposDoErro, textoLocal } from '../componentes/comum'
+import {
+  AvisoDeErro,
+  CLASSE_LINHA_LISTA,
+  CLASSE_LISTA,
+  CartaoEsqueleto,
+  EmailQuebravel,
+  Junto,
+  NomeCondominio,
+  camposDoErro,
+  textoLocal,
+} from '../componentes/comum'
 import { mascararTelefoneBr, telefoneAceito } from '../componentes/dadosCondominio'
 import { focarPrimeiroErro } from '@/lib/foco'
 import { PainelSenha, mensagemDeAcesso } from '../componentes/PainelSenha'
@@ -43,14 +54,14 @@ export default function SindicoDetalhe() {
     return (
       <div role="status">
         <span className="sr-only">Carregando o síndico…</span>
-        <div className="mb-8 flex flex-col gap-3 border-b border-fio pb-5">
+        <div className="mb-6 flex flex-col gap-3 border-b pb-5 lg:mb-8">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-9 w-80 max-w-full" />
           <Skeleton className="h-4 w-64 max-w-full" />
         </div>
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full" />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
+          <CartaoEsqueleto classeConteudo="h-32" />
+          <CartaoEsqueleto classeConteudo="h-32" />
         </div>
       </div>
     )
@@ -85,15 +96,28 @@ export default function SindicoDetalhe() {
     <>
       <PageHeader
         titulo={sindico.nome}
-        descricao={[sindico.email, sindico.telefone ? formatarTelefone(sindico.telefone) : null].filter(Boolean).join(' · ')}
+        // O e-mail quebra depois do @ quando não cabe (celular estreito, letra grande).
+        descricao={
+          <>
+            <EmailQuebravel email={sindico.email} />
+            {sindico.telefone && (
+              <>
+                {' · '}
+                <Junto>{formatarTelefone(sindico.telefone)}</Junto>
+              </>
+            )}
+          </>
+        }
         voltar={voltar}
       />
-      <div className="grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-12">
+      {/* Cartões a 24 px: condomínios e dados à esquerda; situação e senha na coluna da direita
+          a partir de 1280 px (antes disso, tudo numa coluna, na mesma ordem). */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] xl:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
           <SecaoCondominios sindico={sindico} />
           <SecaoDados key={`${sindico.userId}:${sindico.nome}:${sindico.telefone ?? ''}`} sindico={sindico} />
         </div>
-        <div className="flex min-w-0 flex-col gap-12">
+        <div className="flex min-w-0 flex-col gap-6">
           <SecaoSituacao sindico={sindico} />
           <SecaoAcesso sindico={sindico} />
         </div>
@@ -104,13 +128,9 @@ export default function SindicoDetalhe() {
 
 function SecaoSituacao({ sindico: s }: { sindico: SindicoLinha }) {
   return (
-    <section aria-labelledby="titulo-situacao">
-      <h2 id="titulo-situacao" className="border-b border-fio pb-2.5 text-xl font-semibold text-tinta">
-        Situação
-      </h2>
+    <Section titulo="Situação">
       <DescriptionList
         variante="pontilhada"
-        className="mt-2"
         itens={[
           {
             termo: 'Último acesso',
@@ -125,11 +145,11 @@ function SecaoSituacao({ sindico: s }: { sindico: SindicoLinha }) {
         ]}
       />
       {!s.ultimoAcesso && (
-        <p className="mt-3 text-sm text-tinta-2">
+        <p className="mt-3 text-sm text-muted-foreground">
           Ele ainda não entrou no painel. Se perdeu a senha, gere uma nova abaixo e envie de novo.
         </p>
       )}
-    </section>
+    </Section>
   )
 }
 
@@ -190,17 +210,23 @@ function SecaoCondominios({ sindico }: { sindico: SindicoLinha }) {
           Sem condomínio, ele não consegue entrar no painel do síndico. Vincule abaixo.
         </Callout>
       ) : (
-        <ul className="divide-y divide-fio border-y border-fio">
+        <ul className={CLASSE_LISTA}>
           {sindico.condominios.map((c) => (
-            <li key={c.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            <li
+              key={c.id}
+              className={cn(
+                'flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6',
+                CLASSE_LINHA_LISTA,
+              )}
+            >
               <div className="min-w-0">
                 <Link
                   to={`/odrcon/condominios/${c.id}`}
-                  className="font-semibold text-tinta decoration-marca/50 underline-offset-4 hover:underline"
+                  className="font-semibold text-foreground decoration-primary/50 underline-offset-4 hover:underline"
                 >
                   <NomeCondominio nome={c.nome} demo={c.demo} compacta="celular" />
                 </Link>
-                {textoLocal(c.cidade, c.uf) && <p className="text-sm text-tinta-2">{textoLocal(c.cidade, c.uf)}</p>}
+                {textoLocal(c.cidade, c.uf) && <p className="text-sm text-muted-foreground">{textoLocal(c.cidade, c.uf)}</p>}
               </div>
               <Button
                 tamanho="sm"
@@ -218,8 +244,16 @@ function SecaoCondominios({ sindico }: { sindico: SindicoLinha }) {
       )}
 
       {(todos.isPending || opcoes.length > 0) && (
-        <form onSubmit={enviar} noValidate className="mt-5 max-w-[36rem]">
+        <form
+          onSubmit={enviar}
+          noValidate
+          // Depois da lista, um fio de ponta a ponta fecha as linhas e separa o "vincular".
+          className={
+            sindico.condominios.length > 0 ? '-mx-(--card-spacing) border-t px-(--card-spacing) pt-5' : 'mt-5'
+          }
+        >
           <Field
+            className="max-w-[36rem]"
             rotulo="Vincular a outro condomínio"
             ajuda="Ele passa a ser o síndico principal de lá; quem já estava continua com acesso."
             erro={erro ?? (todos.isError ? 'Não foi possível carregar os condomínios.' : undefined)}
@@ -313,11 +347,11 @@ function SecaoDados({ sindico }: { sindico: SindicoLinha }) {
           />
         </Field>
         <div className="flex flex-col gap-1">
-          <p className="text-base font-medium text-tinta">E-mail</p>
-          <p className="text-base text-tinta">
+          <p className="text-base font-medium text-foreground">E-mail</p>
+          <p className="text-base text-foreground">
             <EmailQuebravel email={sindico.email} />
           </p>
-          <p className="text-sm text-tinta-2">É o login do portal da ODRCon e não muda por aqui.</p>
+          <p className="text-sm text-muted-foreground">É o login do portal da ODRCon e não muda por aqui.</p>
         </div>
         <AvisoDeErro erro={editar.error} camposVisiveis={['nome', 'telefone']} />
         <div>
@@ -345,11 +379,8 @@ function SecaoAcesso({ sindico }: { sindico: SindicoLinha }) {
     })
 
   return (
-    <section aria-labelledby="titulo-acesso">
-      <h2 id="titulo-acesso" className="border-b border-fio pb-2.5 text-xl font-semibold text-tinta">
-        Senha de acesso
-      </h2>
-      <div className="mt-4 flex flex-col gap-4">
+    <Section titulo="Senha de acesso">
+      <div className="flex flex-col gap-4">
         {senha ? (
           <PainelSenha
             senha={senha}
@@ -360,7 +391,7 @@ function SecaoAcesso({ sindico }: { sindico: SindicoLinha }) {
           </PainelSenha>
         ) : (
           <>
-            <p className="text-base text-tinta-2">
+            <p className="text-base text-muted-foreground">
               Se ele esqueceu a senha ou nunca recebeu, gere uma senha temporária nova. A atual deixa de funcionar.
             </p>
             <div>
@@ -371,7 +402,7 @@ function SecaoAcesso({ sindico }: { sindico: SindicoLinha }) {
           </>
         )}
         {gerar.isError && <Callout tom="erro" titulo="Não foi possível gerar a senha">{mensagemDeErro(gerar.error)}</Callout>}
-        <p className="text-sm text-tinta-2">
+        <p className="text-sm text-muted-foreground">
           Ele entra pela página de login do síndico com o e-mail <EmailQuebravel email={sindico.email} />.
         </p>
       </div>
@@ -385,6 +416,6 @@ function SecaoAcesso({ sindico }: { sindico: SindicoLinha }) {
         carregando={gerar.isPending}
         aoConfirmar={confirmar}
       />
-    </section>
+    </Section>
   )
 }

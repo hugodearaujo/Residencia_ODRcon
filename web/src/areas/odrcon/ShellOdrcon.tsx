@@ -23,14 +23,15 @@ export function ShellOdrcon() {
     },
   ]
 
+  // O cabeçalho mostra o nome da área e, no computador largo, a frase ao lado (cortada com
+  // reticências se faltar espaço, nunca vazando).
   return (
     <ShellArea
       area="odrcon"
       sessao={sessao}
       nomeArea="Equipe ODRCon"
       itens={itens}
-      topo={<p className="truncate text-base text-gravado-2">Carteira de condomínios atendidos pela SophIA</p>}
-      topoCelular={<p className="truncate text-base font-semibold text-gravado">Equipe ODRCon</p>}
+      descricao="Carteira de condomínios atendidos pela SophIA"
     />
   )
 }

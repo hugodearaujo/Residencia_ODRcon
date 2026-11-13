@@ -88,13 +88,15 @@ export default function CondominioNovo() {
         descricao="Dados do condomínio e as unidades, geradas de uma vez. Depois de salvar, cadastre o síndico."
         voltar={{ para: '/odrcon/condominios', rotulo: 'Condomínios' }}
       />
+      {/* Os grupos em cartões, a 24 px uns dos outros; a prévia num cartão ao lado (presa ao rolar)
+          a partir de 1280 px, e embaixo das unidades antes disso. Os botões ficam no chão, no fim. */}
       <form
         ref={form}
         onSubmit={enviar}
         noValidate
-        className="grid gap-x-10 gap-y-10 xl:grid-cols-[minmax(0,42rem)_minmax(22rem,1fr)]"
+        className="grid gap-6 xl:grid-cols-[minmax(0,42rem)_minmax(22rem,1fr)] xl:items-start"
       >
-        <div className="flex min-w-0 flex-col gap-10 xl:col-start-1">
+        <div className="flex min-w-0 flex-col gap-6 xl:col-start-1">
           <CamposDadosCondominio valor={dados} aoMudar={mudarDados} erros={errosDados} />
           <GrupoCampos
             titulo="Unidades"
@@ -116,7 +118,7 @@ export default function CondominioNovo() {
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-col gap-4 border-t border-fio pt-6 xl:col-start-1">
+        <div className="flex min-w-0 flex-col gap-4 pt-2 xl:col-start-1">
           <AvisoDeErro
             erro={criar.error}
             titulo="Não foi possível cadastrar"

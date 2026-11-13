@@ -2,14 +2,151 @@
 
 import { Search, X } from 'lucide-react'
 import { useId, useRef, type ReactNode } from 'react'
+import { cn } from 'cn'
 import { eApiError, mensagemDeErro } from '@/api/http'
 import type { PeriodoDias } from '@/api/tipos'
-import { Callout, Input, SegmentedControl } from '@/components/ui'
+import { Card, CardContent } from '@/components/shadcn/card'
+import { Callout, DentroDeCartao, Input, SegmentedControl, Skeleton } from '@/components/ui'
 import { cx } from '@/lib/cx'
-import { diaNoFuso, formatarMes, paraData } from '@/lib/formato'
+import { diaNoFuso, formatarDataHora, formatarMes, paraData } from '@/lib/formato'
 
 /** Nome do condomínio com a marca de demonstração (colada na última palavra) quando for o caso. */
 export { NomeComDemo as NomeCondominio } from '@/components/ui'
+
+// ───────────── Cartões, listas e grades ─────────────
+
+/**
+ * Acabamento dos cartões montados à mão, o mesmo da Section em cartão: folga de 16 px no celular e
+ * de 24 px a partir de 640 px, sem o overflow-hidden do Card (o anel de foco perto da borda não é
+ * cortado) e com um fio de verdade no alto contraste, que apaga a sombra do anel do cartão.
+ */
+export const CLASSE_CARTAO =
+  'overflow-visible text-base [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)] forced-colors:border'
+
+/**
+ * Cartão sem título, para uma visualização que fala por si (a rua de prédios, a fachada): a
+ * região ganha o nome pelo `rotulo` e o conteúdo ocupa o cartão inteiro. `sangrar`: o conteúdo vai
+ * de uma borda à outra do cartão (a rua de prédios, que precisa de toda a largura e cuja linha do
+ * chão atravessa o cartão); só a legenda dela recua a folga do cartão.
+ */
+export function CartaoVisual({
+  rotulo,
+  sangrar,
+  children,
+  className,
+}: {
+  rotulo: string
+  sangrar?: boolean
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section aria-label={rotulo} className={cn('min-w-0', className)}>
+      <Card className={cn(CLASSE_CARTAO, 'h-full')}>
+        <CardContent className={cn('block min-w-0', sangrar && 'px-0 [&_.vz-legenda]:px-(--card-spacing)')}>
+          <DentroDeCartao>{children}</DentroDeCartao>
+        </CardContent>
+      </Card>
+    </section>
+  )
+}
+
+/** Cartão de seção ainda carregando: título, descrição e um bloco com a altura do conteúdo. */
+export function CartaoEsqueleto({ classeConteudo = 'h-56', className }: { classeConteudo?: string; className?: string }) {
+  return (
+    <Card aria-hidden className={cn(CLASSE_CARTAO, 'h-full', className)}>
+      <CardContent className="flex min-w-0 flex-col gap-2">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-4 w-64" />
+        <Skeleton className={cn('mt-4 w-full', classeConteudo)} />
+      </CardContent>
+    </Card>
+  )
+}
+
+/**
+ * Lista de linhas separadas por fio (só entre as linhas, nada sobrando em cima e embaixo). Dentro
+ * de um cartão ela vai de ponta a ponta, como a tabela: sem borda nem fundo próprios, e cada linha
+ * recua a folga do cartão. Fora de cartão (a caixa de entrada do Suporte), fica num contêiner com
+ * fio e cantos de 8 px, também como a tabela.
+ */
+export const CLASSE_LISTA = cn(
+  'divide-y rounded-lg border bg-card',
+  'in-data-[slot=card]:-mx-(--card-spacing) in-data-[slot=card]:rounded-none in-data-[slot=card]:border-0 in-data-[slot=card]:bg-transparent',
+)
+
+/**
+ * Folga lateral de cada linha de CLASSE_LISTA: 16 px fora de cartão, a do cartão dentro dele. Fora
+ * de cartão, a primeira e a última linha acompanham os cantos do contêiner (o fundo do hover e do
+ * não lido não sai pelo canto).
+ */
+export const CLASSE_LINHA_LISTA = cn(
+  'px-4 first:rounded-t-[calc(var(--radius-lg)-1px)] last:rounded-b-[calc(var(--radius-lg)-1px)]',
+  'in-data-[slot=card]:rounded-none in-data-[slot=card]:px-(--card-spacing)',
+)
+
+/**
+ * Grade de indicadores (cartões no estilo dos SectionCards do dashboard-01): 16 px de vão, e as
+ * colunas seguem a largura que a grade tem (barra lateral aberta ou recolhida), não a da janela.
+ */
+export function GradeIndicadores({
+  rotulo,
+  colunas,
+  children,
+  className,
+}: {
+  rotulo: string
+  /** 6: uma, duas ou três colunas. 5 (sem variação, cartões mais estreitos): até cinco numa linha. */
+  colunas: 5 | 6
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section aria-label={rotulo} className={cn('@container/indicadores min-w-0', className)}>
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-4',
+          colunas === 6
+            ? '@xl/indicadores:grid-cols-2 @4xl/indicadores:grid-cols-3'
+            : '@md/indicadores:grid-cols-2 @2xl/indicadores:grid-cols-3 @5xl/indicadores:grid-cols-5',
+        )}
+      >
+        {children}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * Filtro de lista: o rótulo e o seletor numa linha. Quando os dois não cabem lado a lado (tela
+ * estreita, letra grande), o seletor desce para baixo do rótulo, na largura toda, em vez de vazar.
+ */
+export function Filtro({
+  rotulo,
+  id,
+  children,
+  className,
+  classeRotulo,
+}: {
+  rotulo: string
+  /** Id do controle (o rótulo aponta para ele). */
+  id: string
+  children: ReactNode
+  className?: string
+  classeRotulo?: string
+}) {
+  return (
+    <div className={cn('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5', className)}>
+      <label htmlFor={id} className={cn('shrink-0 text-base text-muted-foreground', classeRotulo)}>
+        {rotulo}
+      </label>
+      {children}
+    </div>
+  )
+}
+
+/** Largura do seletor de um Filtro: divide a linha com o rótulo e, sem lugar, desce inteiro. */
+export const CLASSE_SELETOR_FILTRO = 'min-w-[min(100%,12rem)] flex-1'
 
 /** "Aracaju – SE" (ou só um dos dois; null sem nenhum). */
 export function textoLocal(cidade: string | null | undefined, uf: string | null | undefined): string | null {
@@ -39,6 +176,8 @@ export function instante(iso: string | null | undefined): number | null {
 /**
  * Valor de tabela com uma linha de apoio: embaixo no computador, ao lado no celular
  * (onde a célula vira "rótulo … valor"; se ali não couber, a linha de apoio quebra).
+ * No computador a linha de apoio quebra se a coluna for estreita; quem precisa dela numa linha só
+ * passa o texto num span com lg:whitespace-nowrap (no celular ele continua quebrando).
  */
 export function ValorComDetalhe({
   valor,
@@ -59,7 +198,7 @@ export function ValorComDetalhe({
         <>
           {/* O "·" é só visual: sem esta vírgula, o leitor de tela ouve "2012,5 por 100 unid." */}
           <span className="sr-only">, </span>
-          <span className={cx('block text-sm text-tinta-2', empilhar ? 'max-lg:mt-0.5' : 'max-lg:ml-1 max-lg:inline lg:whitespace-nowrap')}>
+          <span className={cx('block text-sm text-muted-foreground', empilhar ? 'max-lg:mt-0.5' : 'max-lg:ml-1 max-lg:inline')}>
             {!empilhar && (
               <span className="lg:hidden" aria-hidden>
                 ·{' '}
@@ -227,6 +366,30 @@ export async function copiarTexto(texto: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+/**
+ * Trecho que desce de linha inteiro ("(79) 98836-1716"): só quebra por dentro quando nem uma linha
+ * inteira o comporta (letra muito grande numa tela estreita), em vez de vazar.
+ */
+export function Junto({ children }: { children: ReactNode }) {
+  return <span className="inline-block max-w-full">{children}</span>
+}
+
+/**
+ * Data e hora ("29/10/2026 às 18:35") que não se separam: o par desce de linha inteiro. Só quando
+ * nem uma linha inteira comporta os dois (letra muito grande numa tela estreita) "às 18:35" desce
+ * para baixo da data, em vez de vazar.
+ */
+export function DataHora({ valor }: { valor: string | null | undefined }) {
+  const texto = formatarDataHora(valor)
+  const partes = texto.split(/\s+às\s+/)
+  if (partes.length !== 2) return <>{texto}</>
+  return (
+    <Junto>
+      <span className="whitespace-nowrap">{partes[0]}</span> <span className="whitespace-nowrap">às {partes[1]}</span>
+    </Junto>
+  )
 }
 
 /** Data sem hora do contrato ("2025-05-12") → "12/05/2025", sem passar pelo fuso. */

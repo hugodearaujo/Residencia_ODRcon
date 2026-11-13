@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronUp, FilePlus2, ScrollText, Send } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { cn } from 'cn'
 import { usePublicarRegraOdrcon, useRegrasOdrcon } from '@/api/odrcon'
 import type { Documento, TipoDocumento } from '@/api/tipos'
 import {
@@ -20,7 +21,7 @@ import {
 } from '@/components/ui'
 import { formatarData } from '@/lib/formato'
 import { ROTULO_TIPO_DOCUMENTO } from '@/lib/rotulos'
-import { AvisoDeErro, camposDoErro, formatarDiaIso } from './comum'
+import { AvisoDeErro, CLASSE_LINHA_LISTA, CLASSE_LISTA, camposDoErro, formatarDiaIso } from './comum'
 import { focarPrimeiroCampo, focarPrimeiroErro, useFormularioNoLugar } from '@/lib/foco'
 
 const TIPOS: TipoDocumento[] = ['regimento', 'estatuto']
@@ -63,7 +64,16 @@ export function RegrasDoCondominio({ condominioId, id, className }: { condominio
       className={className}
     >
       {publicando && (
-        <FormNovaVersao condominioId={condominioId} vigentes={lista} aoFechar={form.fechar} aoPublicar={form.salvou} />
+        <FormNovaVersao
+          condominioId={condominioId}
+          vigentes={lista}
+          aoFechar={form.fechar}
+          aoPublicar={form.salvou}
+          // Com a lista embaixo, um fio de ponta a ponta separa o formulário das versões vigentes.
+          className={
+            lista.length > 0 ? '-mx-(--card-spacing) mb-2 border-b px-(--card-spacing) pb-6' : regras.isError ? 'mb-6' : undefined
+          }
+        />
       )}
       {regras.isPending ? (
         <SkeletonTexto linhas={2} />
@@ -84,7 +94,7 @@ export function RegrasDoCondominio({ condominioId, id, className }: { condominio
           />
         )
       ) : (
-        <ul className="divide-y divide-fio border-y border-fio">
+        <ul className={CLASSE_LISTA}>
           {lista.map((doc) => (
             <ItemRegra key={doc.id} doc={doc} />
           ))}
@@ -98,11 +108,11 @@ function ItemRegra({ doc }: { doc: Documento }) {
   const [aberto, setAberto] = useState(false)
   const idTexto = useId()
   return (
-    <li className="py-3.5">
+    <li className={cn('py-3.5', CLASSE_LINHA_LISTA)}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
         <div className="min-w-0">
-          <p className="font-semibold text-tinta">{doc.titulo}</p>
-          <p className="mt-0.5 text-sm text-tinta-2">{subtitulo(doc)}</p>
+          <p className="font-semibold text-foreground">{doc.titulo}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{subtitulo(doc)}</p>
         </div>
         <Button
           tamanho="sm"
@@ -128,6 +138,7 @@ function FormNovaVersao({
   vigentes,
   aoFechar,
   aoPublicar,
+  className,
 }: {
   condominioId: string
   vigentes: Documento[]
@@ -135,6 +146,7 @@ function FormNovaVersao({
   aoFechar: () => void
   /** Depois de publicar. */
   aoPublicar: () => void
+  className?: string
 }) {
   const publicar = usePublicarRegraOdrcon(condominioId)
   const form = useRef<HTMLFormElement>(null)
@@ -184,54 +196,56 @@ function FormNovaVersao({
   }
 
   return (
-    <form
-      ref={form}
-      onSubmit={enviar}
-      noValidate
-      aria-labelledby={idTitulo}
-      className="mb-6 flex max-w-[72ch] flex-col gap-5 border-b border-fio pb-6"
-    >
-      <h3 id={idTitulo} className="text-lg font-semibold text-tinta">
-        Nova versão
-      </h3>
-      <Callout tom="info">
-        {atual
-          ? `Ao publicar, a versão ${atual.versao} deixa de valer e a SophIA passa a usar o texto novo nas mediações. As anteriores ficam no histórico.`
-          : 'Ao publicar, a SophIA passa a usar este texto nas mediações deste condomínio.'}
-      </Callout>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field rotulo="Documento">
-          <Select value={tipo} onChange={(e) => trocarTipo(e.target.value as TipoDocumento)}>
-            {TIPOS.map((t) => (
-              <option key={t} value={t}>
-                {ROTULO_TIPO_DOCUMENTO[t]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field rotulo="Vigente desde" opcional erro={erros.dataVigencia}>
-          <Input type="date" value={vigencia} onChange={(e) => setVigencia(e.target.value)} />
-        </Field>
-      </div>
-      <Field rotulo="Título" erro={erros.titulo}>
-        <Input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={200} />
-      </Field>
-      <Field
-        rotulo="Texto"
-        ajuda={atual ? 'Começa com o texto vigente: altere o que mudou.' : 'Cole o texto completo, como foi aprovado em assembleia.'}
-        erro={erros.conteudo}
+    <div className={className}>
+      <form
+        ref={form}
+        onSubmit={enviar}
+        noValidate
+        aria-labelledby={idTitulo}
+        className="flex max-w-[72ch] flex-col gap-5"
       >
-        <Textarea value={conteudo} onChange={(e) => setConteudo(e.target.value)} rows={14} />
-      </Field>
-      <AvisoDeErro erro={publicar.error} titulo="Não foi possível publicar" camposVisiveis={['titulo', 'conteudo', 'dataVigencia']} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variante="primario" icone={Send} carregando={publicar.isPending}>
-          Publicar versão
-        </Button>
-        <Button variante="discreto" onClick={aoFechar}>
-          Cancelar
-        </Button>
-      </div>
-    </form>
+        <h3 id={idTitulo} className="text-base font-semibold text-foreground">
+          Nova versão
+        </h3>
+        <Callout tom="info">
+          {atual
+            ? `Ao publicar, a versão ${atual.versao} deixa de valer e a SophIA passa a usar o texto novo nas mediações. As anteriores ficam no histórico.`
+            : 'Ao publicar, a SophIA passa a usar este texto nas mediações deste condomínio.'}
+        </Callout>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field rotulo="Documento">
+            <Select value={tipo} onChange={(e) => trocarTipo(e.target.value as TipoDocumento)}>
+              {TIPOS.map((t) => (
+                <option key={t} value={t}>
+                  {ROTULO_TIPO_DOCUMENTO[t]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field rotulo="Vigente desde" opcional erro={erros.dataVigencia}>
+            <Input type="date" value={vigencia} onChange={(e) => setVigencia(e.target.value)} />
+          </Field>
+        </div>
+        <Field rotulo="Título" erro={erros.titulo}>
+          <Input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={200} />
+        </Field>
+        <Field
+          rotulo="Texto"
+          ajuda={atual ? 'Começa com o texto vigente: altere o que mudou.' : 'Cole o texto completo, como foi aprovado em assembleia.'}
+          erro={erros.conteudo}
+        >
+          <Textarea value={conteudo} onChange={(e) => setConteudo(e.target.value)} rows={14} />
+        </Field>
+        <AvisoDeErro erro={publicar.error} titulo="Não foi possível publicar" camposVisiveis={['titulo', 'conteudo', 'dataVigencia']} />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" variante="primario" icone={Send} carregando={publicar.isPending}>
+            Publicar versão
+          </Button>
+          <Button variante="discreto" onClick={aoFechar}>
+            Cancelar
+          </Button>
+        </div>
+      </form>
+    </div>
   )
 }

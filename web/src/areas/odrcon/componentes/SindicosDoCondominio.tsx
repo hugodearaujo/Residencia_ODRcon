@@ -4,6 +4,7 @@
 import { Link2, Unlink, UserPlus, UsersRound } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import { cn } from 'cn'
 import { mensagemDeErro } from '@/api/http'
 import { useDesvincularSindico, useSindicos, useVincularSindico } from '@/api/odrcon'
 import type { SindicoLinha } from '@/api/tipos'
@@ -21,7 +22,7 @@ import {
   toast,
 } from '@/components/ui'
 import { formatarTelefone, pluralizar } from '@/lib/formato'
-import { EmailQuebravel } from './comum'
+import { CLASSE_LINHA_LISTA, CLASSE_LISTA, EmailQuebravel, Junto } from './comum'
 
 export function SindicosDoCondominio({
   condominioId,
@@ -77,21 +78,32 @@ export function SindicosDoCondominio({
           descricao="Cadastre o síndico ou vincule alguém que já tem conta no portal."
         />
       ) : (
-        <ul className="divide-y divide-fio border-y border-fio">
+        <ul className={CLASSE_LISTA}>
           {lista.map((s) => (
-            <li key={s.userId} className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            <li
+              key={s.userId}
+              className={cn(
+                'flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6',
+                CLASSE_LINHA_LISTA,
+              )}
+            >
               <div className="min-w-0">
                 <Link
                   to={`/odrcon/sindicos/${s.userId}`}
-                  className="font-semibold text-tinta decoration-marca/50 underline-offset-4 hover:underline"
+                  className="font-semibold text-foreground decoration-primary/50 underline-offset-4 hover:underline"
                 >
                   {s.nome}
                 </Link>
-                <p className="mt-0.5 text-sm text-tinta-2">
+                <p className="mt-0.5 text-sm text-muted-foreground">
                   <EmailQuebravel email={s.email} />
-                  {s.telefone && <> · {formatarTelefone(s.telefone)}</>}
+                  {s.telefone && (
+                    <>
+                      {' · '}
+                      <Junto>{formatarTelefone(s.telefone)}</Junto>
+                    </>
+                  )}
                 </p>
-                <p className="mt-0.5 text-sm text-tinta-2">
+                <p className="mt-0.5 text-sm text-muted-foreground">
                   {s.ultimoAcesso ? (
                     <>
                       Último acesso <RelativeTime em={s.ultimoAcesso} />
@@ -117,7 +129,12 @@ export function SindicosDoCondominio({
         </ul>
       )}
 
-      <VincularExistente condominioId={condominioId} jaVinculados={lista.map((s) => s.userId)} />
+      <VincularExistente
+        condominioId={condominioId}
+        jaVinculados={lista.map((s) => s.userId)}
+        // Depois da lista, um fio de ponta a ponta fecha as linhas e separa o "vincular".
+        className={lista.length > 0 ? '-mx-(--card-spacing) border-t px-(--card-spacing) pt-5' : 'mt-5'}
+      />
 
       <ConfirmDialog
         aberto={removendo !== null}
@@ -137,7 +154,15 @@ export function SindicosDoCondominio({
   )
 }
 
-function VincularExistente({ condominioId, jaVinculados }: { condominioId: string; jaVinculados: string[] }) {
+function VincularExistente({
+  condominioId,
+  jaVinculados,
+  className,
+}: {
+  condominioId: string
+  jaVinculados: string[]
+  className?: string
+}) {
   const todos = useSindicos()
   const vincular = useVincularSindico()
   const [escolhido, setEscolhido] = useState('')
@@ -174,11 +199,12 @@ function VincularExistente({ condominioId, jaVinculados }: { condominioId: strin
   }
 
   return (
-    <form onSubmit={enviar} className="mt-5 max-w-[40rem]" noValidate>
+    <form onSubmit={enviar} className={className} noValidate>
       <Field
         rotulo="Vincular alguém já cadastrado"
         ajuda="Quem for vinculado passa a ser o síndico principal; quem já está continua com acesso, como cossíndico."
         erro={erro ?? (todos.isError ? 'Não foi possível carregar a lista de síndicos.' : undefined)}
+        className="max-w-[40rem]"
       >
         <div className="flex flex-col gap-2 sm:flex-row">
           <Select

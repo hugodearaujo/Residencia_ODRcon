@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react'
-import { Field, Input, Select } from '@/components/ui'
-import { cx } from '@/lib/cx'
+import { useId, type ReactNode } from 'react'
+import { cn } from 'cn'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/shadcn/card'
+import { DentroDeCartao, Field, Input, Select } from '@/components/ui'
 import { mascararCep } from '@/lib/formato'
+import { CLASSE_CARTAO } from './comum'
 import {
   UFS,
   enderecoSegueRua,
@@ -13,7 +15,11 @@ import {
   type FormDados,
 } from './dadosCondominio'
 
-/** Grupo de campos com título (fieldset + legend), separado por um fio como as seções. */
+/**
+ * Grupo de campos num cartão, com o título (h2) e a descrição no cabeçalho, como as seções. Os
+ * campos ficam num fieldset nomeado pelo título (e descrito pela descrição): quem usa leitor de
+ * tela ouve o grupo ao entrar nele e também acha o título navegando pelos títulos da página.
+ */
 export function GrupoCampos({
   titulo,
   descricao,
@@ -25,14 +31,41 @@ export function GrupoCampos({
   children: ReactNode
   className?: string
 }) {
+  const idTitulo = useId()
+  const idDescricao = useId()
   return (
-    <fieldset className={cx('min-w-0', className)}>
-      <legend className="w-full border-b border-fio pb-2.5 text-xl font-semibold text-tinta">{titulo}</legend>
-      {descricao && <p className="mt-2 max-w-[65ch] text-base text-tinta-2">{descricao}</p>}
-      <div className="mt-5 flex flex-col gap-5">{children}</div>
-    </fieldset>
+    <Card className={cn(CLASSE_CARTAO, className)}>
+      <CardHeader>
+        <CardTitle className="text-lg font-semibold wrap-anywhere text-foreground">
+          <h2 id={idTitulo}>{titulo}</h2>
+        </CardTitle>
+        {descricao && (
+          <CardDescription id={idDescricao} className="max-w-[65ch]">
+            {descricao}
+          </CardDescription>
+        )}
+      </CardHeader>
+      <CardContent className="block min-w-0">
+        <fieldset
+          aria-labelledby={idTitulo}
+          aria-describedby={descricao ? idDescricao : undefined}
+          // Contêiner das grades de campos: elas seguem a largura do cartão, não a da janela.
+          className="@container/campos m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
+        >
+          <DentroDeCartao>{children}</DentroDeCartao>
+        </fieldset>
+      </CardContent>
+    </Card>
   )
 }
+
+/**
+ * Um campo e outro curto ao lado (Bairro e CEP, Cidade e UF). Lado a lado a partir de 20rem de
+ * cartão; mais estreito que isso (celular pequeno, letra grande do navegador), um embaixo do outro,
+ * para o campo curto não vazar do cartão.
+ */
+const PAR_CURTO =
+  'grid gap-x-4 gap-y-5 @xs/campos:grid-cols-[minmax(0,1fr)_8rem] @lg/campos:grid-cols-[minmax(0,1fr)_9rem] @lg/campos:gap-x-5'
 
 /** Campos dos dados do condomínio (nome, CNPJ, contato e endereço). */
 export function CamposDadosCondominio({
@@ -56,7 +89,7 @@ export function CamposDadosCondominio({
         <Field rotulo="Nome do condomínio" erro={erros.nome}>
           <Input {...campo('nome')} autoComplete="organization" maxLength={200} />
         </Field>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-5 @md/campos:grid-cols-2">
           <Field rotulo="CNPJ" opcional erro={erros.cnpj}>
             <Input
               value={valor.cnpj}
@@ -75,7 +108,7 @@ export function CamposDadosCondominio({
             />
           </Field>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-5 @md/campos:grid-cols-2">
           <Field rotulo="Responsável" ajuda="Síndico ou administradora" erro={erros.responsavel}>
             <Input {...campo('responsavel')} autoComplete="name" maxLength={120} />
           </Field>
@@ -86,7 +119,7 @@ export function CamposDadosCondominio({
       </GrupoCampos>
 
       <GrupoCampos titulo="Endereço">
-        <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_9rem]">
+        <div className="grid gap-5 @md/campos:grid-cols-[minmax(0,1fr)_9rem]">
           <Field rotulo="Rua ou avenida" opcional erro={erros.rua}>
             <Input {...campo('rua')} autoComplete="address-line1" maxLength={200} />
           </Field>
@@ -105,7 +138,7 @@ export function CamposDadosCondominio({
         >
           <Input {...campo('endereco')} maxLength={300} />
         </Field>
-        <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-x-4 gap-y-5 sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-x-5">
+        <div className={PAR_CURTO}>
           <Field rotulo="Bairro" opcional erro={erros.bairro}>
             <Input {...campo('bairro')} maxLength={120} />
           </Field>
@@ -118,7 +151,7 @@ export function CamposDadosCondominio({
             />
           </Field>
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-x-4 gap-y-5 sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-x-5">
+        <div className={PAR_CURTO}>
           <Field rotulo="Cidade" erro={erros.cidade}>
             <Input {...campo('cidade')} autoComplete="address-level2" maxLength={120} />
           </Field>

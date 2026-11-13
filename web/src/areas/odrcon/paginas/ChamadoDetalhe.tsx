@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, CircleCheck, Headset, LifeBuoy, RotateCcw, Send } from 'lucide-react'
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useParams } from 'react-router'
+import { cn } from 'cn'
 import { eApiError, mensagemDeErro } from '@/api/http'
 import { useAlterarStatusChamado, useChamadoOdrcon, useResponderChamadoOdrcon, useSindicos } from '@/api/odrcon'
 import type { ChamadoDetalhe as Chamado, MensagemChamado, StatusChamado } from '@/api/tipos'
@@ -12,16 +13,24 @@ import {
   ErrorState,
   Field,
   PageHeader,
+  Section,
   Skeleton,
   StatusChamadoBadge,
   Textarea,
   TextLink,
   toast,
 } from '@/components/ui'
-import { cx } from '@/lib/cx'
-import { formatarDataHora, formatarTelefone, pluralizar } from '@/lib/formato'
+import { formatarTelefone, pluralizar } from '@/lib/formato'
 import { ROTULO_CATEGORIA_CHAMADO, ROTULO_STATUS_CHAMADO } from '@/lib/rotulos'
-import { AvisoDeErro, EmailQuebravel, NomeCondominio, camposDoErro, textoLocal } from '../componentes/comum'
+import {
+  AvisoDeErro,
+  CartaoEsqueleto,
+  DataHora,
+  EmailQuebravel,
+  NomeCondominio,
+  camposDoErro,
+  textoLocal,
+} from '../componentes/comum'
 import { SemResposta } from '../componentes/ListaChamados'
 
 export default function ChamadoDetalhe() {
@@ -33,17 +42,14 @@ export default function ChamadoDetalhe() {
     return (
       <div role="status">
         <span className="sr-only">Carregando o chamado…</span>
-        <div className="mb-8 flex flex-col gap-3 border-b border-fio pb-5">
+        <div className="mb-6 flex flex-col gap-3 border-b pb-5 lg:mb-8">
           <Skeleton className="h-4 w-20" />
           <Skeleton className="h-9 w-[28rem] max-w-full" />
           <Skeleton className="h-4 w-72 max-w-full" />
         </div>
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-          <Skeleton className="h-56 w-full" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
+          <CartaoEsqueleto classeConteudo="h-72" />
+          <CartaoEsqueleto classeConteudo="h-40" />
         </div>
       </div>
     )
@@ -77,7 +83,12 @@ export default function ChamadoDetalhe() {
     <>
       <PageHeader
         titulo={chamado.assunto}
-        descricao={`${ROTULO_CATEGORIA_CHAMADO[chamado.categoria]} · aberto por ${chamado.abertoPor.nome} em ${formatarDataHora(chamado.abertoEm)}`}
+        descricao={
+          <>
+            {ROTULO_CATEGORIA_CHAMADO[chamado.categoria]} · aberto por {chamado.abertoPor.nome} em{' '}
+            <DataHora valor={chamado.abertoEm} />
+          </>
+        }
         voltar={voltar}
       >
         <StatusChamadoBadge status={chamado.status} />
@@ -85,55 +96,65 @@ export default function ChamadoDetalhe() {
           <SemResposta horas={chamado.semRespostaHaHoras} />
         )}
       </PageHeader>
-      <div className="grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-8">
-          <Conversa mensagens={chamado.mensagens} />
-          <Resposta chamado={chamado} />
-        </div>
+      {/* A conversa e a resposta num cartão; a situação e o condomínio em dois cartões ao lado (a
+          coluna deles fica estreita até 1280 px, para a conversa não virar uma tira). */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
+        <Conversa chamado={chamado} />
         <Lateral chamado={chamado} />
       </div>
     </>
   )
 }
 
-function Conversa({ mensagens }: { mensagens: MensagemChamado[] }) {
+/**
+ * A conversa num cartão: as mensagens como balões (o síndico à esquerda, a ODRCon à direita, em
+ * azul-seleção) e, embaixo de um fio de ponta a ponta, o campo da resposta.
+ */
+function Conversa({ chamado }: { chamado: Chamado }) {
+  const { mensagens } = chamado
   return (
-    <section aria-labelledby="titulo-conversa">
-      <h2 id="titulo-conversa" className="mb-3 text-lg font-semibold text-tinta">
-        Conversa <span className="font-normal text-tinta-2">· {pluralizar(mensagens.length, 'mensagem', 'mensagens')}</span>
-      </h2>
+    <Section
+      titulo={
+        <>
+          Conversa <span className="font-normal text-muted-foreground">· {pluralizar(mensagens.length, 'mensagem', 'mensagens')}</span>
+        </>
+      }
+    >
       <ol className="flex flex-col gap-3">
-        {mensagens.map((m) => {
-          const daOdrcon = m.autorPapel === 'odrcon'
-          return (
-            <li
-              key={m.id}
-              className={cx(
-                'rounded-md border px-4 py-3 lg:px-5',
-                daOdrcon ? 'border-marca/25 bg-marca-fundo/60 sm:ml-12' : 'border-fio bg-superficie sm:mr-12',
-              )}
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                <p className="font-semibold text-tinta">
-                  {m.autorNome}
-                  <span className="font-normal text-tinta-2"> · {daOdrcon ? 'ODRCon' : 'Síndico'}</span>
-                </p>
-                <time dateTime={m.em} className="text-sm text-tinta-2 tabular-nums">
-                  {formatarDataHora(m.em)}
-                </time>
-              </div>
-              <p className="mt-1.5 max-w-[58ch] text-base whitespace-pre-line text-tinta [overflow-wrap:anywhere]">
-                {m.mensagem}
-              </p>
-            </li>
-          )
-        })}
+        {mensagens.map((m) => (
+          <Mensagem key={m.id} mensagem={m} />
+        ))}
       </ol>
-    </section>
+      <Resposta chamado={chamado} className="-mx-(--card-spacing) mt-6 border-t px-(--card-spacing) pt-6" />
+    </Section>
   )
 }
 
-function Resposta({ chamado }: { chamado: Chamado }) {
+function Mensagem({ mensagem: m }: { mensagem: MensagemChamado }) {
+  const daOdrcon = m.autorPapel === 'odrcon'
+  return (
+    <li
+      className={cn(
+        // Numa coluna estreita com a letra grande, a data quebra em qualquer ponto em vez de vazar do balão.
+        'rounded-lg px-3 py-2.5 wrap-anywhere sm:px-4 sm:py-3',
+        daOdrcon ? 'bg-marca-fundo/70 sm:ml-12' : 'bg-muted sm:mr-12',
+      )}
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <p className="font-semibold text-foreground">
+          {m.autorNome}
+          <span className="font-normal text-muted-foreground"> · {daOdrcon ? 'ODRCon' : 'Síndico'}</span>
+        </p>
+        <time dateTime={m.em} className="text-sm text-muted-foreground tabular-nums">
+          <DataHora valor={m.em} />
+        </time>
+      </div>
+      <p className="mt-1.5 max-w-[58ch] text-base whitespace-pre-line text-foreground">{m.mensagem}</p>
+    </li>
+  )
+}
+
+function Resposta({ chamado, className }: { chamado: Chamado; className?: string }) {
   const responder = useResponderChamadoOdrcon()
   const form = useRef<HTMLFormElement>(null)
   const [texto, setTexto] = useState('')
@@ -167,7 +188,7 @@ function Resposta({ chamado }: { chamado: Chamado }) {
   }
 
   return (
-    <form ref={form} onSubmit={enviar} noValidate className="flex flex-col gap-4 border-t border-fio pt-6">
+    <form ref={form} onSubmit={enviar} noValidate className={cn('flex flex-col gap-4', className)}>
       <Field
         rotulo="Responder ao síndico"
         ajuda={
@@ -201,11 +222,10 @@ const ACOES: Record<StatusChamado, { para: StatusChamado; rotulo: string; icone:
   resolvido: [{ para: 'em_atendimento', rotulo: 'Reabrir chamado', icone: RotateCcw }],
 }
 
+/** A lateral: a situação (com as ações) e o condomínio com quem abriu, cada um num cartão. */
 function Lateral({ chamado }: { chamado: Chamado }) {
   const alterar = useAlterarStatusChamado()
   const sindicos = useSindicos()
-  const idSituacao = useId()
-  const idCondominio = useId()
   const sindico = sindicos.data?.find((s) => s.email.toLowerCase() === chamado.abertoPor.email.toLowerCase())
   const local = textoLocal(chamado.condominio.cidade, chamado.condominio.uf)
 
@@ -219,14 +239,9 @@ function Lateral({ chamado }: { chamado: Chamado }) {
     )
 
   return (
-    <aside aria-label="Detalhes do chamado" className="divide-y divide-fio rounded-md border border-fio bg-superficie">
-      <section aria-labelledby={idSituacao} className="p-4 lg:p-5">
-        <h2 id={idSituacao} className="text-lg font-semibold text-tinta">
-          Situação
-        </h2>
-        <div className="mt-2">
-          <StatusChamadoBadge status={chamado.status} />
-        </div>
+    <aside aria-label="Detalhes do chamado" className="flex min-w-0 flex-col gap-6">
+      <Section titulo="Situação">
+        <StatusChamadoBadge status={chamado.status} />
         <div className="mt-4 flex flex-col gap-2">
           {ACOES[chamado.status].map((acao) => (
             <Button
@@ -245,18 +260,15 @@ function Lateral({ chamado }: { chamado: Chamado }) {
           variante="empilhada"
           className="mt-5"
           itens={[
-            { termo: 'Aberto em', valor: formatarDataHora(chamado.abertoEm) },
-            { termo: 'Última atualização', valor: formatarDataHora(chamado.atualizadoEm) },
-            ...(chamado.resolvidoEm ? [{ termo: 'Resolvido em', valor: formatarDataHora(chamado.resolvidoEm) }] : []),
+            { termo: 'Aberto em', valor: <DataHora valor={chamado.abertoEm} /> },
+            { termo: 'Última atualização', valor: <DataHora valor={chamado.atualizadoEm} /> },
+            ...(chamado.resolvidoEm ? [{ termo: 'Resolvido em', valor: <DataHora valor={chamado.resolvidoEm} /> }] : []),
           ]}
         />
-      </section>
+      </Section>
 
-      <section aria-labelledby={idCondominio} className="p-4 lg:p-5">
-        <h2 id={idCondominio} className="text-lg font-semibold text-tinta">
-          Condomínio
-        </h2>
-        <p className="mt-2">
+      <Section titulo="Condomínio">
+        <p>
           <Link
             to={`/odrcon/condominios/${chamado.condominio.id}`}
             className="font-semibold text-marca decoration-marca/40 underline-offset-4 hover:underline pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center"
@@ -265,10 +277,10 @@ function Lateral({ chamado }: { chamado: Chamado }) {
             <NomeCondominio nome={chamado.condominio.nome} demo={chamado.condominio.demo} compacta />
           </Link>
         </p>
-        {local && <p className="text-sm text-tinta-2">{local}</p>}
+        {local && <p className="text-sm text-muted-foreground">{local}</p>}
 
-        <h3 className="mt-5 text-base font-semibold text-tinta">Quem abriu</h3>
-        <p className="mt-1 text-base text-tinta">{chamado.abertoPor.nome}</p>
+        <h3 className="mt-5 text-base font-semibold text-foreground">Quem abriu</h3>
+        <p className="mt-1 text-base text-foreground">{chamado.abertoPor.nome}</p>
         <p className="text-sm">
           <a
             href={`mailto:${chamado.abertoPor.email}`}
@@ -277,7 +289,7 @@ function Lateral({ chamado }: { chamado: Chamado }) {
             <EmailQuebravel email={chamado.abertoPor.email} />
           </a>
         </p>
-        {sindico?.telefone && <p className="text-sm text-tinta-2">{formatarTelefone(sindico.telefone)}</p>}
+        {sindico?.telefone && <p className="text-sm text-muted-foreground">{formatarTelefone(sindico.telefone)}</p>}
         {sindico && (
           <p className="mt-2 text-sm">
             <TextLink to={`/odrcon/sindicos/${sindico.userId}`}>Ver o síndico</TextLink>
@@ -289,11 +301,11 @@ function Lateral({ chamado }: { chamado: Chamado }) {
           variante="discreto"
           tamanho="sm"
           iconeDireita={ArrowRight}
-          className="mt-4 -ml-3"
+          className="mt-4 -ml-2.5"
         >
           Chamados deste condomínio
         </ButtonLink>
-      </section>
+      </Section>
     </aside>
   )
 }

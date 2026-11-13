@@ -13,14 +13,20 @@ import {
   SkeletonTexto,
   type ItemDescricao,
 } from '@/components/ui'
-import { BarrasCategoria, Funil, Indicador, RuaDePredios, SerieMensal } from '@/components/viz'
+import { BarrasCategoria, Funil, Indicador, IndicadorEsqueleto, RuaDePredios, SerieMensal } from '@/components/viz'
 import { cx } from '@/lib/cx'
 import { formatarHoras, formatarNumero, formatarPercentual, pluralizar } from '@/lib/formato'
 import { rotuloCategoriaCritico } from '@/lib/rotulos'
 import { useFiltrosUrl } from '@/lib/url'
 import { useVisual } from '@/lib/visual'
 import { ListaAtencao } from '../componentes/atencao'
-import { SeletorPeriodo, paraPeriodo } from '../componentes/comum'
+import {
+  CartaoEsqueleto,
+  CartaoVisual,
+  GradeIndicadores,
+  SeletorPeriodo,
+  paraPeriodo,
+} from '../componentes/comum'
 import { TabelaCondominios } from '../componentes/TabelaCondominios'
 import { Variacao } from '../componentes/Variacao'
 
@@ -66,43 +72,60 @@ function Atualizando({ ativo, children, className }: { ativo: boolean; children:
 
 // ───────────── Prédio: a rua, o que precisa de atenção, os números e a tabela ─────────────
 
+/**
+ * Prédio: a rua de prédios num cartão na largura toda; embaixo, "Precisam de atenção" (mais larga,
+ * uma linha por condomínio) ao lado de "Em números" a partir de 1280 px; e a tabela da carteira.
+ * Cartões a 24 px uns dos outros.
+ */
 function LayoutPredio({ dados, dias, consulta }: PropsLayout) {
   const condominios = useCondominios()
   // Os totais somam os condomínios de demonstração: a conta deles vai junto dos números.
   const demonstracao = condominios.data?.filter((c) => c.demo).length
 
   return (
-    <>
-      <section aria-label={rotuloRua(condominios.data?.length, demonstracao)} className="mb-10">
-        {condominios.isPending ? (
-          <div role="status" className="flex h-64 items-end gap-6 border-b border-fio pb-1">
-            <span className="sr-only">Carregando a rua de prédios…</span>
-            {['h-32', 'h-44', 'h-28', 'h-56', 'h-36', 'h-48', 'h-28', 'h-40'].map((altura, i) => (
-              <Skeleton key={i} className={cx('w-14 shrink-0', altura)} />
-            ))}
-          </div>
-        ) : condominios.isError ? (
-          <ErrorState erro={condominios.error} aoTentarDeNovo={() => void condominios.refetch()} />
-        ) : (
-          <RuaDePredios condominios={condominios.data} linkPara={(id) => `/odrcon/condominios/${id}`} />
-        )}
-      </section>
+    <div className="flex flex-col gap-6">
+      {condominios.isError ? (
+        <ErrorState erro={condominios.error} aoTentarDeNovo={() => void condominios.refetch()} />
+      ) : (
+        <CartaoVisual rotulo={rotuloRua(condominios.data?.length, demonstracao)} sangrar>
+          {condominios.isPending ? (
+            <div role="status" className="px-(--card-spacing)">
+              <span className="sr-only">Carregando a rua de prédios…</span>
+              {/* A altura da rua (prédios, nomes e a legenda): a página não pula quando ela chega. */}
+              <div className="flex h-56 items-end justify-center gap-6 overflow-hidden border-b-2 border-fio-controle/40">
+                {['h-32', 'h-44', 'h-28', 'h-52', 'h-36', 'h-48', 'h-28', 'h-40', 'h-32', 'h-24'].map((altura, i) => (
+                  <Skeleton key={i} className={cx('w-14 shrink-0 rounded-b-none', altura)} />
+                ))}
+              </div>
+              <Skeleton className="mt-17 h-4 w-80" />
+            </div>
+          ) : (
+            <RuaDePredios condominios={condominios.data} linkPara={(id) => `/odrcon/condominios/${id}`} />
+          )}
+        </CartaoVisual>
+      )}
 
       {consulta.isError ? (
-        <ErrorState erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} className="mb-10" />
+        <ErrorState erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} />
       ) : (
-        <Atualizando ativo={consulta.isPlaceholderData} className="mb-12 grid gap-x-12 gap-y-10 lg:grid-cols-2">
+        <Atualizando
+          ativo={consulta.isPlaceholderData}
+          className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+        >
           <Section
             titulo="Precisam de atenção"
             descricao={dados ? descricaoAtencao(dados) : 'Condomínios que levantaram a bandeira.'}
           >
-            {!dados ? <SkeletonTexto linhas={5} /> : <Atencao dados={dados} />}
+            {!dados ? <SkeletonTexto linhas={8} /> : <Atencao dados={dados} />}
           </Section>
           <Section titulo="Em números" descricao={`Últimos ${dias} dias, comparados aos ${dias} dias anteriores.`}>
             {!dados ? (
               <SkeletonTexto linhas={9} />
             ) : (
-              <DescriptionList variante="pontilhada" itens={numerosDaCarteira(dados, dias, demonstracao)} />
+              <DescriptionList
+                variante="pontilhada"
+                itens={numerosDaCarteira(dados, dias, demonstracao)}
+              />
             )}
           </Section>
         </Atualizando>
@@ -111,7 +134,7 @@ function LayoutPredio({ dados, dias, consulta }: PropsLayout) {
       <Section titulo="Condomínios" descricao="Ordene, busque ou mostre só os que precisam de atenção.">
         <TabelaCondominios />
       </Section>
-    </>
+    </div>
   )
 }
 
@@ -128,7 +151,7 @@ function descricaoAtencao(dados: Dados): string {
     : `${pluralizar(dados.atencao.length, 'condomínio levantou', 'condomínios levantaram')} a bandeira.`
 }
 
-function Atencao({ dados, compacta }: { dados: Dados; compacta?: boolean | 'celular' }) {
+function Atencao({ dados }: { dados: Dados }) {
   if (dados.atencao.length === 0) {
     return (
       <EmptyState
@@ -139,7 +162,7 @@ function Atencao({ dados, compacta }: { dados: Dados; compacta?: boolean | 'celu
       />
     )
   }
-  return <ListaAtencao itens={dados.atencao} compacta={compacta} />
+  return <ListaAtencao itens={dados.atencao} />
 }
 
 /**
@@ -231,6 +254,11 @@ function numerosDaCarteira(d: Dados, dias: PeriodoDias, demonstracao: number | u
 
 // ───────────── Padrão: indicadores, gráficos e listas ─────────────
 
+/**
+ * Padrão: a grade de indicadores (cartões como os SectionCards do dashboard-01), os dois gráficos
+ * e, embaixo, "Precisam de atenção" nos mesmos dois terços do gráfico de cima, com "Com o
+ * síndico", "Suporte" e "Casos críticos" empilhados no terço da direita.
+ */
 function LayoutPadrao({ dados, dias, consulta }: PropsLayout) {
   // Os totais somam os condomínios de demonstração: a conta deles vai junto dos números (como no Prédio).
   const condominios = useCondominios()
@@ -240,155 +268,151 @@ function LayoutPadrao({ dados, dias, consulta }: PropsLayout) {
   const contra = `${dias} dias anteriores`
 
   return (
-    <Atualizando ativo={consulta.isPlaceholderData}>
-      <section aria-label="Indicadores da carteira">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-6 border-b border-fio pb-6 sm:grid-cols-3 xl:grid-cols-6">
-          <Indicador
-            rotulo="Condomínios"
-            valor={dados.carteira.condominios}
-            detalhe={
-              (demonstracao ? `${formatarNumero(demonstracao)} de demonstração, ` : '') +
-              pluralizar(dados.carteira.unidades, 'unidade', 'unidades')
-            }
-          />
-          <Indicador
-            rotulo="Adesão"
-            valor={dados.carteira.adesao}
-            formato="percentual"
-            detalhe={`${pluralizar(dados.carteira.moradores, 'morador', 'moradores')}, ${formatarNumero(dados.carteira.moradoresComWhatsapp)} com WhatsApp`}
-          />
-          <Indicador
-            rotulo="Diálogos no período"
-            valor={dados.uso.dialogos}
-            anterior={dados.uso.dialogosPeriodoAnterior}
-            rotuloAnterior={contra}
-            detalhe={
-              dados.uso.por100Unidades === null ? undefined : `${formatarNumero(dados.uso.por100Unidades, 1)} por 100 unidades`
-            }
-          />
-          <Indicador
-            rotulo="Taxa de acordo"
-            valor={dados.resultado.taxaAcordo}
-            formato="percentual"
-            anterior={dados.resultado.taxaAcordoPeriodoAnterior}
-            rotuloAnterior={contra}
-            detalhe={`${formatarNumero(dados.resultado.acordos)} de ${pluralizar(dados.resultado.encerrados, 'encerrado', 'encerrados')}`}
-          />
-          <Indicador
-            rotulo="Aceite do convite"
-            valor={dados.resultado.taxaAceiteConvite}
-            formato="percentual"
-            detalhe="Vizinhos que responderam"
-          />
-          <Indicador
-            rotulo="Tempo até o acordo"
-            valor={dados.resultado.tempoMedianoAcordoHoras}
-            formato="horas"
-            melhorQuando="menor"
-            detalhe="Mediana, da abertura ao acordo"
-          />
-        </div>
-      </section>
+    <Atualizando ativo={consulta.isPlaceholderData} className="flex flex-col gap-6">
+      <GradeIndicadores rotulo="Indicadores da carteira" colunas={6}>
+        <Indicador
+          rotulo="Condomínios"
+          valor={dados.carteira.condominios}
+          detalhe={
+            (demonstracao ? `${formatarNumero(demonstracao)} de demonstração, ` : '') +
+            pluralizar(dados.carteira.unidades, 'unidade', 'unidades')
+          }
+        />
+        <Indicador
+          rotulo="Adesão"
+          valor={dados.carteira.adesao}
+          formato="percentual"
+          detalhe={`${pluralizar(dados.carteira.moradores, 'morador', 'moradores')}, ${formatarNumero(dados.carteira.moradoresComWhatsapp)} com WhatsApp`}
+        />
+        <Indicador
+          rotulo="Diálogos no período"
+          valor={dados.uso.dialogos}
+          anterior={dados.uso.dialogosPeriodoAnterior}
+          rotuloAnterior={contra}
+          detalhe={
+            dados.uso.por100Unidades === null ? undefined : `${formatarNumero(dados.uso.por100Unidades, 1)} por 100 unidades`
+          }
+        />
+        <Indicador
+          rotulo="Taxa de acordo"
+          valor={dados.resultado.taxaAcordo}
+          formato="percentual"
+          anterior={dados.resultado.taxaAcordoPeriodoAnterior}
+          rotuloAnterior={contra}
+          detalhe={`${formatarNumero(dados.resultado.acordos)} de ${pluralizar(dados.resultado.encerrados, 'encerrado', 'encerrados')}`}
+        />
+        <Indicador
+          rotulo="Aceite do convite"
+          valor={dados.resultado.taxaAceiteConvite}
+          formato="percentual"
+          detalhe="Vizinhos que responderam"
+        />
+        <Indicador
+          rotulo="Tempo até o acordo"
+          valor={dados.resultado.tempoMedianoAcordoHoras}
+          formato="horas"
+          melhorQuando="menor"
+          detalhe="Mediana, da abertura ao acordo"
+        />
+      </GradeIndicadores>
 
-      <div className="mt-12 grid gap-x-10 gap-y-12 xl:grid-cols-3">
+      <div className="grid gap-6 xl:grid-cols-3">
         <Section titulo="Diálogos por mês" descricao="Abertos e encerrados nos últimos 8 meses." className="xl:col-span-2">
           <SerieMensal serie={dados.serie} titulo="Diálogos por mês na carteira" />
         </Section>
         <Section titulo="Etapas dos diálogos" descricao={`Diálogos abertos nos últimos ${dias} dias.`}>
           <Funil dados={dados.funil} titulo={`Etapas dos diálogos abertos nos últimos ${dias} dias`} />
-          <p className="mt-2 text-sm text-tinta-2">
+          <p className="mt-2 text-sm text-muted-foreground">
             Acordos na primeira rodada não passam pela proposta da SophIA: por isso pode haver mais acordos do que
             propostas.
           </p>
         </Section>
       </div>
 
-      <div className="mt-12 grid gap-x-10 gap-y-12 xl:grid-cols-3 xl:items-start">
-        <Section titulo="Precisam de atenção" descricao={descricaoAtencao(dados)}>
-          {/* Coluna de um terço no computador: a marca de demonstração fica só no ícone. */}
-          <Atencao dados={dados} compacta />
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Section titulo="Precisam de atenção" descricao={descricaoAtencao(dados)} className="xl:col-span-2">
+          <Atencao dados={dados} />
         </Section>
-        <div className="grid min-w-0 gap-x-10 gap-y-12 md:grid-cols-2 xl:col-span-2">
-        <Section titulo="Com o síndico" descricao={`Casos que pedem o síndico, nos últimos ${dias} dias.`}>
-          <DescriptionList
-            variante="pontilhada"
-            itens={[
-              { termo: 'Direcionados ao síndico', valor: formatarNumero(dados.sindico.direcionados) },
-              { termo: 'Levados após diálogo sem acordo', valor: formatarNumero(dados.sindico.levados) },
-              { termo: 'Aguardando o síndico agora', valor: formatarNumero(dados.sindico.aguardandoSindico) },
-              {
-                termo: 'Parados há mais de 5 dias',
-                valor: (
-                  <span className={dados.sindico.aguardandoMaisDe5Dias > 0 ? 'text-pendente' : undefined}>
-                    {formatarNumero(dados.sindico.aguardandoMaisDe5Dias)}
-                  </span>
-                ),
-              },
-            ]}
-          />
-          <p className="mt-2 text-sm text-tinta-2">“Parados” conta do último movimento do caso.</p>
-        </Section>
-        <Section
-          titulo="Suporte"
-          descricao="Chamados dos síndicos agora."
-          acoes={
-            <ButtonLink to="/odrcon/suporte" tamanho="sm" variante="discreto" iconeDireita={ArrowRight}>
-              Abrir o Suporte
-            </ButtonLink>
-          }
-        >
-          <DescriptionList
-            variante="pontilhada"
-            itens={[
-              { termo: 'Abertos ou em atendimento', valor: formatarNumero(dados.suporte.abertos) },
-              { termo: 'Não lidos', valor: formatarNumero(dados.suporte.naoLidos) },
-              {
-                termo: 'Sem resposta há mais de 48 h',
-                valor: (
-                  <span className={dados.suporte.semRespostaMaisDe48h > 0 ? 'text-pendente' : undefined}>
-                    {formatarNumero(dados.suporte.semRespostaMaisDe48h)}
-                  </span>
-                ),
-              },
-            ]}
-          />
-        </Section>
-        <Section
-          titulo="Casos críticos"
-          descricao="Encerrados pela SophIA por segurança no período. Só a categoria e a contagem; o relato não aparece."
-          className="md:col-span-2"
-        >
-          <BarrasCategoria
-            titulo={`Casos críticos por categoria nos últimos ${dias} dias`}
-            itens={dados.criticos.porCategoria.map((c) => ({
-              chave: c.categoria,
-              rotulo: rotuloCategoriaCritico(c.categoria),
-              valor: c.total,
-            }))}
-            vazio="Nenhum caso crítico no período."
-          />
-        </Section>
+        <div className="grid min-w-0 content-start gap-6 md:grid-cols-2 xl:grid-cols-1">
+          <Section titulo="Com o síndico" descricao={`Casos que pedem o síndico, nos últimos ${dias} dias.`}>
+            <DescriptionList
+              variante="pontilhada"
+              itens={[
+                { termo: 'Direcionados ao síndico', valor: formatarNumero(dados.sindico.direcionados) },
+                { termo: 'Levados após diálogo sem acordo', valor: formatarNumero(dados.sindico.levados) },
+                { termo: 'Aguardando o síndico agora', valor: formatarNumero(dados.sindico.aguardandoSindico) },
+                {
+                  termo: 'Parados há mais de 5 dias',
+                  valor: (
+                    <span className={dados.sindico.aguardandoMaisDe5Dias > 0 ? 'text-pendente' : undefined}>
+                      {formatarNumero(dados.sindico.aguardandoMaisDe5Dias)}
+                    </span>
+                  ),
+                },
+              ]}
+            />
+            <p className="mt-2 text-sm text-muted-foreground">“Parados” conta do último movimento do caso.</p>
+          </Section>
+          <Section
+            titulo="Suporte"
+            descricao="Chamados dos síndicos agora."
+            acoes={
+              <ButtonLink to="/odrcon/suporte" tamanho="sm" variante="discreto" iconeDireita={ArrowRight}>
+                Abrir o Suporte
+              </ButtonLink>
+            }
+          >
+            <DescriptionList
+              variante="pontilhada"
+              itens={[
+                { termo: 'Abertos ou em atendimento', valor: formatarNumero(dados.suporte.abertos) },
+                { termo: 'Não lidos', valor: formatarNumero(dados.suporte.naoLidos) },
+                {
+                  termo: 'Sem resposta há mais de 48 h',
+                  valor: (
+                    <span className={dados.suporte.semRespostaMaisDe48h > 0 ? 'text-pendente' : undefined}>
+                      {formatarNumero(dados.suporte.semRespostaMaisDe48h)}
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          </Section>
+          <Section
+            titulo="Casos críticos"
+            descricao="Encerrados pela SophIA por segurança no período. Só a categoria e a contagem; o relato não aparece."
+            className="md:col-span-2 xl:col-span-1"
+          >
+            <BarrasCategoria
+              titulo={`Casos críticos por categoria nos últimos ${dias} dias`}
+              itens={dados.criticos.porCategoria.map((c) => ({
+                chave: c.categoria,
+                rotulo: rotuloCategoriaCritico(c.categoria),
+                valor: c.total,
+              }))}
+              vazio="Nenhum caso crítico no período."
+            />
+          </Section>
         </div>
       </div>
     </Atualizando>
   )
 }
 
+/** Esqueleto do Padrão com a mesma grade: seis cartões de indicador e os dois gráficos. */
 function CarregandoPadrao() {
   return (
-    <div role="status">
+    <div role="status" className="flex flex-col gap-6">
       <span className="sr-only">Carregando a visão geral…</span>
-      <div className="grid grid-cols-2 gap-6 border-b border-fio pb-6 sm:grid-cols-3 xl:grid-cols-6">
-        {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="flex flex-col gap-2">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-8 w-16" />
-          </div>
+      <GradeIndicadores rotulo="Indicadores da carteira" colunas={6}>
+        {/* Diálogos e taxa de acordo têm a variação e o detalhe no rodapé; os outros, só o detalhe. */}
+        {[1, 1, 2, 2, 1, 1].map((linhas, i) => (
+          <IndicadorEsqueleto key={i} linhasRodape={linhas} />
         ))}
-      </div>
-      <div className="mt-12 grid gap-10 xl:grid-cols-3">
-        <Skeleton className="h-64 w-full xl:col-span-2" />
-        <Skeleton className="h-64 w-full" />
+      </GradeIndicadores>
+      <div className="grid gap-6 xl:grid-cols-3">
+        <CartaoEsqueleto className="xl:col-span-2" />
+        <CartaoEsqueleto />
       </div>
     </div>
   )

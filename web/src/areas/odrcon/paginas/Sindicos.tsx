@@ -14,9 +14,20 @@ import {
   type Coluna,
   type Ordenacao,
 } from '@/components/ui'
+import { cx } from '@/lib/cx'
 import { formatarNumero, formatarTelefone, pluralizar } from '@/lib/formato'
 import { useFiltrosUrl } from '@/lib/url'
-import { CampoBusca, Contagem, EmailQuebravel, NomeCondominio, ValorComDetalhe, instante, normalizar } from '../componentes/comum'
+import {
+  CLASSE_SELETOR_FILTRO,
+  CampoBusca,
+  Contagem,
+  EmailQuebravel,
+  Filtro,
+  NomeCondominio,
+  ValorComDetalhe,
+  instante,
+  normalizar,
+} from '../componentes/comum'
 import { alternarOrdem, escreverOrdem, lerOrdem, ordenar, type ChaveOrdem } from '../componentes/ordenacao'
 import { SeletorOrdem } from '../componentes/SeletorOrdem'
 
@@ -44,7 +55,7 @@ const COLUNAS: Coluna<SindicoLinha>[] = [
     celula: (s) => (
       <span className="block text-left">
         {s.nome}
-        <span className="mt-0.5 inline-block w-full text-sm font-normal text-tinta-2">
+        <span className="mt-0.5 inline-block w-full text-sm font-normal text-muted-foreground">
           <EmailQuebravel email={s.email} />
         </span>
       </span>
@@ -53,7 +64,13 @@ const COLUNAS: Coluna<SindicoLinha>[] = [
   {
     id: 'telefone',
     cabecalho: 'Telefone',
-    celula: (s) => (s.telefone ? <span className="whitespace-nowrap">{formatarTelefone(s.telefone)}</span> : <span className="text-tinta-2">—</span>),
+    // Numa linha só no computador; no celular (bloco da linha) quebra se a letra for grande.
+    celula: (s) =>
+      s.telefone ? (
+        <span className="lg:whitespace-nowrap">{formatarTelefone(s.telefone)}</span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
   },
   {
     id: 'condominios',
@@ -80,9 +97,9 @@ const COLUNAS: Coluna<SindicoLinha>[] = [
     ordenarPor: valorDe('acesso'),
     celula: (s) =>
       s.ultimoAcesso ? (
-        <RelativeTime em={s.ultimoAcesso} className="whitespace-nowrap" />
+        <RelativeTime em={s.ultimoAcesso} className="lg:whitespace-nowrap" />
       ) : (
-        <span className="font-medium whitespace-nowrap text-pendente">Nunca acessou</span>
+        <span className="font-medium text-pendente lg:whitespace-nowrap">Nunca acessou</span>
       ),
   },
   {
@@ -97,7 +114,7 @@ const COLUNAS: Coluna<SindicoLinha>[] = [
         detalhe={
           s.pendentes > 0 && s.pendenteMaisAntigoDesde ? (
             <>
-              o mais antigo <RelativeTime em={s.pendenteMaisAntigoDesde} className="whitespace-nowrap" />
+              o mais antigo <RelativeTime em={s.pendenteMaisAntigoDesde} className="lg:whitespace-nowrap" />
             </>
           ) : undefined
         }
@@ -167,38 +184,34 @@ export default function Sindicos() {
         />
       ) : (
         <>
-          <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-              <CampoBusca
-                rotulo="Buscar síndico"
-                placeholder="Nome, e-mail ou condomínio"
-                valor={filtros.busca}
-                aoMudar={(busca) => mudar({ busca })}
-                className="sm:w-80"
-              />
-              <div className="flex items-center gap-2">
-                <label htmlFor={idCondominio} className="shrink-0 text-base text-tinta-2">
-                  Condomínio
-                </label>
-                <Select
-                  id={idCondominio}
-                  value={filtros.condominio}
-                  onChange={(e) => mudar({ condominio: e.target.value })}
-                  className="min-w-0 flex-1 sm:w-64 sm:flex-none"
-                >
-                  <option value="">Todos</option>
-                  {condominios.map(([id, nome]) => (
-                    <option key={id} value={id}>
-                      {nome}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            </div>
-            <SeletorOrdem chaves={CHAVES} ordem={ordem} aoMudar={mudarOrdem} />
+          {/* Busca, filtro e ordem numa linha que quebra onde precisar; a ordem fica à direita quando cabe. */}
+          <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <CampoBusca
+              rotulo="Buscar síndico"
+              placeholder="Nome, e-mail ou condomínio"
+              valor={filtros.busca}
+              aoMudar={(busca) => mudar({ busca })}
+              className="w-full sm:w-72"
+            />
+            <Filtro rotulo="Condomínio" id={idCondominio} className="w-full sm:w-auto">
+              <Select
+                id={idCondominio}
+                value={filtros.condominio}
+                onChange={(e) => mudar({ condominio: e.target.value })}
+                className={cx(CLASSE_SELETOR_FILTRO, 'sm:w-64 sm:flex-none')}
+              >
+                <option value="">Todos</option>
+                {condominios.map(([id, nome]) => (
+                  <option key={id} value={id}>
+                    {nome}
+                  </option>
+                ))}
+              </Select>
+            </Filtro>
+            <SeletorOrdem chaves={CHAVES} ordem={ordem} aoMudar={mudarOrdem} className="lg:ml-auto" />
           </div>
 
-          <p role="status" className="mb-3 text-sm text-tinta-2 tabular-nums">
+          <p role="status" className="mb-3 text-sm text-muted-foreground tabular-nums">
             {todos
               ? `${filtrando ? `${formatarNumero(linhas.length)} de ` : ''}${pluralizar(todos.length, 'síndico', 'síndicos')}${
                   nuncaAcessaram > 0 ? ` · ${pluralizar(nuncaAcessaram, 'nunca acessou', 'nunca acessaram')} o painel` : ''

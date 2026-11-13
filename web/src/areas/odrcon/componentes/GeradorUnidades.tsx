@@ -3,7 +3,7 @@
 import { Building2, CircleAlert, House, List } from 'lucide-react'
 import { memo, useId, useMemo, useRef, type ReactNode } from 'react'
 import type { TipoUnidade } from '@/api/tipos'
-import { Callout, Field, Input, SegmentedControl, Select, Textarea, type OpcaoSegmento } from '@/components/ui'
+import { Callout, Field, Input, Section, SegmentedControl, Select, Textarea, type OpcaoSegmento } from '@/components/ui'
 import { Fachada } from '@/components/viz'
 import { cx } from '@/lib/cx'
 import { formatarNumero, pluralizar } from '@/lib/formato'
@@ -448,7 +448,10 @@ function resumoGerador(resultado: ResultadoGerador, modo: ModoGerador): string |
   return null
 }
 
-/** Prévia: quantas unidades, uma amostra dos nomes e o desenho do prédio. */
+/**
+ * Prévia: quantas unidades, uma amostra dos nomes e o desenho do prédio, num cartão (ao lado do
+ * formulário no computador).
+ */
 export function PreviaUnidades({
   resultado,
   modo,
@@ -460,7 +463,6 @@ export function PreviaUnidades({
   titulo?: string
   className?: string
 }) {
-  const idTitulo = useId()
   const { nomes } = resultado
   const predio = useMemo(
     () => (nomes.length > 0 && nomes.length <= LIMITE_DESENHO ? predioDosNomes(nomes) : null),
@@ -470,17 +472,16 @@ export function PreviaUnidades({
   const comErro = Object.keys(resultado.erros).length > 0
 
   return (
-    <section aria-labelledby={idTitulo} className={cx('rounded-md border border-fio bg-superficie p-4 lg:p-5', className)}>
-      <h2 id={idTitulo} className="text-lg font-semibold text-tinta">
-        {titulo}
-      </h2>
+    <Section titulo={titulo} className={className}>
       {nomes.length === 0 ? (
-        // Estado vazio sem a moldura tracejada: o painel já é a moldura (nunca painel dentro de painel).
-        <div className="mt-2 flex flex-col items-center gap-2 pt-6 pb-3 text-center">
+        // Estado vazio sem a moldura tracejada: o cartão já é a moldura (nunca painel dentro de cartão).
+        <div className="flex flex-col items-center gap-2 pt-3 pb-2 text-center">
           <Building2 className="size-6 text-tinta-3" strokeWidth={1.75} aria-hidden />
           <div className="flex max-w-[52ch] flex-col gap-1">
-            <p className="text-base font-semibold text-tinta">{comErro ? 'Falta acertar as unidades' : 'O prédio aparece aqui'}</p>
-            <p className="text-base text-tinta-2">
+            <p className="text-base font-semibold text-foreground">
+              {comErro ? 'Falta acertar as unidades' : 'O prédio aparece aqui'}
+            </p>
+            <p className="text-base text-muted-foreground">
               {comErro
                 ? 'Corrija os campos marcados em Unidades para ver a fachada antes de salvar.'
                 : 'Escolha como são as unidades e preencha os números para ver a fachada antes de salvar.'}
@@ -490,29 +491,29 @@ export function PreviaUnidades({
       ) : (
         <>
           <div aria-live="polite">
-            <p className="mt-1 flex items-baseline gap-2 text-base text-tinta-2">
-              <span className="text-2xl font-semibold text-tinta">{formatarNumero(nomes.length)}</span>
+            <p className="flex items-baseline gap-2 text-base text-muted-foreground">
+              <span className="text-2xl font-semibold text-foreground tabular-nums">{formatarNumero(nomes.length)}</span>
               <span>{nomes.length === 1 ? 'unidade' : 'unidades'}</span>
             </p>
-            {resumo && <p className="text-base text-tinta-2">{resumo}</p>}
+            {resumo && <p className="text-base text-muted-foreground">{resumo}</p>}
           </div>
-          <p className="mt-2 text-sm text-tinta-2 [overflow-wrap:break-word]">
-            <span className="font-medium text-tinta">Nomes:</span> {amostraNomes(nomes)}
+          <p className="mt-2 text-sm text-muted-foreground [overflow-wrap:break-word]">
+            <span className="font-medium text-foreground">Nomes:</span> {amostraNomes(nomes)}
           </p>
           {predio ? (
             <div className="mt-4">
               <Fachada predio={predio} compacta area="odrcon" />
-              <p className="mt-2 text-sm text-tinta-2">
+              <p className="mt-2 text-sm text-muted-foreground">
                 Sem moradores ainda: as janelas acendem quando o síndico cadastrar quem mora em cada unidade.
               </p>
             </div>
           ) : (
-            <p className="mt-4 text-sm text-tinta-2">
+            <p className="mt-4 text-sm text-muted-foreground">
               São mais de {formatarNumero(LIMITE_DESENHO)} unidades: a fachada aparece no condomínio depois de salvar.
             </p>
           )}
         </>
       )}
-    </section>
+    </Section>
   )
 }

@@ -3,10 +3,10 @@ import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useDadosCondominioOdrcon, useSalvarDadosCondominioOdrcon } from '@/api/odrcon'
 import type { CondominioDados } from '@/api/tipos'
-import { Button, ButtonLink, DemoTag, ErrorState, PageHeader, Skeleton, toast } from '@/components/ui'
+import { Button, ButtonLink, DemoTag, ErrorState, PageHeader, toast } from '@/components/ui'
 import { formatarData } from '@/lib/formato'
 import { CamposDadosCondominio } from '../componentes/CamposDadosCondominio'
-import { AvisoDeErro, camposDoErro } from '../componentes/comum'
+import { AvisoDeErro, CartaoEsqueleto, camposDoErro } from '../componentes/comum'
 import {
   CAMPOS_DADOS,
   formDeDados,
@@ -28,12 +28,8 @@ export default function CondominioEditar() {
         <PageHeader titulo="Editar condomínio" voltar={voltar} />
         <div role="status" className="flex max-w-[42rem] flex-col gap-6">
           <span className="sr-only">Carregando os dados do condomínio…</span>
-          {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-          ))}
+          <CartaoEsqueleto classeConteudo="h-56" />
+          <CartaoEsqueleto classeConteudo="h-72" />
         </div>
       </>
     )
@@ -101,9 +97,10 @@ function FormularioEdicao({ dados }: { dados: CondominioDados }) {
       >
         {dados.demo && <DemoTag />}
       </PageHeader>
-      <form ref={form} onSubmit={enviar} noValidate className="flex max-w-[42rem] flex-col gap-10">
+      {/* Os grupos em cartões, a 24 px uns dos outros; os botões no chão, no fim. */}
+      <form ref={form} onSubmit={enviar} noValidate className="flex max-w-[42rem] flex-col gap-6">
         <CamposDadosCondominio valor={valor} aoMudar={mudar} erros={erros} />
-        <div className="flex flex-col gap-4 border-t border-fio pt-6">
+        <div className="flex flex-col gap-4 pt-2">
           <AvisoDeErro erro={salvar.error} camposVisiveis={CAMPOS_DADOS} />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" variante="primario" icone={Save} carregando={salvar.isPending}>

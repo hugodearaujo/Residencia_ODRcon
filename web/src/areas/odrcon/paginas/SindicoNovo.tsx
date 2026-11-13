@@ -3,8 +3,9 @@ import { useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { useCondominios, useCriarSindico } from '@/api/odrcon'
 import type { SindicoCriado } from '@/api/tipos'
-import { Button, ButtonLink, Callout, Field, Input, PageHeader, Select } from '@/components/ui'
-import { AvisoDeErro, EmailQuebravel, camposDoErro } from '../componentes/comum'
+import { Card, CardContent } from '@/components/shadcn/card'
+import { Button, ButtonLink, Callout, DentroDeCartao, Field, Input, PageHeader, Select } from '@/components/ui'
+import { AvisoDeErro, CLASSE_CARTAO, EmailQuebravel, camposDoErro } from '../componentes/comum'
 import { emailValido, mascararTelefoneBr, telefoneValido } from '../componentes/dadosCondominio'
 import { focarPrimeiroErro } from '@/lib/foco'
 import { PainelSenha, mensagemDeAcesso } from '../componentes/PainelSenha'
@@ -111,56 +112,63 @@ function Formulario({
         descricao="Cria o acesso ao painel do síndico e vincula a um condomínio. Se o e-mail já tiver conta no portal da ODRCon, só o acesso é acrescentado."
         voltar={{ para: voltar.para, rotulo: voltarRotulo }}
       />
-      <form ref={form} onSubmit={enviar} noValidate className="flex max-w-[36rem] flex-col gap-5">
-        <Field rotulo="Nome" erro={erros.nome}>
-          <Input value={valor.nome} onChange={(e) => mudar('nome', e.target.value)} autoComplete="name" maxLength={120} />
-        </Field>
-        <Field rotulo="E-mail" ajuda="É o login dele no painel." erro={erros.email}>
-          <Input
-            type="email"
-            value={valor.email}
-            onChange={(e) => mudar('email', e.target.value)}
-            autoComplete="email"
-            spellCheck={false}
-          />
-        </Field>
-        <Field rotulo="Telefone" opcional ajuda="WhatsApp com DDD, para a ODRCon falar com ele." erro={erros.telefone}>
-          <Input
-            type="tel"
-            inputMode="tel"
-            value={valor.telefone}
-            onChange={(e) => mudar('telefone', mascararTelefoneBr(e.target.value))}
-            autoComplete="tel"
-          />
-        </Field>
-        <Field
-          rotulo="Condomínio"
-          erro={erros.condominioId ?? (condominios.isError ? 'Não foi possível carregar os condomínios.' : undefined)}
-        >
-          <Select
-            value={valor.condominioId}
-            onChange={(e) => mudar('condominioId', e.target.value)}
-            disabled={condominios.isPending}
-          >
-            <option value="">{condominios.isPending ? 'Carregando condomínios…' : 'Escolha o condomínio'}</option>
-            {[...(condominios.data ?? [])]
-              .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome}
-                  {c.demo ? ' (demonstração)' : ''}
-                </option>
-              ))}
-          </Select>
-        </Field>
-        {condominio && condominio.sindicos.length > 0 && (
-          <p className="-mt-2 text-sm text-tinta-2">
-            Hoje {condominio.sindicos.length === 1 ? 'o síndico é' : 'os síndicos são'}{' '}
-            {condominio.sindicos.map((s) => s.nome).join(', ')}. Quem você cadastrar passa a ser o principal; os atuais
-            continuam com acesso.
-          </p>
-        )}
-        <div className="flex flex-col gap-4 border-t border-fio pt-6">
+      {/* Os campos num cartão (um grupo só: o título é o da página); os botões no chão, embaixo. */}
+      <form ref={form} onSubmit={enviar} noValidate className="flex max-w-[36rem] flex-col gap-6">
+        <Card className={CLASSE_CARTAO}>
+          <CardContent className="flex min-w-0 flex-col gap-5">
+            <DentroDeCartao>
+              <Field rotulo="Nome" erro={erros.nome}>
+                <Input value={valor.nome} onChange={(e) => mudar('nome', e.target.value)} autoComplete="name" maxLength={120} />
+              </Field>
+              <Field rotulo="E-mail" ajuda="É o login dele no painel." erro={erros.email}>
+                <Input
+                  type="email"
+                  value={valor.email}
+                  onChange={(e) => mudar('email', e.target.value)}
+                  autoComplete="email"
+                  spellCheck={false}
+                />
+              </Field>
+              <Field rotulo="Telefone" opcional ajuda="WhatsApp com DDD, para a ODRCon falar com ele." erro={erros.telefone}>
+                <Input
+                  type="tel"
+                  inputMode="tel"
+                  value={valor.telefone}
+                  onChange={(e) => mudar('telefone', mascararTelefoneBr(e.target.value))}
+                  autoComplete="tel"
+                />
+              </Field>
+              <Field
+                rotulo="Condomínio"
+                erro={erros.condominioId ?? (condominios.isError ? 'Não foi possível carregar os condomínios.' : undefined)}
+              >
+                <Select
+                  value={valor.condominioId}
+                  onChange={(e) => mudar('condominioId', e.target.value)}
+                  disabled={condominios.isPending}
+                >
+                  <option value="">{condominios.isPending ? 'Carregando condomínios…' : 'Escolha o condomínio'}</option>
+                  {[...(condominios.data ?? [])]
+                    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nome}
+                        {c.demo ? ' (demonstração)' : ''}
+                      </option>
+                    ))}
+                </Select>
+              </Field>
+              {condominio && condominio.sindicos.length > 0 && (
+                <p className="-mt-2 text-sm text-muted-foreground">
+                  Hoje {condominio.sindicos.length === 1 ? 'o síndico é' : 'os síndicos são'}{' '}
+                  {condominio.sindicos.map((s) => s.nome).join(', ')}. Quem você cadastrar passa a ser o principal; os atuais
+                  continuam com acesso.
+                </p>
+              )}
+            </DentroDeCartao>
+          </CardContent>
+        </Card>
+        <div className="flex flex-col gap-4">
           <AvisoDeErro erro={criar.error} titulo="Não foi possível cadastrar" camposVisiveis={['nome', 'email', 'telefone', 'condominioId']} />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" variante="primario" icone={UserPlus} carregando={criar.isPending}>

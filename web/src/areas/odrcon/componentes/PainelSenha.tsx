@@ -1,10 +1,10 @@
 // A senha temporária, mostrada uma única vez: em destaque como uma plaquinha, com botão de copiar
-// e a orientação de como entregar ao síndico.
+// e a orientação de como entregar ao síndico. É uma seção: sozinha na página vira cartão; dentro
+// de outro cartão (a "Senha de acesso" do síndico) fica plana, com o título em h3.
 
 import { Check, Copy, KeyRound, MessageSquareText } from 'lucide-react'
-import { useEffect, useId, useState, type ReactNode } from 'react'
-import { Button, toast } from '@/components/ui'
-import { cx } from '@/lib/cx'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Button, Section, toast } from '@/components/ui'
 import { copiarTexto } from './comum'
 
 export function PainelSenha({
@@ -23,7 +23,6 @@ export function PainelSenha({
   className?: string
 }) {
   const [copiada, setCopiada] = useState(false)
-  const idTitulo = useId()
 
   useEffect(() => {
     if (!copiada) return
@@ -47,16 +46,21 @@ export function PainelSenha({
   }
 
   return (
-    <section aria-labelledby={idTitulo} className={cx('rounded-md border border-fio bg-superficie p-5 lg:p-6', className)}>
-      <h2 id={idTitulo} className="flex items-center gap-2 text-xl font-semibold text-tinta">
-        <KeyRound className="size-5 text-marca" aria-hidden />
-        {titulo}
-      </h2>
-      {children && <div className="mt-2 max-w-[60ch] text-base text-tinta">{children}</div>}
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+    <Section
+      titulo={
+        <span className="inline-flex items-center gap-2">
+          <KeyRound className="size-5 shrink-0 text-primary" aria-hidden />
+          {titulo}
+        </span>
+      }
+      className={className}
+    >
+      {children && <div className="mb-4 max-w-[60ch] text-base text-foreground">{children}</div>}
+      {/* A placa e os botões quebram a linha quando não cabem (coluna estreita, letra grande). */}
+      <div className="flex flex-wrap items-center gap-3">
         <output
           aria-label="Senha temporária"
-          className="sobre-placa inline-flex min-h-14 items-center justify-center rounded-sm px-5 text-2xl font-semibold tracking-[0.14em] select-all sm:justify-start"
+          className="sobre-placa inline-flex min-h-14 max-w-full items-center justify-center rounded-md px-5 text-2xl font-semibold tracking-[0.14em] wrap-anywhere select-all max-sm:w-full"
         >
           {senha}
         </output>
@@ -69,12 +73,12 @@ export function PainelSenha({
           </Button>
         )}
       </div>
-      <ul className="mt-4 flex max-w-[60ch] list-disc flex-col gap-1 pl-5 text-base text-tinta-2 marker:text-fio-controle">
+      <ul className="mt-4 flex max-w-[60ch] list-disc flex-col gap-1 pl-5 text-base text-muted-foreground marker:text-fio-controle">
         <li>Envie ao síndico por um canal seguro, como o WhatsApp dele. Não mande por e-mail aberto a outras pessoas.</li>
         <li>Ele entra com o e-mail e esta senha e troca a senha em Minha conta.</li>
-        <li className="font-medium text-tinta">Esta senha aparece só agora: anote ou copie antes de sair da página.</li>
+        <li className="font-medium text-foreground">Esta senha aparece só agora: anote ou copie antes de sair da página.</li>
       </ul>
-    </section>
+    </Section>
   )
 }
 

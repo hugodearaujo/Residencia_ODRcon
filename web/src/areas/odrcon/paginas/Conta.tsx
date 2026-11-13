@@ -13,7 +13,8 @@ export default function Conta() {
   return (
     <>
       <PageHeader titulo="Minha conta" descricao="Seu nome, telefone e a senha de acesso ao painel da equipe." />
-      <div className="grid gap-x-16 gap-y-12 xl:grid-cols-2">
+      {/* Dois cartões a 24 px, lado a lado a partir de 1280 px. */}
+      <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
         <Section titulo="Seus dados">
           {conta.isPending ? (
             <SkeletonTexto linhas={4} rotulo="Carregando seus dados…" />
@@ -75,11 +76,11 @@ function FormDados({ conta }: { conta: ContaUsuario }) {
         />
       </Field>
       <div className="flex flex-col gap-1">
-        <p className="text-base font-medium text-tinta">E-mail</p>
-        <p className="text-base text-tinta">
+        <p className="text-base font-medium text-foreground">E-mail</p>
+        <p className="text-base text-foreground">
           <EmailQuebravel email={conta.email} />
         </p>
-        <p className="text-sm text-tinta-2">É o seu login e não muda por aqui.</p>
+        <p className="text-sm text-muted-foreground">É o seu login e não muda por aqui.</p>
       </div>
       <AvisoDeErro erro={salvar.error} camposVisiveis={['nome', 'telefone']} />
       <div>

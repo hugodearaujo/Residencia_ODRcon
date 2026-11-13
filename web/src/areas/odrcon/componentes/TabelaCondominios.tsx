@@ -73,13 +73,18 @@ function rotuloLinha(c: CondominioLinha): string {
   return `${nome}, ${detalhesCondominio(c)}${atencao}`
 }
 
+/**
+ * Célula do condomínio em até três linhas: o nome (a marca de demonstração só no ícone, com a dica
+ * e o texto para leitores de tela, para o nome caber numa linha), a cidade com as unidades e a
+ * entrada na carteira, e os motivos de atenção lado a lado.
+ */
 function CelulaCondominio({ c }: { c: CondominioLinha }) {
   // block + text-left: no celular a célula principal vira título alinhado à esquerda.
   // As linhas de apoio são inline-block para o sublinhado do link (hover) ficar só no nome.
   return (
     <span className="block text-left">
-      <NomeCondominio nome={c.nome} demo={c.demo} compacta="celular" />
-      <span className="mt-0.5 inline-block w-full text-sm font-normal text-tinta-2">{detalhesCondominio(c)}</span>
+      <NomeCondominio nome={c.nome} demo={c.demo} compacta />
+      <span className="mt-0.5 inline-block w-full text-sm font-normal text-muted-foreground">{detalhesCondominio(c)}</span>
       {c.motivosAtencao.length > 0 && (
         <span className="mt-1.5 inline-block w-full font-normal">
           <MotivosAtencao motivos={c.motivosAtencao} curtos decorativo />
@@ -109,13 +114,23 @@ function CelulaSindico({ c }: { c: CondominioLinha }) {
   )
 }
 
+/** Colunas de número: folga menor dos lados, para sobrar largura ao condomínio e ao síndico. */
+const NUMERO = 'lg:px-2'
+
+/**
+ * Linha de apoio de uma coluna de número: numa linha só no computador ("10,6 por 100 unid."); no
+ * celular, onde a linha vira bloco, quebra nos espaços quando não cabe.
+ */
+const inteira = (texto: string) => <span className="lg:whitespace-nowrap">{texto}</span>
+
 const COLUNAS: Coluna<CondominioLinha>[] = [
   {
     id: 'nome',
     cabecalho: 'Condomínio',
     principal: true,
     ordenarPor: valorDe('nome'),
-    className: 'lg:min-w-[20rem]',
+    // A coluna que mais precisa de largura: o nome, a cidade e os motivos, cada um numa linha.
+    className: 'lg:w-[35%] lg:min-w-[16rem]',
     celula: (c) => <CelulaCondominio c={c} />,
   },
   {
@@ -123,11 +138,12 @@ const COLUNAS: Coluna<CondominioLinha>[] = [
     cabecalho: 'Adesão',
     alinhar: 'direita',
     ordenarPor: valorDe('adesao'),
+    className: NUMERO,
     celula: (c) => (
       <ValorComDetalhe
         valor={formatarPercentual(c.adesao)}
         apagado={c.adesao === null}
-        detalhe={pluralizar(c.moradores, 'morador', 'moradores')}
+        detalhe={inteira(pluralizar(c.moradores, 'morador', 'moradores'))}
       />
     ),
   },
@@ -137,10 +153,13 @@ const COLUNAS: Coluna<CondominioLinha>[] = [
     rotuloMobile: 'Diálogos em 30 dias',
     alinhar: 'direita',
     ordenarPor: valorDe('dialogos'),
+    className: NUMERO,
     celula: (c) => (
       <ValorComDetalhe
         valor={<Contagem valor={c.dialogos30d} />}
-        detalhe={c.por100Unidades30d === null ? undefined : `${formatarNumero(c.por100Unidades30d, 1)} por 100 unid.`}
+        detalhe={
+          c.por100Unidades30d === null ? undefined : inteira(`${formatarNumero(c.por100Unidades30d, 1)} por 100 unid.`)
+        }
       />
     ),
   },
@@ -150,8 +169,9 @@ const COLUNAS: Coluna<CondominioLinha>[] = [
     rotuloMobile: 'Acordo em 90 dias',
     alinhar: 'direita',
     ordenarPor: valorDe('acordo'),
+    className: NUMERO,
     celula: (c) => (
-      <span className={cx(c.taxaAcordo90d === null && 'text-tinta-2')}>{formatarPercentual(c.taxaAcordo90d)}</span>
+      <span className={cx(c.taxaAcordo90d === null && 'text-muted-foreground')}>{formatarPercentual(c.taxaAcordo90d)}</span>
     ),
   },
   {
@@ -160,6 +180,7 @@ const COLUNAS: Coluna<CondominioLinha>[] = [
     rotuloMobile: 'Aguardando o síndico',
     alinhar: 'direita',
     ordenarPor: valorDe('aguardando'),
+    className: NUMERO,
     celula: (c) => <Contagem valor={c.aguardandoSindico} />,
   },
   {
@@ -168,6 +189,7 @@ const COLUNAS: Coluna<CondominioLinha>[] = [
     rotuloMobile: 'Chamados abertos',
     alinhar: 'direita',
     ordenarPor: valorDe('chamados'),
+    className: NUMERO,
     celula: (c) => <Contagem valor={c.chamadosAbertos} />,
   },
   {
@@ -175,7 +197,8 @@ const COLUNAS: Coluna<CondominioLinha>[] = [
     cabecalho: <Cabecalho linha1="Síndico e" linha2="último acesso" />,
     rotuloMobile: 'Síndico',
     ordenarPor: valorDe('sindico'),
-    className: 'lg:min-w-[11rem]',
+    // O nome em até duas linhas ("Patrícia Vasconcelos" / "Rocha"), com o último acesso embaixo.
+    className: 'lg:min-w-[9.5rem]',
     celula: (c) => <CelulaSindico c={c} />,
   },
 ]
@@ -224,30 +247,29 @@ export function TabelaCondominios({ className }: { className?: string }) {
 
   return (
     <div className={className}>
-      <div className="mb-3 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-5">
-          <CampoBusca
-            rotulo="Buscar condomínio"
-            placeholder="Nome, cidade ou síndico"
-            valor={filtros.busca}
-            aoMudar={(busca) => mudar({ busca })}
-            className="sm:w-80"
-          />
-          <Checkbox
-            rotulo={
-              <>
-                Só os que precisam de atenção
-                {todos && <span className="text-tinta-2 tabular-nums"> ({comAtencao})</span>}
-              </>
-            }
-            checked={soAtencao}
-            onChange={(e) => mudar({ atencao: e.target.checked ? '1' : '' })}
-          />
-        </div>
-        <SeletorOrdem chaves={CHAVES} ordem={ordem} aoMudar={mudarOrdem} />
+      {/* Busca, filtro e ordem numa linha que quebra onde precisar; a ordem fica à direita quando cabe. */}
+      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <CampoBusca
+          rotulo="Buscar condomínio"
+          placeholder="Nome, cidade ou síndico"
+          valor={filtros.busca}
+          aoMudar={(busca) => mudar({ busca })}
+          className="w-full sm:w-72"
+        />
+        <Checkbox
+          rotulo={
+            <>
+              Só os que precisam de atenção
+              {todos && <span className="text-muted-foreground tabular-nums"> ({comAtencao})</span>}
+            </>
+          }
+          checked={soAtencao}
+          onChange={(e) => mudar({ atencao: e.target.checked ? '1' : '' })}
+        />
+        <SeletorOrdem chaves={CHAVES} ordem={ordem} aoMudar={mudarOrdem} className="lg:ml-auto" />
       </div>
 
-      <p role="status" className="mb-3 text-sm text-tinta-2 tabular-nums">
+      <p role="status" className="mb-3 text-sm text-muted-foreground tabular-nums">
         {todos
           ? filtrando
             ? `${formatarNumero(linhas.length)} de ${pluralizar(todos.length, 'condomínio', 'condomínios')}`

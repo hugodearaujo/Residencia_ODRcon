@@ -88,7 +88,16 @@ export function UnidadesDoCondominio({ condominioId, id, className }: { condomin
       className={className}
     >
       {acrescentando && (
-        <FormAcrescentar condominioId={condominioId} existentes={lista} aoFechar={form.fechar} aoAcrescentar={form.salvou} />
+        <FormAcrescentar
+          condominioId={condominioId}
+          existentes={lista}
+          aoFechar={form.fechar}
+          aoAcrescentar={form.salvou}
+          // Com as unidades embaixo, um fio de ponta a ponta separa o formulário delas.
+          className={
+            lista.length > 0 ? '-mx-(--card-spacing) mb-6 border-b px-(--card-spacing) pb-6' : unidades.isError ? 'mb-6' : undefined
+          }
+        />
       )}
       {unidades.isPending ? (
         <SkeletonTexto linhas={3} />
@@ -175,6 +184,7 @@ function FormAcrescentar({
   existentes,
   aoFechar,
   aoAcrescentar,
+  className,
 }: {
   condominioId: string
   existentes: UnidadeLinha[]
@@ -182,6 +192,7 @@ function FormAcrescentar({
   aoFechar: () => void
   /** Depois de acrescentar. */
   aoAcrescentar: () => void
+  className?: string
 }) {
   const criar = useCriarUnidadesOdrcon(condominioId)
   const form = useRef<HTMLFormElement>(null)
@@ -227,52 +238,54 @@ function FormAcrescentar({
   }
 
   return (
-    <form
-      ref={form}
-      onSubmit={enviar}
-      noValidate
-      aria-labelledby={idTitulo}
-      className="mb-6 flex max-w-[44rem] flex-col gap-5 border-b border-fio pb-6"
-    >
-      <h3 id={idTitulo} className="text-lg font-semibold text-tinta">
-        Acrescentar unidades
-      </h3>
-      <CamposGerador
-        valor={entrada}
-        aoMudar={setEntrada}
-        resultado={resultado}
-        mostrarFaltando={tentou}
-        errosServidor={servidor}
-        tipoLista={{
-          valor: tipoLista,
-          aoMudar: setTipoLista,
-          erro: tentou && faltaTipo ? 'Escolha o tipo das unidades.' : camposDoErro(criar.error).tipo,
-        }}
-      />
-      {resultado.nomes.length > 0 && (
-        <div className="text-base text-tinta-2" aria-live="polite">
-          <p>
-            <strong className="font-semibold text-tinta">{pluralizar(novas.length, 'unidade nova', 'unidades novas')}</strong>
-            {jaExistem > 0 && ` · ${pluralizar(jaExistem, 'já existe e fica como está', 'já existem e ficam como estão')}`}
-            {reativadas > 0 && ` · ${pluralizar(reativadas, 'desativada volta a valer', 'desativadas voltam a valer')}`}
-          </p>
-          {novas.length > 0 && <p className="mt-1 text-sm [overflow-wrap:break-word]">{amostraNomes(novas)}</p>}
-          {tentou && nadaNovo && <p className="mt-1 font-medium text-critico">Todas essas unidades já existem.</p>}
+    <div className={className}>
+      <form
+        ref={form}
+        onSubmit={enviar}
+        noValidate
+        aria-labelledby={idTitulo}
+        className="flex max-w-[44rem] flex-col gap-5"
+      >
+        <h3 id={idTitulo} className="text-base font-semibold text-foreground">
+          Acrescentar unidades
+        </h3>
+        <CamposGerador
+          valor={entrada}
+          aoMudar={setEntrada}
+          resultado={resultado}
+          mostrarFaltando={tentou}
+          errosServidor={servidor}
+          tipoLista={{
+            valor: tipoLista,
+            aoMudar: setTipoLista,
+            erro: tentou && faltaTipo ? 'Escolha o tipo das unidades.' : camposDoErro(criar.error).tipo,
+          }}
+        />
+        {resultado.nomes.length > 0 && (
+          <div className="text-base text-tinta-2" aria-live="polite">
+            <p>
+              <strong className="font-semibold text-tinta">{pluralizar(novas.length, 'unidade nova', 'unidades novas')}</strong>
+              {jaExistem > 0 && ` · ${pluralizar(jaExistem, 'já existe e fica como está', 'já existem e ficam como estão')}`}
+              {reativadas > 0 && ` · ${pluralizar(reativadas, 'desativada volta a valer', 'desativadas voltam a valer')}`}
+            </p>
+            {novas.length > 0 && <p className="mt-1 text-sm [overflow-wrap:break-word]">{amostraNomes(novas)}</p>}
+            {tentou && nadaNovo && <p className="mt-1 font-medium text-critico">Todas essas unidades já existem.</p>}
+          </div>
+        )}
+        <AvisoDeErro
+          erro={criar.error}
+          titulo="Não foi possível acrescentar"
+          camposVisiveis={[...CAMPOS_SERVIDOR_GERADOR, 'tipo']}
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" variante="primario" icone={Plus} carregando={criar.isPending}>
+            {novas.length > 0 ? `Acrescentar ${pluralizar(novas.length, 'unidade', 'unidades')}` : 'Acrescentar unidades'}
+          </Button>
+          <Button variante="discreto" onClick={aoFechar}>
+            Cancelar
+          </Button>
         </div>
-      )}
-      <AvisoDeErro
-        erro={criar.error}
-        titulo="Não foi possível acrescentar"
-        camposVisiveis={[...CAMPOS_SERVIDOR_GERADOR, 'tipo']}
-      />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variante="primario" icone={Plus} carregando={criar.isPending}>
-          {novas.length > 0 ? `Acrescentar ${pluralizar(novas.length, 'unidade', 'unidades')}` : 'Acrescentar unidades'}
-        </Button>
-        <Button variante="discreto" onClick={aoFechar}>
-          Cancelar
-        </Button>
-      </div>
-    </form>
+      </form>
+    </div>
   )
 }

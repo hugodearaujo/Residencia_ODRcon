@@ -22,7 +22,13 @@ import { formatarDataExtensa, formatarNumero, formatarPercentual, pluralizar } f
 import { ESTADOS, ROTULO_ESTADO, TOM_ESTADO, rotuloCategoriaCritico } from '@/lib/rotulos'
 import { useVisual } from '@/lib/visual'
 import { MotivosAtencao } from '../componentes/atencao'
-import { NomeCondominio, textoLocal } from '../componentes/comum'
+import {
+  CartaoEsqueleto,
+  CartaoVisual,
+  GradeIndicadores,
+  NomeCondominio,
+  textoLocal,
+} from '../componentes/comum'
 import { ListaChamados } from '../componentes/ListaChamados'
 import { RegrasDoCondominio } from '../componentes/RegrasDoCondominio'
 import { SindicosDoCondominio } from '../componentes/SindicosDoCondominio'
@@ -104,7 +110,7 @@ export default function CondominioDetalhe() {
               Cadastrar síndico
             </ButtonLink>
           }
-          className="mb-8"
+          className="mb-6"
         >
           Com o acesso, o síndico acompanha as mediações da SophIA e fala com a ODRCon pelo painel. Se ele já tem conta
           no portal, vincule em{' '}
@@ -117,7 +123,7 @@ export default function CondominioDetalhe() {
         </Callout>
       )}
 
-      <nav aria-label="Nesta página" className="-mt-2 mb-8 flex flex-wrap items-center gap-x-5 gap-y-1 text-base">
+      <nav aria-label="Nesta página" className="-mt-1 mb-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-base">
         {SECOES.map((s) => (
           <a
             key={s.id}
@@ -129,49 +135,53 @@ export default function CondominioDetalhe() {
         ))}
       </nav>
 
-      {visual === 'predio' ? <TopoPredio id={id} linha={linha} /> : <TopoPadrao dados={dados} />}
+      {/* Cartões a 24 px uns dos outros: o topo (fachada ou indicadores), as mediações em dois por
+          linha e, embaixo, síndicos, chamados, regras e unidades na largura toda. */}
+      <div className="flex flex-col gap-6">
+        {visual === 'predio' ? <TopoPredio id={id} linha={linha} /> : <TopoPadrao dados={dados} />}
 
-      <div id="mediacoes" className="mt-12 grid scroll-mt-24 gap-x-10 gap-y-12 xl:grid-cols-2">
-        <Section titulo="Diálogos por mês" descricao="Abertos e encerrados nos últimos 8 meses.">
-          <SerieMensal serie={dados.serie} titulo={`Diálogos por mês em ${linha.nome}`} />
-        </Section>
-        <Section titulo="Situação dos diálogos" descricao="Todos os diálogos desde a entrada na carteira.">
-          <BarrasCategoria
-            titulo={`Diálogos por situação em ${linha.nome}`}
-            itens={ESTADOS.map((e) => ({ chave: e, rotulo: ROTULO_ESTADO[e], valor: dados.estados[e] ?? 0, tom: TOM_ESTADO[e] }))}
-            ordenar={false}
-            mostrarPercentual
-            unidade={['diálogo', 'diálogos']}
-            vazio="Nenhum diálogo ainda."
-          />
-        </Section>
-        <Section titulo="Adesão dos moradores" descricao="Quem já pode usar a SophIA pelo WhatsApp.">
-          <DescriptionList variante="pontilhada" itens={itensAdesao(dados)} />
-        </Section>
-        <Section
-          titulo="Casos críticos"
-          descricao="Encerrados pela SophIA por segurança, desde a entrada na carteira. Só a categoria e a contagem; o relato não aparece."
-        >
-          {dados.criticos.total === 0 ? (
-            <p className="text-base text-tinta-2">Nenhum caso crítico.</p>
-          ) : (
-            <DescriptionList
-              variante="pontilhada"
-              itens={[
-                ...[...dados.criticos.porCategoria]
-                  .sort((a, b) => b.total - a.total)
-                  .map((c) => ({ id: c.categoria, termo: rotuloCategoriaCritico(c.categoria), valor: formatarNumero(c.total) })),
-                { id: 'total', termo: <span className="font-semibold text-tinta">Total</span>, valor: formatarNumero(dados.criticos.total) },
-              ]}
+        <div id="mediacoes" className="grid scroll-mt-24 gap-6 xl:grid-cols-2">
+          <Section titulo="Diálogos por mês" descricao="Abertos e encerrados nos últimos 8 meses.">
+            <SerieMensal serie={dados.serie} titulo={`Diálogos por mês em ${linha.nome}`} />
+          </Section>
+          <Section titulo="Situação dos diálogos" descricao="Todos os diálogos desde a entrada na carteira.">
+            <BarrasCategoria
+              titulo={`Diálogos por situação em ${linha.nome}`}
+              itens={ESTADOS.map((e) => ({ chave: e, rotulo: ROTULO_ESTADO[e], valor: dados.estados[e] ?? 0, tom: TOM_ESTADO[e] }))}
+              ordenar={false}
+              mostrarPercentual
+              unidade={['diálogo', 'diálogos']}
+              vazio="Nenhum diálogo ainda."
             />
-          )}
-        </Section>
-      </div>
+          </Section>
+          <Section titulo="Adesão dos moradores" descricao="Quem já pode usar a SophIA pelo WhatsApp.">
+            <DescriptionList variante="pontilhada" itens={itensAdesao(dados)} />
+          </Section>
+          <Section
+            titulo="Casos críticos"
+            descricao="Encerrados pela SophIA por segurança, desde a entrada na carteira. Só a categoria e a contagem; o relato não aparece."
+          >
+            {dados.criticos.total === 0 ? (
+              <p className="text-base text-muted-foreground">Nenhum caso crítico.</p>
+            ) : (
+              <DescriptionList
+                variante="pontilhada"
+                itens={[
+                  ...[...dados.criticos.porCategoria]
+                    .sort((a, b) => b.total - a.total)
+                    .map((c) => ({ id: c.categoria, termo: rotuloCategoriaCritico(c.categoria), valor: formatarNumero(c.total) })),
+                  { id: 'total', termo: <span className="font-semibold text-foreground">Total</span>, valor: formatarNumero(dados.criticos.total) },
+                ]}
+              />
+            )}
+          </Section>
+        </div>
 
-      <SindicosDoCondominio id="sindicos" condominioId={id} nomeCondominio={linha.nome} className="mt-12 scroll-mt-24" />
-      <ChamadosDoCondominio id="chamados" condominioId={id} className="mt-12 scroll-mt-24" />
-      <RegrasDoCondominio id="regras" condominioId={id} className="mt-12 scroll-mt-24" />
-      <UnidadesDoCondominio id="unidades" condominioId={id} className="mt-12 scroll-mt-24" />
+        <SindicosDoCondominio id="sindicos" condominioId={id} nomeCondominio={linha.nome} className="scroll-mt-24" />
+        <ChamadosDoCondominio id="chamados" condominioId={id} className="scroll-mt-24" />
+        <RegrasDoCondominio id="regras" condominioId={id} className="scroll-mt-24" />
+        <UnidadesDoCondominio id="unidades" condominioId={id} className="scroll-mt-24" />
+      </div>
     </>
   )
 }
@@ -199,11 +209,15 @@ function numerosDoCondominio(linha: CondominioLinha): ItemDescricao[] {
   ]
 }
 
+/**
+ * Prédio: a fachada compacta num cartão e "Em números" noutro, lado a lado a partir de 1280 px
+ * (a fachada primeiro: no celular ela vem antes dos números).
+ */
 function TopoPredio({ id, linha }: { id: string; linha: CondominioLinha }) {
   const predio = usePredioOdrcon(id)
   return (
-    <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,25rem)] lg:items-start">
-      <section aria-label="Fachada do condomínio" className="min-w-0">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
+      <CartaoVisual rotulo="Fachada do condomínio">
         {predio.isPending ? (
           <div role="status" className="flex flex-col gap-3">
             <span className="sr-only">Carregando a fachada…</span>
@@ -215,55 +229,51 @@ function TopoPredio({ id, linha }: { id: string; linha: CondominioLinha }) {
         ) : (
           <Fachada predio={predio.data} area="odrcon" compacta />
         )}
-      </section>
-      <section aria-labelledby="titulo-numeros" className="min-w-0">
-        <h2 id="titulo-numeros" className="border-b border-fio pb-2.5 text-xl font-semibold text-tinta">
-          Em números
-        </h2>
-        <DescriptionList variante="pontilhada" itens={numerosDoCondominio(linha)} className="mt-2" />
-      </section>
+      </CartaoVisual>
+      <Section titulo="Em números">
+        <DescriptionList variante="pontilhada" itens={numerosDoCondominio(linha)} />
+      </Section>
     </div>
   )
 }
 
+/** Padrão: os indicadores do condomínio numa grade de cartões (até cinco numa linha). */
 function TopoPadrao({ dados }: { dados: CondominioPainel }) {
   const { linha, adesao } = dados
   return (
-    <section aria-label="Indicadores do condomínio">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-6 border-y border-fio py-5 sm:grid-cols-3 xl:grid-cols-5">
-        <Indicador
-          rotulo="Adesão"
-          valor={linha.adesao}
-          formato="percentual"
-          detalhe={`${formatarNumero(adesao.unidadesComMorador)} de ${pluralizar(adesao.unidades, 'unidade', 'unidades')} com morador`}
-        />
-        <Indicador
-          rotulo="Diálogos em 30 dias"
-          valor={linha.dialogos30d}
-          detalhe={
-            linha.por100Unidades30d === null ? undefined : `${formatarNumero(linha.por100Unidades30d, 1)} por 100 unidades`
-          }
-        />
-        <Indicador rotulo="Acordo em 90 dias" valor={linha.taxaAcordo90d} formato="percentual" />
-        <Indicador
-          rotulo="Aguardando o síndico"
-          valor={linha.aguardandoSindico}
-          melhorQuando="menor"
-          detalhe={
-            linha.ultimoAcessoSindico ? (
-              <>
-                Síndico acessou <RelativeTime em={linha.ultimoAcessoSindico} />
-              </>
-            ) : linha.sindicos.length ? (
-              'O síndico nunca acessou'
-            ) : (
-              'Sem síndico'
-            )
-          }
-        />
-        <Indicador rotulo="Chamados abertos" valor={linha.chamadosAbertos} melhorQuando="menor" />
-      </div>
-    </section>
+    <GradeIndicadores rotulo="Indicadores do condomínio" colunas={5}>
+      <Indicador
+        rotulo="Adesão"
+        valor={linha.adesao}
+        formato="percentual"
+        detalhe={`${formatarNumero(adesao.unidadesComMorador)} de ${pluralizar(adesao.unidades, 'unidade', 'unidades')} com morador`}
+      />
+      <Indicador
+        rotulo="Diálogos em 30 dias"
+        valor={linha.dialogos30d}
+        detalhe={
+          linha.por100Unidades30d === null ? undefined : `${formatarNumero(linha.por100Unidades30d, 1)} por 100 unidades`
+        }
+      />
+      <Indicador rotulo="Acordo em 90 dias" valor={linha.taxaAcordo90d} formato="percentual" />
+      <Indicador
+        rotulo="Aguardando o síndico"
+        valor={linha.aguardandoSindico}
+        melhorQuando="menor"
+        detalhe={
+          linha.ultimoAcessoSindico ? (
+            <>
+              Síndico acessou <RelativeTime em={linha.ultimoAcessoSindico} />
+            </>
+          ) : linha.sindicos.length ? (
+            'O síndico nunca acessou'
+          ) : (
+            'Sem síndico'
+          )
+        }
+      />
+      <Indicador rotulo="Chamados abertos" valor={linha.chamadosAbertos} melhorQuando="menor" />
+    </GradeIndicadores>
   )
 }
 
@@ -346,18 +356,14 @@ function Carregando() {
   return (
     <div role="status">
       <span className="sr-only">Carregando o condomínio…</span>
-      <div className="mb-8 flex flex-col gap-3 border-b border-fio pb-5">
+      <div className="mb-6 flex flex-col gap-3 border-b pb-5 lg:mb-8">
         <Skeleton className="h-4 w-28" />
         <Skeleton className="h-9 w-96 max-w-full" />
         <Skeleton className="h-4 w-72 max-w-full" />
       </div>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,25rem)]">
-        <Skeleton className="h-80 w-full" />
-        <div className="flex flex-col gap-3">
-          {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className="h-5 w-full" />
-          ))}
-        </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
+        <CartaoEsqueleto classeConteudo="h-72" />
+        <CartaoEsqueleto classeConteudo="h-72" />
       </div>
     </div>
   )
