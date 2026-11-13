@@ -3,9 +3,12 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cx } from '@/lib/cx'
 import { descritoPor, obrigatorioAria, useCampo } from './Field'
 
-/** Classes base dos controles de texto (também para quem precisar montar um controle próprio). */
+/**
+ * Classes base dos controles de texto (também para quem precisar montar um controle próprio).
+ * Abaixo de 1024 px a letra sobe para 17px: com menos de 16px o iOS dá zoom ao focar o campo.
+ */
 export const CLASSE_CONTROLE = cx(
-  'block w-full rounded-sm border border-fio-controle bg-superficie px-3 text-base text-tinta',
+  'block w-full rounded-sm border border-fio-controle bg-superficie px-3 text-lg text-tinta lg:text-base',
   'transition-[border-color,box-shadow] duration-150 hover:border-tinta-2',
   'focus-visible:border-marca focus-visible:outline-2 focus-visible:outline-offset-0',
   'disabled:cursor-not-allowed disabled:bg-superficie-2 disabled:text-tinta-2 disabled:hover:border-fio-controle',
