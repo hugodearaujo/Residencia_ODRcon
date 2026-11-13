@@ -3,6 +3,7 @@
 // e percentual sobre os abertos. Acordos podem vir sem proposta da SophIA (acordo na
 // primeira rodada), então a conversão "da etapa anterior" só aparece quando faz sentido.
 
+import type { CSSProperties } from 'react'
 import type { VisaoGeral } from '@/api/tipos'
 import { formatarNumero, formatarPercentual, pluralizar } from '@/lib/formato'
 import { cx } from '@/lib/cx'
@@ -51,7 +52,10 @@ export function Funil({ dados, titulo = 'Funil dos diálogos no período', class
       complemento: dosAbertos !== null ? ` · ${formatarPercentual(dosAbertos)}` : undefined,
       dica: (
         <>
-          <p className="vz-dica-titulo">{etapa.rotulo}</p>
+          <p className="vz-dica-cabeca">
+            <i className="vz-dica-chave" style={{ '--_cor': etapa.cor } as CSSProperties} aria-hidden="true" />
+            <span className="vz-dica-titulo">{etapa.rotulo}</span>
+          </p>
           <div className="vz-dica-tabela vz-sem-chave">
             <span className="vz-dica-rotulo">Diálogos</span>
             <span className="vz-dica-valor">{formatarNumero(valor)}</span>

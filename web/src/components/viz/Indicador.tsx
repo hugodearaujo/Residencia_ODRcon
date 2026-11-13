@@ -1,12 +1,23 @@
 // Indicador: rótulo, valor, variação contra o período anterior (ícone + palavras, e o juízo
 // "melhora"/"piora" escrito, não só na cor) e, se houver, um histórico curto em barrinhas
-// com o mês atual em destaque. Compacto e alinhado à esquerda. A variante "linha" é a do mês
-// em números: rótulo, fio pontilhado e valor numa linha só.
+// com o mês atual em destaque. Três variantes:
+// - cartao (padrão): um cartão como os SectionCards do dashboard-01 do shadcn, pronto para as
+//   páginas porem numa grade (grid com gap-4; os cartões de uma linha ficam da mesma altura).
+//   Rótulo em CardDescription, número grande tabular em CardTitle, a variação num Badge outline
+//   com a seta em CardAction (com o histórico embaixo) e o contexto no CardFooter: a variação
+//   por extenso com "· melhora"/"· piora" e o detalhe. Dentro de outro cartão (uma Section em
+//   cartão, DentroDeCartao) vira "bloco": nunca cartão dentro de cartão.
+// - bloco: o mesmo conteúdo sem cartão, compacto e alinhado à esquerda.
+// - linha: a do mês em números: rótulo, fio pontilhado e valor numa linha só.
 
 import { ArrowDownRight, ArrowUpRight, Equal } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { cn } from 'cn'
+import { Badge } from '@/components/shadcn/badge'
+import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/shadcn/card'
+import { useDentroDeCartao } from '@/components/ui/Section'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { formatarHoras, formatarNumero, formatarPercentual } from '@/lib/formato'
-import { cx } from '@/lib/cx'
 import { Dica, useDica } from './Dica'
 import { caminhoBarra } from './util'
 import './viz.css'
@@ -32,9 +43,13 @@ export interface IndicadorProps {
   melhorQuando?: 'maior' | 'menor' | 'neutro'
   /** Do mais antigo ao mais recente; o último fica em destaque. */
   historico?: PontoHistorico[]
-  /** Linha de apoio abaixo (ex.: "de 120 unidades"). */
+  /** Contexto no rodapé (ex.: "de 120 unidades"). */
   detalhe?: ReactNode
-  variante?: 'bloco' | 'linha'
+  /**
+   * cartao (padrão): cartão do shadcn para uma grade de indicadores; dentro de outro cartão ele
+   * vira bloco sozinho. bloco: sem cartão. linha: rótulo · · · valor numa linha só.
+   */
+  variante?: 'cartao' | 'bloco' | 'linha'
   className?: string
 }
 
@@ -52,6 +67,8 @@ export interface Variacao {
   avaliacao: 'bom' | 'ruim' | 'neutro'
   /** "+12% vs. outubro" · "−3 p.p. vs. 30 dias anteriores" · "igual a outubro" */
   texto: string
+  /** Só o tamanho da mudança, com o sinal: "+12%" · "−3 p.p." · "+21 h" · "igual" (a pílula do cartão). */
+  quanto: string
   /** Para leitores de tela: "alta de 12% em relação a outubro". */
   falado: string
   /**
@@ -71,6 +88,13 @@ export interface OpcoesVariacao {
 
 /** Ícone de cada sentido da variação (a seta acompanha o texto, nunca só a cor). */
 export const ICONE_VARIACAO = { subiu: ArrowUpRight, caiu: ArrowDownRight, igual: Equal } as const
+
+/** Cor do texto e da seta pela avaliação: bom em verde-conta, ruim em ferrugem, neutro apagado. */
+const COR_AVALIACAO: Record<Variacao['avaliacao'], string> = {
+  bom: 'text-acordo',
+  ruim: 'text-sem-acordo',
+  neutro: 'text-muted-foreground',
+}
 
 /**
  * A preposição concorda com o período: "a outubro", "aos 30 dias anteriores", "aos dias 1 a 6
@@ -100,15 +124,18 @@ export function calcularVariacao(
     sentido: 'igual',
     avaliacao: 'neutro',
     texto: `igual ${aoPeriodo(rotuloAnterior)}`,
+    quanto: 'igual',
     falado: `igual ${aoPeriodo(rotuloAnterior)}`,
     julgamento: null,
   })
   const montar = (subiu: boolean, quanto: string, quantoFalado: string): Variacao => {
     const avaliacao = melhorQuando === 'neutro' ? 'neutro' : subiu === (melhorQuando === 'maior') ? 'bom' : 'ruim'
+    const comSinal = `${subiu ? '+' : MENOS}${quanto}`
     return {
       sentido: subiu ? 'subiu' : 'caiu',
       avaliacao,
-      texto: `${subiu ? '+' : MENOS}${quanto} ${contra}`,
+      texto: `${comSinal} ${contra}`,
+      quanto: comSinal,
       falado: `${subiu ? 'alta' : 'queda'} de ${quantoFalado} ${contraFalado}`,
       julgamento: avaliacao === 'bom' ? 'melhora' : avaliacao === 'ruim' ? 'piora' : null,
     }
@@ -137,6 +164,10 @@ export function calcularVariacao(
   return montar(percentual > 0, quanto, quanto)
 }
 
+function maiuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
 export function Indicador({
   rotulo,
   valor,
@@ -146,19 +177,21 @@ export function Indicador({
   melhorQuando = 'maior',
   historico,
   detalhe,
-  variante = 'bloco',
+  variante = 'cartao',
   className,
 }: IndicadorProps) {
+  const dentroDeCartao = useDentroDeCartao()
   const texto = formatarValorIndicador(valor, formato)
   const variacao = calcularVariacao(valor, anterior, { formato, rotuloAnterior, melhorQuando })
+  const comHistorico = historico !== undefined && historico.length > 1
 
   if (variante === 'linha') {
     return (
-      <div className={cx('vz-indicador', className)} data-variante="linha">
+      <div className={cn('vz-indicador', className)} data-variante="linha">
         <p className="vz-ind-linha">
           <span className="vz-ind-rotulo">{rotulo}</span>
           <span className="vz-ind-fio" aria-hidden="true" />
-          <span className="vz-ind-valor">{texto}</span>
+          <span className="vz-ind-valor">{numeroInteiro(texto)}</span>
         </p>
         {variacao && <LinhaVariacao variacao={variacao} />}
         {detalhe && <p className="vz-ind-detalhe">{detalhe}</p>}
@@ -166,16 +199,132 @@ export function Indicador({
     )
   }
 
-  return (
-    <div className={cx('vz-indicador', className)} data-variante="bloco">
-      <p className="vz-ind-rotulo">{rotulo}</p>
-      <div className="vz-ind-corpo">
-        <p className="vz-ind-valor">{texto}</p>
-        {historico && historico.length > 1 && <Historico pontos={historico} formato={formato} />}
+  if (variante === 'bloco' || dentroDeCartao) {
+    return (
+      <div className={cn('vz-indicador', className)} data-variante="bloco">
+        <p className="vz-ind-rotulo">{rotulo}</p>
+        <div className="vz-ind-corpo">
+          <p className="vz-ind-valor">{numeroInteiro(texto)}</p>
+          {comHistorico && <Historico pontos={historico} formato={formato} />}
+        </div>
+        {variacao && <LinhaVariacao variacao={variacao} />}
+        {detalhe && <p className="vz-ind-detalhe">{detalhe}</p>}
       </div>
-      {variacao && <LinhaVariacao variacao={variacao} />}
-      {detalhe && <p className="vz-ind-detalhe">{detalhe}</p>}
-    </div>
+    )
+  }
+
+  const Icone = variacao ? ICONE_VARIACAO[variacao.sentido] : null
+  return (
+    <Card data-indicador="" className={cn(CLASSE_CARTAO, className)}>
+      <CardHeader className={CLASSE_CABECALHO}>
+        <div className={CLASSE_TEXTOS}>
+          <CardDescription className="text-sm wrap-break-word text-muted-foreground">{rotulo}</CardDescription>
+          <CardTitle className={CLASSE_NUMERO}>{numeroInteiro(texto)}</CardTitle>
+        </div>
+        {(variacao || comHistorico) && (
+          <CardAction className={CLASSE_ACAO}>
+            {variacao && Icone && (
+              // Repete o que o rodapé diz por extenso (e fala): fica fora da leitura.
+              <Badge
+                variant="outline"
+                aria-hidden="true"
+                className="h-auto min-h-5 max-w-full items-start rounded-[0.6875rem] bg-card py-px text-xs leading-[1.125rem] font-medium whitespace-normal tabular-nums [&>svg]:size-3.5!"
+              >
+                <Icone
+                  data-icon="inline-start"
+                  className={cn('mt-0.5', COR_AVALIACAO[variacao.avaliacao])}
+                  strokeWidth={2.25}
+                />
+                {variacao.quanto}
+              </Badge>
+            )}
+            {comHistorico && <Historico pontos={historico} formato={formato} />}
+          </CardAction>
+        )}
+      </CardHeader>
+      {(variacao || detalhe) && (
+        <CardFooter className="mt-auto flex-col items-stretch gap-1 text-sm">
+          {variacao && <FraseVariacao variacao={variacao} />}
+          {detalhe && <p className="wrap-break-word text-muted-foreground">{detalhe}</p>}
+        </CardFooter>
+      )}
+    </Card>
+  )
+}
+
+// O cartão: o Card do shadcn com o degradê dos SectionCards (a marca a 5% subindo do pé), 16 px
+// de folga no celular e 20 px a partir de 640 px. Sem o overflow-hidden do Card: com letra
+// grande numa tela estreita, nada some cortado. No alto contraste (sem sombras, e o anel do
+// cartão é uma sombra) ele ganha um fio de verdade e perde o degradê, que ficaria sob o texto.
+const CLASSE_CARTAO =
+  '@container/indicador h-full min-w-0 overflow-visible bg-linear-to-t from-primary/5 to-card text-base [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(5)] forced-colors:border forced-colors:bg-none'
+
+// A partir de 14rem de cartão: rótulo e número à esquerda e a pílula (com o histórico embaixo)
+// à direita, como no CardHeader do shadcn. Mais estreito (seis por linha, duas colunas no
+// celular, letra grande a 320 px), a pílula desce para baixo do número, com o histórico ao lado,
+// em vez de espremer o rótulo numa palavra por linha. A medida em rem acompanha a letra.
+const CLASSE_CABECALHO =
+  'flex flex-col items-start gap-2 @[14rem]/indicador:flex-row @[14rem]/indicador:justify-between @[14rem]/indicador:gap-3'
+
+// A coluna dos textos encolhe de verdade (minmax(0, 1fr)): palavra longa com letra grande
+// quebra em vez de alargar o cartão.
+const CLASSE_TEXTOS =
+  'grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-1 @[14rem]/indicador:w-auto @[14rem]/indicador:flex-1'
+
+const CLASSE_ACAO =
+  'flex max-w-full flex-wrap items-center gap-3 @[14rem]/indicador:flex-col @[14rem]/indicador:flex-nowrap @[14rem]/indicador:items-end @[14rem]/indicador:gap-2.5'
+
+const CLASSE_NUMERO =
+  'text-2xl leading-8 font-semibold tracking-[-0.01em] text-foreground tabular-nums @[15.5rem]/indicador:text-3xl @[15.5rem]/indicador:leading-9'
+
+/**
+ * O número nunca se separa da unidade: "1 d 4 h" só quebra entre "1 d" e "4 h", e só quando
+ * nem assim cabe (letra muito grande numa tela estreita), em vez de vazar do cartão.
+ */
+function numeroInteiro(texto: string): string {
+  return texto.replace(/(\d) (?=[^\d\s])/g, '$1\u00a0')
+}
+
+/** Esqueleto do cartão, com as mesmas medidas, para a grade não pular quando os dados chegam. */
+export function IndicadorEsqueleto({ linhasRodape = 1, className }: { linhasRodape?: number; className?: string }) {
+  return (
+    <Card aria-hidden="true" data-indicador="" className={cn(CLASSE_CARTAO, className)}>
+      <CardHeader className={CLASSE_CABECALHO}>
+        <div className={CLASSE_TEXTOS}>
+          <Skeleton className="my-0.5 h-4 w-28" />
+          <Skeleton className="my-0.5 h-7 w-20 @[15.5rem]/indicador:h-8" />
+        </div>
+      </CardHeader>
+      {linhasRodape > 0 && (
+        <CardFooter className="mt-auto flex-col items-stretch gap-1">
+          {Array.from({ length: linhasRodape }, (_, i) => (
+            <Skeleton key={i} className={cn('my-0.5 h-4', i === 0 ? 'w-40' : 'w-32')} />
+          ))}
+        </CardFooter>
+      )}
+    </Card>
+  )
+}
+
+/**
+ * Rodapé do cartão: "+30 p.p. vs. outubro · melhora". A palavra diz se é bom ou ruim (não só a
+ * cor) e o "·" fica preso à palavra de antes: se a linha quebrar ali, nenhuma começa com ele.
+ */
+function FraseVariacao({ variacao }: { variacao: Variacao }) {
+  return (
+    <p className="font-medium wrap-break-word text-foreground tabular-nums">
+      <span aria-hidden="true">
+        {maiuscula(variacao.texto)}
+        {variacao.julgamento && (
+          <span className={cn('font-semibold', COR_AVALIACAO[variacao.avaliacao])}>
+            {'\u00a0·'} {variacao.julgamento}
+          </span>
+        )}
+      </span>
+      <span className="vz-oculto">
+        {variacao.julgamento ? `${variacao.falado}, ${variacao.julgamento}` : variacao.falado}
+      </span>
+    </p>
   )
 }
 

@@ -6,6 +6,7 @@ export { Funil, type FunilProps, type DadosFunil } from './Funil'
 export { BarrasCategoria, type BarrasCategoriaProps, type ItemCategoria } from './BarrasCategoria'
 export {
   Indicador,
+  IndicadorEsqueleto,
   formatarValorIndicador,
   calcularVariacao,
   ICONE_VARIACAO,

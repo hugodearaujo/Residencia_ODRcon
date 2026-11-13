@@ -1,8 +1,11 @@
 // Galeria das visualizações (rota /_galeria, só em desenvolvimento).
-// Cada peça com dados sintéticos, na largura de computador e numa coluna de celular.
+// Cada peça com dados sintéticos, como as páginas as mostram: dentro de cartões brancos (Section)
+// sobre o chão, na largura de computador e numa coluna de celular de 360 px. Os indicadores são
+// cartões eles mesmos e vão numa grade com gap-4, como no layout "Padrão".
 
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Estado } from '@/api/tipos'
+import { Section } from '@/components/ui'
 import { formatarMesCurto } from '@/lib/formato'
 import { ESTADOS, ROTULO_ESTADO, TOM_ESTADO, rotuloCategoriaCritico } from '@/lib/rotulos'
 import { ArteLogin } from './ArteLogin'
@@ -22,16 +25,17 @@ import {
 } from './dadosExemplo'
 import { Fachada } from './Fachada'
 import { Funil } from './Funil'
-import { Indicador } from './Indicador'
+import { Indicador, IndicadorEsqueleto } from './Indicador'
 import { RuaDePredios } from './RuaDePredios'
 import { SerieMensal } from './SerieMensal'
 import { rotuloUnidade } from './util'
 
-function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Grupo({ titulo, descricao, children }: { titulo: string; descricao?: ReactNode; children: ReactNode }) {
   return (
-    <section className="mt-12 first:mt-0">
-      <h2 className="mb-4 text-lg font-semibold text-tinta">{titulo}</h2>
-      <div className="flex flex-col gap-6">{children}</div>
+    <section className="mt-14 first:mt-0">
+      <h2 className="text-xl font-semibold text-balance wrap-break-word text-foreground">{titulo}</h2>
+      {descricao && <p className="mt-1 max-w-3xl text-sm text-pretty text-muted-foreground">{descricao}</p>}
+      <div className="mt-5 flex flex-col gap-6">{children}</div>
     </section>
   )
 }
@@ -40,29 +44,32 @@ function Par({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-6 xl:flex-row xl:items-start">{children}</div>
 }
 
+/** Um cartão de página (Section): título, descrição, a peça e uma nota embaixo. */
 function Quadro({
   titulo,
+  descricao,
   nota,
   estreito = false,
+  className,
   children,
 }: {
   titulo: string
+  descricao?: ReactNode
   nota?: ReactNode
   estreito?: boolean
+  className?: string
   children: ReactNode
 }) {
   return (
-    <div
-      className={
-        estreito
-          ? 'w-[360px] max-w-full shrink-0 rounded-md border border-fio bg-superficie p-4'
-          : 'min-w-0 flex-1 rounded-md border border-fio bg-superficie p-4 sm:p-5'
-      }
+    <Section
+      titulo={titulo}
+      descricao={descricao}
+      nivel={3}
+      className={className ?? (estreito ? 'w-[360px] max-w-full shrink-0' : 'min-w-0 flex-1')}
     >
-      <h3 className="mb-4 text-sm font-semibold text-tinta-2">{titulo}</h3>
       {children}
-      {nota && <p className="mt-4 text-xs text-tinta-2">{nota}</p>}
-    </div>
+      {nota && <p className="mt-4 text-sm text-muted-foreground">{nota}</p>}
+    </Section>
   )
 }
 
@@ -84,6 +91,72 @@ const ESTADOS_CONTAGEM: Record<Estado, number> = {
 }
 
 const HISTORICO_ABERTOS = serieSeisMeses.map((p) => ({ rotulo: formatarMesCurto(p.mes), valor: p.abertos }))
+const HISTORICO_TAXA = serieSeisMeses.map((p) => ({
+  rotulo: formatarMesCurto(p.mes),
+  valor: p.acordos + p.semAcordo > 0 ? p.acordos / (p.acordos + p.semAcordo) : null,
+}))
+
+/** Os quatro do síndico no layout "Padrão". */
+function IndicadoresSindico() {
+  return (
+    <>
+      <Indicador
+        rotulo="Diálogos no mês"
+        valor={13}
+        anterior={10}
+        rotuloAnterior="1 a 13 de outubro"
+        melhorQuando="neutro"
+        historico={HISTORICO_ABERTOS}
+      />
+      <Indicador rotulo="Em andamento" valor={9} detalhe="Abertos agora, de qualquer mês" />
+      <Indicador
+        rotulo="Taxa de acordo"
+        formato="percentual"
+        valor={0}
+        anterior={0.23}
+        rotuloAnterior="1 a 13 de outubro"
+        historico={HISTORICO_TAXA}
+        detalhe="Nenhum diálogo encerrado no mês"
+      />
+      <Indicador rotulo="Com você" valor={4} detalhe="O mais antigo espera há 9 dias" />
+    </>
+  )
+}
+
+/** Os seis da ODRCon no layout "Padrão". */
+function IndicadoresOdrcon() {
+  return (
+    <>
+      <Indicador rotulo="Condomínios" valor={11} detalhe="10 de demonstração, 1.060 unidades" />
+      <Indicador rotulo="Adesão" valor={0.73} formato="percentual" detalhe="886 moradores, 702 com WhatsApp" />
+      <Indicador
+        rotulo="Diálogos no período"
+        valor={106}
+        anterior={92}
+        rotuloAnterior="30 dias anteriores"
+        detalhe="10,0 por 100 unidades"
+      />
+      <Indicador
+        rotulo="Taxa de acordo"
+        valor={0.71}
+        formato="percentual"
+        anterior={0.52}
+        rotuloAnterior="30 dias anteriores"
+        detalhe="35 de 49 encerrados"
+      />
+      <Indicador rotulo="Aceite do convite" valor={0.94} formato="percentual" detalhe="Vizinhos que responderam" />
+      <Indicador
+        rotulo="Tempo até o acordo"
+        valor={79}
+        formato="horas"
+        anterior={52}
+        rotuloAnterior="30 dias anteriores"
+        melhorQuando="menor"
+        detalhe="Mediana, da abertura ao acordo"
+      />
+    </>
+  )
+}
 
 export default function Galeria() {
   const torres = useMemo(predioTorres, [])
@@ -97,19 +170,105 @@ export default function Galeria() {
   const [condominio, setCondominio] = useState<string | null>(null)
 
   return (
-    <main className="mx-auto max-w-[1360px] px-4 py-8 sm:px-8">
+    <main className="mx-auto max-w-[1176px] px-4 py-8 sm:px-8">
       <header className="mb-10 max-w-3xl">
-        <h1 className="text-2xl font-semibold text-tinta">Galeria das visualizações</h1>
-        <p className="mt-1 text-sm text-tinta-2">
-          As peças de components/viz com dados sintéticos de demonstração, na largura de computador e numa coluna de
-          celular de 360 px. Passe o mouse, toque ou use Tab e as setas.
+        <h1 className="text-2xl font-semibold text-balance wrap-break-word text-foreground">Galeria das visualizações</h1>
+        <p className="mt-1 text-sm text-pretty text-muted-foreground">
+          As peças de components/viz com dados sintéticos de demonstração, dentro de cartões como nas páginas, na
+          largura de computador (até 1112 px, a do painel com a barra aberta) e numa coluna de celular de 360 px. Passe o
+          mouse, toque ou use Tab e as setas.
         </p>
       </header>
 
-      <Secao titulo="Fachada: torres">
+      <Grupo
+        titulo="Indicadores"
+        descricao="O layout Padrão põe os cartões numa grade com gap-4: quatro no síndico, seis na ODRCon."
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <IndicadoresSindico />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <IndicadoresOdrcon />
+        </div>
+        {/* Duas colunas só a partir de 24rem: com letra grande a 320 px, uma coluna. */}
+        <div className="grid grid-cols-1 gap-4 min-[24rem]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
+          <IndicadoresOdrcon />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <IndicadorEsqueleto />
+          <IndicadorEsqueleto />
+          <IndicadorEsqueleto linhasRodape={2} />
+          <IndicadorEsqueleto />
+        </div>
         <Par>
           <Quadro
-            titulo="Blocos A e B, 15 andares com 4 finais (clique numa janela para selecionar)"
+            titulo="Adesão"
+            descricao="Dentro de um cartão o indicador vira bloco: nunca cartão dentro de cartão."
+          >
+            <div className="flex flex-col gap-5">
+              <Indicador
+                rotulo="Unidades com morador cadastrado"
+                formato="percentual"
+                valor={0.84}
+                detalhe="121 de 144 unidades"
+              />
+              <Indicador rotulo="Moradores com WhatsApp" formato="percentual" valor={0.92} detalhe="128 de 139 moradores" />
+              <Indicador
+                rotulo="Moradores que já usaram a SophIA"
+                formato="percentual"
+                valor={0.41}
+                anterior={0.36}
+                rotuloAnterior="outubro"
+                detalhe="57 de 139 moradores"
+              />
+            </div>
+          </Quadro>
+          <Quadro titulo="Linha: o mês em números" estreito>
+            <div className="flex flex-col gap-3">
+              <Indicador
+                variante="linha"
+                rotulo="Abertos"
+                valor={13}
+                anterior={10}
+                rotuloAnterior="outubro"
+                melhorQuando="neutro"
+              />
+              <Indicador variante="linha" rotulo="Acordos" valor={8} anterior={4} rotuloAnterior="outubro" />
+              <Indicador
+                variante="linha"
+                rotulo="Sem acordo"
+                valor={2}
+                anterior={4}
+                rotuloAnterior="outubro"
+                melhorQuando="menor"
+              />
+              <Indicador variante="linha" rotulo="Tempo mediano até o acordo" valor={null} formato="horas" />
+            </div>
+          </Quadro>
+          <div className="flex w-[360px] max-w-full shrink-0 flex-col gap-4">
+            <Indicador
+              rotulo="Diálogos na carteira"
+              valor={1284}
+              anterior={1284}
+              historico={[
+                { rotulo: 'jun', valor: 980 },
+                { rotulo: 'jul', valor: 1104 },
+                { rotulo: 'ago', valor: 0 },
+                { rotulo: 'set', valor: 1210 },
+                { rotulo: 'out', valor: 1284 },
+                { rotulo: 'nov', valor: 1284 },
+              ]}
+            />
+            <Indicador rotulo="Casos críticos" valor={2} anterior={0} rotuloAnterior="outubro" melhorQuando="menor" />
+          </div>
+        </Par>
+      </Grupo>
+
+      <Grupo titulo="Fachada: torres">
+        <Par>
+          <Quadro
+            titulo="O prédio"
+            descricao="Blocos A e B, 15 andares com 4 finais. Clique numa janela para selecionar."
             nota={
               selecionada ? (
                 <span id="galeria-unidade-escolhida">
@@ -135,16 +294,16 @@ export default function Galeria() {
           </Quadro>
         </Par>
         <Par>
-          <Quadro titulo="Torre sem bloco, 8 andares com 6 finais, muitos casos com o síndico">
+          <Quadro titulo="Torre sem bloco" descricao="8 andares com 6 finais, muitos casos com o síndico.">
             <Fachada predio={muitosComVoce} />
           </Quadro>
           <Quadro titulo="Compacta, vista pela ODRCon" estreito>
             <Fachada predio={torres} compacta area="odrcon" />
           </Quadro>
         </Par>
-      </Secao>
+      </Grupo>
 
-      <Secao titulo="Fachada: casas e unidades fora do padrão">
+      <Grupo titulo="Fachada: casas e unidades fora do padrão">
         <Par>
           <Quadro
             titulo="Condomínio de 40 casas"
@@ -161,19 +320,21 @@ export default function Galeria() {
           </Quadro>
         </Par>
         <Par>
-          <Quadro titulo="Misto: bloco, casas e outras unidades">
-            <Fachada predio={misto} />
+          <Quadro titulo="Misto" descricao="Bloco, casas e outras unidades (escolhíveis).">
+            <Fachada predio={misto} aoSelecionarUnidade={() => undefined} />
           </Quadro>
           <Quadro titulo="Sem unidades cadastradas" estreito>
             <Fachada predio={vazio} />
           </Quadro>
         </Par>
-      </Secao>
+      </Grupo>
 
-      <Secao titulo="Rua de prédios">
+      <Grupo titulo="Rua de prédios">
         <Quadro
-          titulo="Carteira com 12 condomínios (um com adesão 0%, um sem unidades, um sem a marca de demonstração)"
+          titulo="Carteira com 12 condomínios"
+          descricao="Um com adesão 0%, um sem unidades, um sem a marca de demonstração."
           nota={condominio ? `Abrir condomínio ${condominio}` : 'Clique num prédio para abrir.'}
+          className="min-w-0"
         >
           <RuaDePredios condominios={condominios} aoSelecionar={setCondominio} />
         </Quadro>
@@ -188,11 +349,11 @@ export default function Galeria() {
             <RuaDePredios condominios={condominios} />
           </Quadro>
         </Par>
-      </Secao>
+      </Grupo>
 
-      <Secao titulo="Diálogos por mês">
+      <Grupo titulo="Diálogos por mês">
         <Par>
-          <Quadro titulo="Seis meses, um mês sem abertos">
+          <Quadro titulo="Diálogos por mês" descricao="Seis meses, um mês sem abertos.">
             <SerieMensal serie={serieSeisMeses} />
           </Quadro>
           <Quadro titulo="Celular" estreito>
@@ -200,18 +361,18 @@ export default function Galeria() {
           </Quadro>
         </Par>
         <Par>
-          <Quadro titulo="Oito meses, virada de ano e um mês zerado">
+          <Quadro titulo="Diálogos por mês na carteira" descricao="Oito meses, virada de ano e um mês zerado.">
             <SerieMensal serie={serieOitoMesesViradaDeAno} titulo="Diálogos por mês na carteira" />
           </Quadro>
           <Quadro titulo="Um mês só" estreito>
             <SerieMensal serie={serieUmMes} />
           </Quadro>
         </Par>
-      </Secao>
+      </Grupo>
 
-      <Secao titulo="Funil e categorias">
+      <Grupo titulo="Funil e categorias">
         <Par>
-          <Quadro titulo="Funil dos últimos 30 dias">
+          <Quadro titulo="Etapas dos diálogos" descricao="Diálogos abertos nos últimos 30 dias.">
             <Funil dados={funilExemplo} />
           </Quadro>
           <Quadro titulo="Celular" estreito>
@@ -225,7 +386,7 @@ export default function Galeria() {
               itens={CRITICOS.map((c) => ({ rotulo: rotuloCategoriaCritico(c.categoria), valor: c.total }))}
             />
           </Quadro>
-          <Quadro titulo="Casos por situação (ordem do fluxo)" estreito>
+          <Quadro titulo="Casos por situação" descricao="Na ordem do fluxo." estreito>
             <BarrasCategoria
               titulo="Casos por situação"
               ordenar={false}
@@ -242,96 +403,18 @@ export default function Galeria() {
             <BarrasCategoria titulo="Casos críticos por categoria" itens={[]} vazio="Nenhum caso crítico no período." />
           </Quadro>
         </Par>
-      </Secao>
+      </Grupo>
 
-      <Secao titulo="Indicadores">
+      <Grupo titulo="Arte do login">
         <Par>
-          <Quadro titulo="Bloco">
-            <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-              <Indicador
-                rotulo="Diálogos abertos em novembro"
-                valor={13}
-                anterior={10}
-                rotuloAnterior="outubro"
-                melhorQuando="neutro"
-                historico={HISTORICO_ABERTOS}
-              />
-              <Indicador
-                rotulo="Taxa de acordo"
-                valor={0.8}
-                formato="percentual"
-                anterior={0.5}
-                rotuloAnterior="outubro"
-                detalhe="8 acordos em 10 encerrados"
-              />
-              <Indicador
-                rotulo="Tempo mediano até o acordo"
-                valor={31}
-                formato="horas"
-                anterior={52}
-                rotuloAnterior="outubro"
-                melhorQuando="menor"
-              />
-              <Indicador rotulo="Casos críticos" valor={2} anterior={0} rotuloAnterior="outubro" melhorQuando="menor" />
-              <Indicador rotulo="Adesão" valor={0.62} formato="percentual" detalhe="74 de 120 unidades com morador" />
-              <Indicador
-                rotulo="Diálogos na carteira"
-                valor={1284}
-                anterior={1284}
-                historico={[
-                  { rotulo: 'jun', valor: 980 },
-                  { rotulo: 'jul', valor: 1104 },
-                  { rotulo: 'ago', valor: 0 },
-                  { rotulo: 'set', valor: 1210 },
-                  { rotulo: 'out', valor: 1284 },
-                  { rotulo: 'nov', valor: 1284 },
-                ]}
-              />
-            </div>
-          </Quadro>
-          <Quadro titulo="Linha: o mês em números" estreito>
-            <div className="flex flex-col gap-3">
-              <Indicador
-                variante="linha"
-                rotulo="Abertos"
-                valor={13}
-                anterior={10}
-                rotuloAnterior="outubro"
-                melhorQuando="neutro"
-              />
-              <Indicador variante="linha" rotulo="Acordos" valor={8} anterior={4} rotuloAnterior="outubro" />
-              <Indicador
-                variante="linha"
-                rotulo="Sem acordo"
-                valor={2}
-                anterior={4}
-                rotuloAnterior="outubro"
-                melhorQuando="menor"
-              />
-              <Indicador
-                variante="linha"
-                rotulo="Taxa de acordo"
-                valor={0.8}
-                formato="percentual"
-                anterior={0.5}
-                rotuloAnterior="outubro"
-              />
-              <Indicador variante="linha" rotulo="Tempo mediano até o acordo" valor={null} formato="horas" />
-            </div>
-          </Quadro>
-        </Par>
-      </Secao>
-
-      <Secao titulo="Arte do login">
-        <Par>
-          <div className="sobre-placa h-[340px] min-w-0 flex-1 rounded-md p-6">
+          <div className="sobre-placa h-[340px] min-w-0 flex-1 rounded-xl p-6">
             <ArteLogin area="sindico" />
           </div>
-          <div className="sobre-placa h-[340px] min-w-0 flex-1 rounded-md p-6">
+          <div className="sobre-placa h-[340px] min-w-0 flex-1 rounded-xl p-6">
             <ArteLogin area="odrcon" />
           </div>
         </Par>
-      </Secao>
+      </Grupo>
     </main>
   )
 }

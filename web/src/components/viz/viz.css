@@ -1,12 +1,16 @@
 /*
   Visualizações do painel: fachada, rua de prédios, gráficos e dica.
-  Só cores dos tokens (src/styles/tokens.css). Os passos de marca dos gráficos derivam
-  dos tokens com oklch(from …) e foram conferidos com o validador do skill dataviz sobre
-  --superficie e --chao:
+  Só cores dos tokens (src/styles/tokens.css e as semânticas do shadcn em shadcn.css). Os
+  passos de marca dos gráficos derivam dos tokens com oklch(from …) e foram conferidos com o
+  validador do skill dataviz sobre --superficie, --chao e o papel branco dos cartões:
     série (abertos · acordo · sem acordo): CVD ΔE ≥ 9,9 em todos os pares, visão normal ≥ 15;
     estados (pendente · info · acordo · sem acordo): idem; --vz-pendente fica abaixo de 3:1
-      e por isso toda barra leva rótulo e valor visíveis;
-    funil: rampa ordinal monotônica, passo claro 2,35:1.
+      (2,5:1 no papel) e por isso toda barra leva rótulo e valor visíveis;
+    funil: rampa ordinal monotônica, passo claro 2,5:1 no papel.
+  Acabamento dos gráficos do shadcn: grade em fio claro (--border), eixos e rótulos em
+  --muted-foreground de 12 e 13 px, legenda com quadradinhos arredondados e a dica com a cara
+  do ChartTooltip (cartão pequeno em papel, fio, sombra, rounded-lg). Os gráficos não desenham
+  cartão: as páginas os põem num Card (só o Indicador é um cartão).
   Fachada: luz 7,6:1 sobre a placa; moldura da janela apagada 3,6:1; anel branco 12,4:1.
   Tudo em @layer components: utilitários do Tailwind ainda vencem quando alguém os passar.
 */
@@ -33,9 +37,12 @@
     --vz-moldura-apagada: color-mix(in oklab, var(--gravado-2) 60%, var(--placa));
     --vz-argamassa: color-mix(in oklab, var(--gravado-2) 60%, var(--placa-2));
     --vz-hachura: color-mix(in oklab, var(--gravado-2) 40%, var(--placa));
-    --vz-sombra:
-      0 12px 28px -10px color-mix(in srgb, var(--tinta) 30%, transparent),
-      0 2px 6px color-mix(in srgb, var(--tinta) 10%, transparent);
+    /* A sombra-lg do tema (shadcn.css), tingida de nanquim: o Tailwind só a escreve dentro das
+       classes shadow-*, então ela vem repetida aqui. */
+    --vz-sombra: 0 12px 24px -6px rgb(19 32 45 / 0.14), 0 4px 8px -4px rgb(19 32 45 / 0.08);
+    /* Fios do gráfico: a grade some no papel (fio claro) e a base, um pouco mais firme, ancora as barras. */
+    --vz-grade: var(--border);
+    --vz-base: color-mix(in oklab, var(--fio-controle) 55%, var(--border));
     --vz-saida: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
@@ -76,32 +83,47 @@
     letter-spacing: 0.01em;
   }
 
+  /* Subtítulo de um grupo dentro da visualização ("Torres", "Casas", "Outras unidades"). */
   .vz-secao-titulo {
     margin: 0 0 8px;
     font-size: 0.8125rem;
     line-height: 1.125rem;
     font-weight: 600;
-    color: var(--tinta-2);
+    color: var(--muted-foreground);
   }
 
   .vz-vazio-texto {
     margin: 0;
     padding: 24px 0;
     font-size: 0.875rem;
-    color: var(--tinta-2);
+    color: var(--muted-foreground);
   }
 
-  /* ───────────── Dica ───────────── */
+  /* Barras de rolagem das molduras que rolam de lado: o trilho some no papel do cartão. */
+  .vz-fachada-moldura,
+  .vz-lotes-moldura,
+  .vz-rua {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fio-controle) transparent;
+  }
+
+  /* ───────────── Dica ─────────────
+     A cara do ChartTooltip do shadcn: cartão pequeno em papel, fio claro, rounded-lg e sombra;
+     título em cima, linhas com o traço da série, o rótulo apagado e o valor forte à direita
+     (o valor lidera). Serve aos gráficos, à fachada e à rua. */
 
   .vz-dica {
     position: fixed;
     z-index: 70;
+    display: grid;
+    gap: 6px;
+    min-width: 8rem;
     max-width: min(19rem, calc(100vw - 16px));
-    padding: 8px 10px 9px;
-    border: 1px solid var(--fio);
-    border-radius: 6px;
-    background: var(--superficie);
-    color: var(--tinta);
+    padding: 7px 10px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--popover);
+    color: var(--popover-foreground);
     box-shadow: var(--vz-sombra);
     font-size: 0.8125rem;
     line-height: 1.125rem;
@@ -116,24 +138,43 @@
 
   .vz-dica-titulo {
     font-weight: 600;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    color: var(--tinta);
+    color: var(--foreground);
   }
 
+  /* Título da dica de uma unidade: o número da placa da porta. */
   .vz-dica-titulo.vz-numero-placa {
     font-size: 0.9375rem;
+    line-height: 1.25rem;
   }
 
   .vz-dica-sub {
-    color: var(--tinta-2);
+    color: var(--muted-foreground);
+  }
+
+  /* Subtítulo colado ao título (cidade do condomínio, total de uma barra). */
+  .vz-dica-titulo + .vz-dica-sub,
+  .vz-dica-cabeca + .vz-dica-sub {
+    margin-top: -4px;
+  }
+
+  /* Título com o traço da cor da marca do gráfico (barra do funil, barra de categoria). O traço
+     fica pendurado à esquerda: o que vem depois alinha com o texto do título. */
+  .vz-dica-cabeca {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .vz-dica-cabeca ~ * {
+    padding-left: 12px;
   }
 
   .vz-dica-lista {
-    margin-top: 4px;
+    display: grid;
+    gap: 2px;
     padding: 0;
     list-style: none;
-    color: var(--tinta-2);
+    color: var(--muted-foreground);
   }
 
   .vz-dica-lista li {
@@ -143,13 +184,13 @@
   }
 
   .vz-dica-lista strong {
-    color: var(--tinta);
+    color: var(--foreground);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 
   .vz-dica-destaque {
-    color: var(--tinta);
+    color: var(--foreground);
     font-weight: 600;
   }
 
@@ -157,70 +198,77 @@
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: center;
-    gap: 2px 8px;
-    margin-top: 6px;
+    gap: 4px 8px;
   }
 
   .vz-dica-tabela.vz-sem-chave {
     grid-template-columns: 1fr auto;
   }
 
+  /* O traço da série (como o indicador "line" do ChartTooltip): a cor fica na marca, nunca no texto. */
   .vz-dica-chave {
-    width: 12px;
-    height: 3px;
+    flex: none;
+    width: 4px;
+    height: 12px;
     border-radius: 2px;
-    background: var(--_cor, var(--tinta-3));
+    background: var(--_cor, var(--muted-foreground));
+    forced-color-adjust: none;
   }
 
   .vz-dica-rotulo {
-    color: var(--tinta-2);
+    color: var(--muted-foreground);
   }
 
   .vz-dica-valor {
     justify-self: end;
     font-weight: 600;
-    color: var(--tinta);
+    color: var(--foreground);
     font-variant-numeric: tabular-nums;
   }
 
   .vz-dica-nota {
-    margin-top: 6px !important;
+    display: grid;
+    gap: 2px;
     padding-top: 6px;
-    border-top: 1px solid var(--fio);
-    color: var(--tinta-2);
+    border-top: 1px solid var(--border);
+    color: var(--muted-foreground);
   }
 
+  /* "Demonstração" na dica da rua: a mesma pílula tracejada com o frasco da etiqueta do painel. */
   .vz-dica-etiqueta {
-    display: inline-block;
-    margin-top: 2px;
-    padding: 0 6px;
-    border-radius: 4px;
-    background: var(--superficie-2);
-    color: var(--tinta-2);
-    font-size: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    justify-self: start;
+    margin-top: -2px;
+    padding: 0 8px;
+    border: 1px dashed var(--tinta-3);
+    border-radius: 9999px;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
     line-height: 1.125rem;
+    font-weight: 500;
+  }
+
+  .vz-dica-etiqueta svg {
+    flex: none;
   }
 
   .vz-dica-atencao {
-    margin-top: 6px;
     padding-top: 6px;
-    border-top: 1px solid var(--fio);
+    border-top: 1px solid var(--border);
   }
 
+  /* Motivos de atenção com marcador (o preflight do Tailwind tira o da lista). */
   .vz-dica-atencao ul {
     margin: 2px 0 0;
     padding: 0 0 0 16px;
-    color: var(--tinta);
+    list-style: disc;
+    color: var(--foreground);
   }
 
-  .vz-dica-marca {
-    flex: none;
-    width: 14px;
-    height: 12px;
-    display: inline-grid;
-    place-items: center;
-    border-radius: 2px;
-    background: var(--placa);
+  .vz-dica-atencao li::marker {
+    color: var(--muted-foreground);
   }
 
   .vz-com-dica {
@@ -241,7 +289,6 @@
     min-width: 0;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scrollbar-width: thin;
   }
 
   /*
@@ -281,9 +328,9 @@
     gap: var(--fa-g);
     width: max-content;
     min-width: 100%;
-    padding: 6px var(--fa-m) 2px;
-    /* a linha da rua, desenhada no chão sob os blocos */
-    background: linear-gradient(var(--fio-controle), var(--fio-controle)) left bottom / 100% 2px no-repeat;
+    padding: 6px var(--fa-m) 0;
+    /* a linha da rua sob os blocos: uma borda, que o alto contraste mantém (um fundo sumiria) */
+    border-bottom: 2px solid var(--fio-controle);
   }
 
   /* Compacta (topo do detalhe do condomínio, formulário): fachada mais baixa. */
@@ -477,9 +524,11 @@
     background: var(--placa);
   }
 
+  /* O final ("01") não quebra: com letra grande ele passa um pouco para o vão, em vez de virar "0/1". */
   .vz-final {
     flex: none;
     width: var(--janela-l);
+    white-space: nowrap;
     color: var(--gravado-2);
     font-size: 0.6875rem;
     line-height: 0.875rem;
@@ -647,7 +696,6 @@
     min-width: 0;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scrollbar-width: thin;
   }
 
   .vz-lotes {
@@ -845,6 +893,8 @@
     list-style: none;
   }
 
+  /* Cada unidade fora da grade é uma pílula com a cara do botão outline do shadcn (papel, fio de
+     controle a 3:1, sombra-xs, rounded-md), com a janela de amostra à esquerda. */
   .vz-outra {
     display: inline-flex;
     align-items: center;
@@ -852,10 +902,11 @@
     min-height: 40px;
     margin: 0;
     padding: 4px 12px 4px 5px;
-    border: 1px solid var(--fio);
-    border-radius: 6px;
-    background: var(--superficie);
-    color: var(--tinta);
+    border: 1px solid var(--input);
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: 0 1px 2px 0 rgb(19 32 45 / 0.06);
     font: inherit;
     font-size: 0.875rem;
     line-height: 1.25rem;
@@ -868,7 +919,7 @@
 
   @media (hover: hover) {
     .vz-outra:hover {
-      background: var(--superficie-2);
+      background: var(--muted);
     }
   }
 
@@ -893,7 +944,7 @@
     place-items: center;
     width: 30px;
     height: 24px;
-    border-radius: 3px;
+    border-radius: 4px;
     background: var(--placa);
     forced-color-adjust: none;
   }
@@ -910,6 +961,7 @@
 
   /* ───────────── Legendas ───────────── */
 
+  /* Legenda da fachada e da rua: amostra desenhada, rótulo apagado e a contagem forte. */
   .vz-legenda {
     display: flex;
     flex-wrap: wrap;
@@ -919,7 +971,7 @@
     list-style: none;
     font-size: 0.8125rem;
     line-height: 1.125rem;
-    color: var(--tinta-2);
+    color: var(--muted-foreground);
   }
 
   .vz-legenda li {
@@ -929,7 +981,7 @@
   }
 
   .vz-legenda-n {
-    color: var(--tinta);
+    color: var(--foreground);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -956,7 +1008,6 @@
     min-width: 0;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scrollbar-width: thin;
   }
 
   .vz-rua-lista {
@@ -971,14 +1022,15 @@
     list-style: none;
   }
 
+  /* A linha de chão da rua: uma borda, que o alto contraste mantém (um fundo sumiria). */
   .vz-rua-lista::before {
     content: '';
     position: absolute;
     left: 0;
     right: 0;
     top: calc(var(--rua-chao) + 4px);
-    height: 2px;
-    background: var(--fio-controle);
+    height: 0;
+    border-top: 2px solid var(--fio-controle);
   }
 
   .vz-predio {
@@ -988,9 +1040,9 @@
     margin: 0;
     padding: 0 7px 4px;
     border: 0;
-    border-radius: 4px;
+    border-radius: calc(var(--radius) - 2px);
     background: transparent;
-    color: var(--tinta);
+    color: var(--foreground);
     font: inherit;
     text-align: center;
     cursor: default;
@@ -1070,16 +1122,17 @@
     white-space: nowrap;
   }
 
-  /* Etiqueta "demonstração" em versão de ícone (a legenda da rua explica o frasco): fio
-     tracejado tinta-3, frasco de 12 px em tinta-2, colada à última palavra do nome. */
+  /* Etiqueta "demonstração" em versão de ícone (a legenda da rua explica o frasco): a pílula
+     tracejada da etiqueta do painel (fio tinta-3, frasco de 12 px em muted-foreground), colada à
+     última palavra do nome. A largura entra na conta do RuaDePredios (MARCA_DEMO). */
   .vz-marca-demo {
     display: inline-flex;
     align-items: center;
     margin-left: 4px;
-    padding: 1px 3px;
+    padding: 1px 4px;
     border: 1px dashed var(--tinta-3);
-    border-radius: 2px;
-    color: var(--tinta-2);
+    border-radius: 9999px;
+    color: var(--muted-foreground);
     line-height: 0;
     vertical-align: -3px;
   }
@@ -1091,7 +1144,7 @@
 
   .vz-predio-adesao {
     margin-top: 2px;
-    color: var(--tinta-2);
+    color: var(--muted-foreground);
     font-size: 0.75rem;
     line-height: 1rem;
     font-variant-numeric: tabular-nums;
@@ -1134,19 +1187,21 @@
   .vz-grafico svg:focus-visible {
     outline: 2px solid var(--anel);
     outline-offset: 4px;
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
 
+  /* Legenda como a do ChartLegend: quadradinho arredondado na cor da série e o nome em texto
+     (a cor fica na marca, nunca no texto). */
   .vz-grafico-legenda {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 16px;
-    margin: 0 0 10px;
+    gap: 6px 16px;
+    margin: 0 0 12px;
     padding: 0;
     list-style: none;
     font-size: 0.8125rem;
     line-height: 1.125rem;
-    color: var(--tinta-2);
+    color: var(--foreground);
   }
 
   .vz-grafico-legenda li {
@@ -1156,60 +1211,64 @@
   }
 
   .vz-grafico-amostra {
+    flex: none;
     width: 10px;
     height: 10px;
-    border-radius: 2px;
+    border-radius: 3px;
     background: var(--_cor);
     forced-color-adjust: none;
   }
 
   .vz-grafico-nota {
-    margin: 8px 0 0;
+    margin: 12px 0 0;
     font-size: 0.8125rem;
     line-height: 1.125rem;
-    color: var(--tinta-2);
+    color: var(--muted-foreground);
   }
 
   .vz-grafico-vazio {
     margin: 0;
     padding: 20px 0;
     font-size: 0.875rem;
-    color: var(--tinta-2);
+    color: var(--muted-foreground);
   }
 
-  /* Texto dos gráficos em rem: segue o tamanho de letra do navegador (o TSX mede com pxDeRem). */
+  /* Texto dos gráficos em rem: segue o tamanho de letra do navegador (o TSX mede com pxDeRem).
+     Eixos em muted-foreground de 12 px (7:1 no papel); o mês em curso em negrito, na tinta. */
   .vz-eixo {
-    fill: var(--tinta-2);
+    fill: var(--muted-foreground);
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
   }
 
   .vz-eixo-forte {
-    fill: var(--tinta);
+    fill: var(--foreground);
     font-weight: 600;
   }
 
-  /* Segunda linha do eixo (ano, "em curso"): texto pequeno, então grafite (7,0:1), nunca tinta-3. */
+  /* Segunda linha do eixo (ano, "em curso"): o mesmo corpo de 12 px, nunca tinta-3. */
   .vz-eixo-ano {
-    fill: var(--tinta-2);
-    font-size: 0.6875rem;
+    fill: var(--muted-foreground);
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
   }
 
+  /* Grade: fio claro e contínuo, que some atrás das marcas (como a CartesianGrid do shadcn). */
   .vz-grade {
-    stroke: var(--fio);
+    stroke: var(--vz-grade);
     stroke-width: 1;
     shape-rendering: crispEdges;
   }
 
   .vz-base {
-    stroke: var(--fio-controle);
+    stroke: var(--vz-base);
     stroke-width: 1;
     shape-rendering: crispEdges;
   }
 
+  /* Faixa do mês ou da linha com a dica aberta: o cursor do ChartTooltip (fill-muted). */
   .vz-faixa {
-    fill: var(--superficie-2);
+    fill: var(--muted);
   }
 
   .vz-alvo {
@@ -1217,28 +1276,27 @@
     cursor: default;
   }
 
-  .vz-marca-barra {
-    transition: opacity 150ms var(--vz-saida);
-  }
-
+  /* Rótulo da categoria apagado; o valor, forte, é o que se lê primeiro. */
   .vz-rotulo-barra {
-    fill: var(--tinta);
+    fill: var(--muted-foreground);
     font-size: 0.8125rem;
   }
 
   .vz-valor-barra {
-    fill: var(--tinta);
+    fill: var(--foreground);
     font-size: 0.8125rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 
   .vz-valor-secundario {
-    fill: var(--tinta-2);
+    fill: var(--muted-foreground);
     font-weight: 400;
   }
 
-  /* ───────────── Indicador ───────────── */
+  /* ───────────── Indicador ─────────────
+     A variante cartão é o Card do shadcn, com utilitários no Indicador.tsx; estas classes são
+     as partes comuns (histórico, frase da variação) e as variantes bloco e linha. */
 
   .vz-indicador {
     display: flex;
@@ -1252,7 +1310,7 @@
     margin: 0;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: var(--tinta-2);
+    color: var(--muted-foreground);
   }
 
   .vz-ind-corpo {
@@ -1264,19 +1322,11 @@
 
   .vz-ind-valor {
     margin: 0;
-    color: var(--tinta);
+    color: var(--foreground);
     font-size: 1.625rem;
     line-height: 2rem;
     font-weight: 600;
     letter-spacing: -0.01em;
-  }
-
-  .vz-ind-valor small {
-    margin-left: 3px;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--tinta-2);
   }
 
   .vz-ind-delta {
@@ -1284,7 +1334,7 @@
     align-items: center;
     gap: 4px;
     margin: 0;
-    color: var(--_cor, var(--tinta-2));
+    color: var(--_cor, var(--muted-foreground));
     font-size: 0.8125rem;
     line-height: 1.125rem;
     font-variant-numeric: tabular-nums;
@@ -1311,14 +1361,19 @@
     margin: 0;
     font-size: 0.8125rem;
     line-height: 1.125rem;
-    color: var(--tinta-2);
+    color: var(--muted-foreground);
   }
 
+  /* Histórico em barrinhas: os meses passados em cinza de controle, o último na marca. */
   .vz-ind-historico {
     display: block;
     flex: none;
-    margin-bottom: 6px;
     overflow: visible;
+    forced-color-adjust: none;
+  }
+
+  .vz-ind-corpo .vz-ind-historico {
+    margin-bottom: 6px;
   }
 
   .vz-ind-historico-barra {
@@ -1330,7 +1385,7 @@
   }
 
   .vz-ind-historico-base {
-    stroke: var(--fio);
+    stroke: var(--vz-grade);
     stroke-width: 1;
     shape-rendering: crispEdges;
   }
@@ -1349,7 +1404,7 @@
   .vz-ind-linha .vz-ind-rotulo {
     flex: none;
     max-width: 70%;
-    color: var(--tinta);
+    color: var(--foreground);
   }
 
   .vz-ind-fio {
@@ -1414,6 +1469,51 @@
   .vz-arte-chao {
     stroke: var(--placa-fio);
     stroke-width: 2;
+  }
+
+  /* ───────────── Alto contraste ─────────────
+     As marcas de dado guardam as cores (forced-color-adjust: none nos desenhos); o texto, os
+     fios e os estados que só a cor mostrava passam às cores do sistema. */
+  @media (forced-colors: active) {
+    .vz-eixo,
+    .vz-eixo-forte,
+    .vz-eixo-ano,
+    .vz-rotulo-barra,
+    .vz-valor-barra,
+    .vz-valor-secundario {
+      fill: CanvasText;
+    }
+
+    .vz-grade {
+      stroke: GrayText;
+    }
+
+    .vz-base,
+    .vz-ind-historico-base,
+    .vz-predio-mastro {
+      stroke: CanvasText;
+    }
+
+    /* A faixa do mês ou da linha com a dica aberta vira um contorno: o texto por cima continua legível. */
+    .vz-faixa {
+      fill: none;
+      stroke: Highlight;
+      stroke-width: 2;
+    }
+
+    .vz-ind-historico-barra {
+      fill: GrayText;
+    }
+
+    .vz-ind-historico-barra[data-ultimo] {
+      fill: Highlight;
+    }
+
+    /* A unidade escolhida entre as "outras" não depende do fundo azul-claro. */
+    .vz-outra[data-selecionada] {
+      padding: 3px 11px 3px 4px;
+      border: 2px solid Highlight;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

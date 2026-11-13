@@ -3,6 +3,7 @@
 // Valor sempre visível na ponta: os passos claros (pendente) ficam abaixo de 3:1 e o
 // número escrito é o que garante a leitura.
 
+import type { CSSProperties } from 'react'
 import type { Tom } from '@/lib/rotulos'
 import { formatarNumero, formatarPercentual } from '@/lib/formato'
 import { cx } from '@/lib/cx'
@@ -66,16 +67,20 @@ export function BarrasCategoria({
 
   const linhas: LinhaBarra[] = lista.map((item, i) => {
     const parte = total > 0 ? item.valor / total : null
+    const cor = COR_TOM[item.tom ?? 'neutro']
     return {
       chave: item.chave ?? `${item.rotulo}-${i}`,
       rotulo: item.rotulo,
       valor: item.valor,
-      cor: COR_TOM[item.tom ?? 'neutro'],
+      cor,
       textoValor: formatarNumero(item.valor),
       complemento: mostrarPercentual && parte !== null ? ` · ${formatarPercentual(parte)}` : undefined,
       dica: (
         <>
-          <p className="vz-dica-titulo">{item.rotulo}</p>
+          <p className="vz-dica-cabeca">
+            <i className="vz-dica-chave" style={{ '--_cor': cor } as CSSProperties} aria-hidden="true" />
+            <span className="vz-dica-titulo">{item.rotulo}</span>
+          </p>
           <p className="vz-dica-sub">
             <strong className="vz-dica-destaque">{formatarNumero(item.valor)}</strong> {nome(item.valor)}
             {parte !== null && ` · ${formatarPercentual(parte)} do total`}

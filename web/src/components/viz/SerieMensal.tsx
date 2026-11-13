@@ -9,7 +9,7 @@ import { formatarMesCurto, formatarMesExtenso, formatarNumero, formatarPercentua
 import { cx } from '@/lib/cx'
 import { Dica, useDica } from './Dica'
 import { TabelaDados } from './TabelaDados'
-import { caminhoBarra, escalaBonita, limitar, medirTexto, pxDeRem, useLargura } from './util'
+import { caminhoBarra, escalaBonita, limitar, medirTexto, pxDeRem, useFontesProntas, useLargura } from './util'
 import './viz.css'
 
 export interface SerieMensalProps {
@@ -29,9 +29,9 @@ const SERIES = [
 ] as const
 
 const VAO = 2
-/** Corpo do eixo em rem (.vz-eixo e .vz-eixo-ano no viz.css): 12 e 11 px na raiz de 16 px. */
+/** Corpo do eixo em rem (.vz-eixo e .vz-eixo-ano no viz.css): 12 px na raiz de 16 px, nas duas linhas. */
 const CORPO_EIXO = 0.75
-const CORPO_ANO = 0.6875
+const CORPO_ANO = 0.75
 
 function maiuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1)
@@ -39,6 +39,7 @@ function maiuscula(texto: string): string {
 
 export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176, className }: SerieMensalProps) {
   const [medir, largura] = useLargura<HTMLDivElement>()
+  useFontesProntas()
   const dica = useDica<number>()
   const alvos = useRef<(SVGRectElement | null)[]>([])
   const n = serie.length
@@ -62,7 +63,7 @@ export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176
   const escala = corpoEixo / 12
   const esquerda = Math.ceil(medirTexto(formatarNumero(teto), corpoEixo)) + 10
   const topo = 6
-  const baixo = Math.round(38 * escala)
+  const baixo = Math.round(40 * escala)
   const plotW = Math.max(40, W - esquerda - 2)
   const H = topo + altura + baixo
   const faixa = plotW / n
@@ -71,8 +72,33 @@ export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176
   const base = topo + altura
   const y = (v: number) => base - (v / teto) * altura
   const alturaDe = (v: number) => (v > 0 ? Math.max(2, (v / teto) * altura) : 0)
-  const pularRotulo = faixa < 26 * escala ? 2 : 1
+  // Um rótulo de mês a cada `pularRotulo` meses, contando do último: o salto sai da largura do
+  // maior rótulo, para os meses nunca encostarem (letra grande numa coluna estreita).
+  const maiorMes = Math.max(0, ...serie.map((p) => medirTexto(formatarMesCurto(p.mes), corpoEixo, 600)))
+  const pularRotulo = Math.max(1, Math.ceil((maiorMes + 8 * escala) / faixa))
   const ativo = dica.atual?.dado ?? null
+
+  // Segunda linha do eixo: o ano quando ele muda e, no mês em curso, "em curso" (sem passar da
+  // borda). Da direita para a esquerda, a que encostaria na seguinte some (o ano continua na dica
+  // e na tabela); a do mês em curso fica sempre.
+  const corpoAno = pxDeRem(CORPO_ANO)
+  const rotulos = serie.flatMap((p, i) => {
+    if ((n - 1 - i) % pularRotulo !== 0) return []
+    const centro = esquerda + (i + 0.5) * faixa
+    const ano = p.mes.slice(0, 4)
+    const anterior = i - pularRotulo >= 0 ? serie[i - pularRotulo].mes.slice(0, 4) : null
+    const mostrarAno = anterior !== ano
+    const linha2: string | null = p.parcial ? (mostrarAno ? `${ano} · em curso` : 'em curso') : mostrarAno ? ano : null
+    const meia = linha2 ? medirTexto(linha2, corpoAno) / 2 : 0
+    return [{ p, i, centro, linha2, meia, x2: limitar(centro, esquerda + meia, W - meia) }]
+  })
+  let livreAte = Infinity
+  for (let k = rotulos.length - 1; k >= 0; k--) {
+    const r = rotulos[k]
+    if (!r.linha2) continue
+    if (r.x2 + r.meia + 6 * escala > livreAte) r.linha2 = null
+    else livreAte = r.x2 - r.meia
+  }
 
   const ultimo = serie[n - 1]
   const periodo =
@@ -184,16 +210,7 @@ export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176
 
           <line className="vz-base" x1={esquerda} x2={W} y1={base + 0.5} y2={base + 0.5} />
 
-          {serie.map((p, i) => {
-            if ((n - 1 - i) % pularRotulo !== 0) return null
-            const centro = esquerda + (i + 0.5) * faixa
-            const ano = p.mes.slice(0, 4)
-            const anterior = i - pularRotulo >= 0 ? serie[i - pularRotulo].mes.slice(0, 4) : null
-            const mostrarAno = anterior !== ano
-            // Segunda linha: o ano quando ele muda e, no mês em curso, "em curso" (sem passar da borda).
-            const linha2 = p.parcial ? (mostrarAno ? `${ano} · em curso` : 'em curso') : mostrarAno ? ano : null
-            const meia = linha2 ? medirTexto(linha2, pxDeRem(CORPO_ANO)) / 2 : 0
-            const x2 = limitar(centro, esquerda + meia, W - meia)
+          {rotulos.map(({ p, i, centro, linha2, x2 }) => {
             return (
               <Fragment key={p.mes}>
                 <text
@@ -205,7 +222,7 @@ export function SerieMensal({ serie, titulo = 'Diálogos por mês', altura = 176
                   {formatarMesCurto(p.mes)}
                 </text>
                 {linha2 && (
-                  <text className="vz-eixo-ano" x={x2} y={base + 31 * escala} textAnchor="middle">
+                  <text className="vz-eixo-ano" x={x2} y={base + 32 * escala} textAnchor="middle">
                     {linha2}
                   </text>
                 )}

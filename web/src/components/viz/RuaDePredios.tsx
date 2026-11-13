@@ -40,8 +40,8 @@ interface Geometria {
 const MASTRO = 22
 /** Corpo do nome do prédio em rem (o mesmo de .vz-predio-nome no viz.css). */
 const CORPO_NOME = 0.8125
-/** Frasco da demonstração e o vão até a palavra, em px (.vz-marca-demo: 4 + 1 + 3 + 12 + 3 + 1). */
-const MARCA_DEMO = 24
+/** Frasco da demonstração e o vão até a palavra, em px (.vz-marca-demo: 4 + 1 + 4 + 12 + 4 + 1). */
+const MARCA_DEMO = 26
 
 /**
  * Menor largura em que o nome cabe em duas linhas sem quebrar palavra: a melhor divisão
@@ -349,7 +349,12 @@ function ConteudoCondominio({ c }: { c: CondominioLinha }) {
     <>
       <p className="vz-dica-titulo">{c.nome}</p>
       {local && <p className="vz-dica-sub">{local}</p>}
-      {c.demo && <span className="vz-dica-etiqueta">Demonstração</span>}
+      {c.demo && (
+        <span className="vz-dica-etiqueta">
+          <FlaskConical size={12} strokeWidth={2} aria-hidden="true" />
+          Demonstração
+        </span>
+      )}
       <div className="vz-dica-tabela vz-sem-chave">
         {linhas.map(([rotulo, valor]) => (
           <Fragment key={rotulo}>
