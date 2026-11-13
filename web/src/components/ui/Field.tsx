@@ -1,6 +1,7 @@
 import { CircleAlert } from 'lucide-react'
 import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { cx } from '@/lib/cx'
+import { cn } from 'cn'
+import { FieldDescription, FieldError, FieldLabel } from '@/components/shadcn/field'
 
 interface ContextoCampo {
   id: string
@@ -51,8 +52,12 @@ export interface FieldProps {
 }
 
 /**
- * Campo de formulário: rótulo, dica, controle e erro.
+ * Campo de formulário com a cara do Field do shadcn: rótulo, dica, controle e erro.
  * <Field rotulo="Telefone" ajuda="Com DDD" erro={erro?.campo('telefone')}><Input .../></Field>
+ *
+ * A dica fica entre o rótulo e o controle (lida antes de preencher); o erro, embaixo, com ícone, e o
+ * rótulo também fica em `destructive`. O erro não é role="alert": quando o envio falha, o formulário
+ * leva o foco ao primeiro campo com erro, que lê a mensagem pelo aria-describedby (sem anúncio dobrado).
  */
 export function Field({ rotulo, ajuda, erro, opcional, obrigatorio, id, className, children }: FieldProps) {
   const gerado = useId()
@@ -70,22 +75,31 @@ export function Field({ rotulo, ajuda, erro, opcional, obrigatorio, id, classNam
   const exigido = obrigatorio ?? (!opcional && emFormulario)
 
   return (
-    <div ref={caixa} className={cx('flex flex-col gap-1.5', className)}>
-      <label htmlFor={idCampo} className="text-base font-medium text-tinta">
+    <div
+      ref={caixa}
+      data-slot="field"
+      data-invalid={invalido || undefined}
+      className={cn('group/field flex min-w-0 flex-col gap-2', className)}
+    >
+      {/* No shadcn o rótulo é flex; aqui é bloco, para "(opcional)" quebrar a linha junto com o texto. */}
+      <FieldLabel
+        htmlFor={idCampo}
+        className="block text-base leading-snug text-foreground select-auto group-data-[invalid=true]/field:text-destructive"
+      >
         {rotulo}
-        {opcional && <span className="font-normal text-tinta-2"> (opcional)</span>}
-      </label>
+        {opcional && <span className="font-normal text-muted-foreground"> (opcional)</span>}
+      </FieldLabel>
       {ajuda && (
-        <p id={ajudaId} className="-mt-0.5 text-sm text-tinta-2">
+        <FieldDescription id={ajudaId} className="-mt-1">
           {ajuda}
-        </p>
+        </FieldDescription>
       )}
       <Contexto.Provider value={{ id: idCampo, ajudaId, erroId, invalido, obrigatorio: exigido }}>{children}</Contexto.Provider>
       {erro && (
-        <p id={erroId} className="flex items-start gap-1.5 text-sm font-medium text-critico">
-          <CircleAlert className="mt-px size-4 shrink-0" aria-hidden />
+        <FieldError id={erroId} role={undefined} className="flex items-start gap-1.5 font-medium">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{erro}</span>
-        </p>
+        </FieldError>
       )}
     </div>
   )

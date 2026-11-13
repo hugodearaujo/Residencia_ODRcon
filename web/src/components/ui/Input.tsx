@@ -1,20 +1,32 @@
-import { Check, ChevronDown } from 'lucide-react'
-import type { ComponentProps, ReactNode } from 'react'
-import { cx } from '@/lib/cx'
+import { CheckIcon, ChevronDownIcon } from 'lucide-react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
+import { cn } from 'cn'
+import { Input as InputShadcn } from '@/components/shadcn/input'
+import { Textarea as TextareaShadcn } from '@/components/shadcn/textarea'
 import { descritoPor, obrigatorioAria, useCampo } from './Field'
 
 /**
- * Classes base dos controles de texto (também para quem precisar montar um controle próprio).
- * Abaixo de 1024 px a letra sobe para 17px: com menos de 16px o iOS dá zoom ao focar o campo.
+ * Classes base dos controles de texto, com a cara do Input do shadcn (também para quem precisar
+ * montar um controle próprio, como o botão que abre uma escolha com a cara de um select).
+ * - Fio `border-input` (fio-controle, 3:1), fundo papel, cantos de 6 px e `shadow-xs`.
+ * - 36 px de altura com mouse e 44 px com ponteiro de toque; a altura é mínima, para o conteúdo
+ *   de um controle próprio poder quebrar a linha.
+ * - Abaixo de 1024 px a letra sobe para 17 px (com menos de 16 px o iOS dá zoom ao focar o campo).
+ * - Foco: fio e anel `ring` a 70%; com `aria-invalid`, fio e anel `destructive`. No alto contraste
+ *   do Windows o anel (sombra) some e o contorno transparente do `outline-hidden` aparece.
  */
-export const CLASSE_CONTROLE = cx(
-  'block w-full rounded-sm border border-fio-controle bg-superficie px-3 text-lg text-tinta lg:text-base',
-  'transition-[border-color,box-shadow] duration-150 hover:border-tinta-2',
-  'focus-visible:border-marca focus-visible:outline-2 focus-visible:outline-offset-0',
-  'disabled:cursor-not-allowed disabled:bg-superficie-2 disabled:text-tinta-2 disabled:hover:border-fio-controle',
+export const CLASSE_CONTROLE = cn(
+  'block w-full min-w-0 rounded-md border border-input bg-card px-2.5 py-1 text-foreground shadow-xs',
+  'text-lg md:text-lg lg:text-base',
+  'min-h-9 pointer-coarse:min-h-11',
+  'transition-[color,border-color,box-shadow] outline-none placeholder:text-muted-foreground',
+  'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/70 focus-visible:outline-hidden',
+  'aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:ring-destructive/70',
+  'disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
 )
 
-const CLASSE_INVALIDO = 'border-critico hover:border-critico focus-visible:border-critico'
+/** Somente leitura: fundo `muted` e texto secundário (o campo continua focável e legível). */
+const CLASSE_SOMENTE_LEITURA = 'read-only:bg-muted read-only:text-muted-foreground'
 
 export interface InputProps extends ComponentProps<'input'> {
   invalido?: boolean
@@ -25,12 +37,12 @@ export function Input({ id, invalido, className, 'aria-describedby': extra, ...p
   const campo = useCampo()
   const erro = invalido ?? campo?.invalido ?? false
   return (
-    <input
+    <InputShadcn
       id={id ?? campo?.id}
       aria-invalid={erro || undefined}
       aria-required={obrigatorioAria(campo, props)}
       aria-describedby={descritoPor(campo, erro, extra)}
-      className={cx(CLASSE_CONTROLE, 'min-h-11 py-2 read-only:bg-superficie-2 lg:min-h-10', erro && CLASSE_INVALIDO, className)}
+      className={cn(CLASSE_CONTROLE, CLASSE_SOMENTE_LEITURA, className)}
       {...props}
     />
   )
@@ -40,17 +52,19 @@ export interface TextareaProps extends ComponentProps<'textarea'> {
   invalido?: boolean
 }
 
+/** Texto longo. A altura vem de `rows` (padrão 4) e a pessoa pode esticar na vertical. */
 export function Textarea({ id, invalido, className, rows = 4, 'aria-describedby': extra, ...props }: TextareaProps) {
   const campo = useCampo()
   const erro = invalido ?? campo?.invalido ?? false
   return (
-    <textarea
+    <TextareaShadcn
       id={id ?? campo?.id}
       rows={rows}
       aria-invalid={erro || undefined}
       aria-required={obrigatorioAria(campo, props)}
       aria-describedby={descritoPor(campo, erro, extra)}
-      className={cx(CLASSE_CONTROLE, 'resize-y py-2.5 leading-6 read-only:bg-superficie-2', erro && CLASSE_INVALIDO, className)}
+      // O shadcn cresce com o conteúdo (field-sizing); aqui `rows` manda, como antes.
+      className={cn(CLASSE_CONTROLE, 'field-sizing-fixed min-h-16 resize-y py-2 leading-6', CLASSE_SOMENTE_LEITURA, className)}
       {...props}
     />
   )
@@ -60,24 +74,33 @@ export interface SelectProps extends ComponentProps<'select'> {
   invalido?: boolean
 }
 
-/** Select nativo (melhor no celular), com a cara dos outros campos. */
+/**
+ * Select nativo (melhor no celular), com a cara do NativeSelect do shadcn. A marcação é a dele,
+ * montada aqui porque o dele fixa a letra em 14 px, o que faria o iOS dar zoom.
+ * O className vai para a moldura (largura, flex); o select ocupa a moldura inteira.
+ */
 export function Select({ id, invalido, className, children, 'aria-describedby': extra, ...props }: SelectProps) {
   const campo = useCampo()
   const erro = invalido ?? campo?.invalido ?? false
   return (
-    <div className={cx('relative', className)}>
+    <div
+      data-slot="native-select-wrapper"
+      className={cn('group/native-select relative has-[select:disabled]:opacity-50', className)}
+    >
       <select
+        data-slot="native-select"
         id={id ?? campo?.id}
         aria-invalid={erro || undefined}
         aria-required={obrigatorioAria(campo, props)}
         aria-describedby={descritoPor(campo, erro, extra)}
-        className={cx(CLASSE_CONTROLE, 'min-h-11 cursor-pointer appearance-none py-2 pr-10 lg:min-h-10', erro && CLASSE_INVALIDO)}
+        className={cn(CLASSE_CONTROLE, 'cursor-pointer appearance-none pr-8 disabled:opacity-100')}
         {...props}
       >
         {children}
       </select>
-      <ChevronDown
-        className="pointer-events-none absolute top-1/2 right-3 size-[1.125rem] -translate-y-1/2 text-tinta-2"
+      <ChevronDownIcon
+        data-slot="native-select-icon"
+        className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden
       />
     </div>
@@ -89,34 +112,57 @@ export interface CheckboxProps extends Omit<ComponentProps<'input'>, 'type'> {
   descricao?: ReactNode
 }
 
-/** Caixa de seleção com rótulo clicável (alvo de toque inteiro). */
-export function Checkbox({ rotulo, descricao, className, id, disabled, ...props }: CheckboxProps) {
+/**
+ * Caixa de seleção nativa (API de <input>) com a cara do Checkbox do shadcn: 16 px, fio `input`,
+ * marcada em `primary` com o visto branco. O rótulo inteiro é o alvo: 36 px com mouse, 44 px no toque.
+ * Com `descricao`, o nome acessível é só o rótulo e a descrição vem como descrição (aria-describedby).
+ */
+export function Checkbox({ rotulo, descricao, className, id, disabled, 'aria-describedby': extra, ...props }: CheckboxProps) {
+  const base = useId()
+  const idRotulo = `${base}-rotulo`
+  const idDescricao = `${base}-descricao`
   return (
     <label
       htmlFor={id}
-      className={cx(
-        'group flex min-h-11 cursor-pointer items-start gap-3 py-2 lg:min-h-10',
-        disabled && 'cursor-not-allowed opacity-55',
+      className={cn(
+        'flex min-h-9 cursor-pointer items-start gap-3 py-1.5 pointer-coarse:min-h-11 pointer-coarse:py-2.5',
+        disabled && 'cursor-not-allowed opacity-50',
         className,
       )}
     >
-      <span className="relative mt-0.5 flex size-5 shrink-0 items-center justify-center">
+      {/* A caixa (16 px) fica no meio da primeira linha do rótulo (24 px). */}
+      <span className="relative mt-1 flex size-4 shrink-0 items-center justify-center">
         <input
           type="checkbox"
+          data-slot="checkbox"
           id={id}
           disabled={disabled}
-          className="peer size-5 cursor-pointer appearance-none rounded-xs border border-fio-controle bg-superficie transition-colors checked:border-marca checked:bg-marca hover:border-tinta-2 checked:hover:border-marca-forte checked:hover:bg-marca-forte disabled:cursor-not-allowed"
+          aria-labelledby={descricao ? idRotulo : undefined}
+          aria-describedby={[descricao ? idDescricao : undefined, extra].filter(Boolean).join(' ') || undefined}
+          className={cn(
+            'peer size-4 shrink-0 cursor-pointer appearance-none rounded-[4px] border border-input bg-card shadow-xs',
+            'transition-[color,border-color,box-shadow] outline-none',
+            'checked:border-primary checked:bg-primary',
+            'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/70 focus-visible:outline-hidden',
+            'aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:checked:border-primary',
+            'disabled:cursor-not-allowed',
+          )}
           {...props}
         />
-        <Check
-          className="pointer-events-none absolute size-3.5 text-superficie opacity-0 peer-checked:opacity-100"
-          strokeWidth={3}
+        <CheckIcon
+          className="pointer-events-none absolute size-3.5 text-primary-foreground opacity-0 peer-checked:opacity-100"
           aria-hidden
         />
       </span>
-      <span className="flex flex-col gap-0.5">
-        <span className="text-base text-tinta">{rotulo}</span>
-        {descricao && <span className="text-sm text-tinta-2">{descricao}</span>}
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span id={idRotulo} className="text-base text-foreground">
+          {rotulo}
+        </span>
+        {descricao && (
+          <span id={idDescricao} className="text-sm text-muted-foreground">
+            {descricao}
+          </span>
+        )}
       </span>
     </label>
   )

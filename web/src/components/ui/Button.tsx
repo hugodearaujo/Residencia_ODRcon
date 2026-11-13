@@ -1,27 +1,52 @@
 import type { LucideIcon } from 'lucide-react'
-import { LoaderCircle } from 'lucide-react'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router'
-import { cx } from '@/lib/cx'
+import { cn } from 'cn'
+import { Button as ButtonShadcn, buttonVariants } from '@/components/shadcn/button'
+import { Spinner } from '@/components/shadcn/spinner'
 
 export type VarianteBotao = 'primario' | 'secundario' | 'discreto' | 'perigo' | 'placa'
 export type TamanhoBotao = 'md' | 'sm'
 
-const VARIANTES: Record<VarianteBotao, string> = {
-  primario: 'bg-marca text-superficie hover:bg-marca-forte active:bg-marca-forte',
-  secundario: 'border border-fio-controle bg-superficie text-tinta hover:bg-superficie-2 active:bg-fio',
-  discreto: 'text-marca hover:bg-superficie-2 active:bg-fio',
-  perigo: 'bg-critico text-superficie hover:brightness-[0.9] active:brightness-[0.85]',
-  /** Sobre a placa azul (barra lateral, painel do login) */
-  placa: 'border border-placa-fio text-gravado hover:bg-placa-2 active:bg-placa-2',
+type VarianteShadcn = 'default' | 'outline' | 'ghost' | 'destructive'
+
+/** Cada variante do painel parte de uma do shadcn. */
+const VARIANTE_SHADCN: Record<VarianteBotao, VarianteShadcn> = {
+  primario: 'default',
+  secundario: 'outline',
+  discreto: 'ghost',
+  perigo: 'destructive',
+  placa: 'ghost',
 }
 
-// O pequeno tem 44 px no toque (alvo do celular) e mantém 36/32 px com mouse. A folga vertical só
-// aparece quando o rótulo quebra em duas linhas: numa linha (mesmo com o fio de 1px), a altura mínima manda.
-const TAMANHOS: Record<TamanhoBotao, string> = {
-  md: 'min-h-11 px-4 py-1.5 text-base lg:min-h-10',
-  sm: 'min-h-9 px-3 py-1 text-sm lg:min-h-8 pointer-coarse:min-h-11',
+/** O que muda sobre a variante do shadcn (o `cn` resolve os conflitos a favor destas classes). */
+const AJUSTES: Record<VarianteBotao, string> = {
+  primario: '',
+  // Fio de controle (3:1) no lugar do fio claro, e fundo papel: o botão aparece também sobre o chão.
+  secundario: 'border-input bg-card text-foreground',
+  // Texto na cor da marca (é uma ação). O hover é um véu da tinta, visível no chão e no papel.
+  discreto:
+    'text-primary hover:bg-foreground/5 hover:text-primary aria-expanded:bg-foreground/5 aria-expanded:text-primary',
+  // Sólida, não a suave do Vega: a confirmação de uma remoção não pode parecer secundária, e o fundo
+  // crítico dá ao botão um limite de 7:1 (texto branco sobre crítico também 7:1; no hover, 6,3:1).
+  perigo: 'bg-destructive text-primary-foreground hover:bg-destructive/90 focus-visible:border-ring focus-visible:ring-ring/70',
+  // Sobre a placa azul: fio de placa, texto gravado e o foco em âmbar (o azul sumiria na placa).
+  placa:
+    'border-placa-fio text-gravado hover:bg-placa-2 hover:text-gravado aria-expanded:bg-placa-2 aria-expanded:text-gravado focus-visible:border-luz focus-visible:ring-luz/70',
 }
+
+/**
+ * Alturas do shadcn com mouse (36 px e 32 px) e 44 px com ponteiro de toque. A altura é mínima:
+ * abaixo de 1024 px (celular, zoom, letra grande) o rótulo quebra a linha em vez de vazar; no
+ * computador fica numa linha. O lado do ícone tem a folga menor, como no shadcn (data-icon).
+ */
+const TAMANHOS: Record<TamanhoBotao, string> = {
+  md: 'min-h-9 gap-1.5 px-3 py-1 text-base has-data-[icon=inline-start]:pl-2.5 has-data-[icon=inline-end]:pr-2.5',
+  sm: 'min-h-8 gap-1 px-2.5 py-1 text-sm has-data-[icon=inline-start]:pl-2 has-data-[icon=inline-end]:pr-2',
+}
+
+const COMUM =
+  'max-w-full text-center whitespace-normal lg:whitespace-nowrap pointer-coarse:min-h-11 focus-visible:outline-hidden'
 
 export interface OpcoesClassesBotao {
   variante?: VarianteBotao
@@ -29,18 +54,14 @@ export interface OpcoesClassesBotao {
   larguraTotal?: boolean
 }
 
-/** Classes do botão, para estilizar outros elementos (ex.: <a>) do mesmo jeito. */
-export function classesBotao({ variante = 'secundario', tamanho = 'md', larguraTotal }: OpcoesClassesBotao = {}) {
-  return cx(
-    // Abaixo de 1024 px (celular, zoom, texto grande) o rótulo quebra quando a linha não comporta o
-    // botão inteiro, em vez de vazar; no computador fica numa linha, como sempre.
-    'inline-flex max-w-full shrink-0 select-none items-center justify-center gap-2 rounded-sm text-center font-medium lg:whitespace-nowrap',
-    'transition-[background-color,color,filter] duration-150 ease-out',
-    'disabled:pointer-events-none disabled:opacity-55',
-    TAMANHOS[tamanho],
-    VARIANTES[variante],
-    larguraTotal && 'w-full',
-  )
+/** Só o que o painel acrescenta à variante do shadcn. */
+function ajustes({ variante = 'secundario', tamanho = 'md', larguraTotal }: OpcoesClassesBotao) {
+  return cn(COMUM, TAMANHOS[tamanho], AJUSTES[variante], larguraTotal && 'w-full')
+}
+
+/** Classes do botão, para estilizar outros elementos (ex.: <a>, gatilho de menu) do mesmo jeito. */
+export function classesBotao(opcoes: OpcoesClassesBotao = {}) {
+  return buttonVariants({ variant: VARIANTE_SHADCN[opcoes.variante ?? 'secundario'], size: null, className: ajustes(opcoes) })
 }
 
 function Conteudo({
@@ -48,24 +69,23 @@ function Conteudo({
   iconeDireita: IconeDireita,
   carregando,
   children,
-  tamanho = 'md',
 }: {
   icone?: LucideIcon
   iconeDireita?: LucideIcon
   carregando?: boolean
   children?: ReactNode
-  tamanho?: TamanhoBotao
 }) {
-  const classeIcone = cx('shrink-0', tamanho === 'sm' ? 'size-4' : 'size-[1.125rem]')
+  // Ícones de 16 px (regra do shadcn para svg sem size-*). Carregando, o Spinner toma o lugar do ícone
+  // da esquerda; o rótulo fica como está, na mesma cor.
   return (
     <>
       {carregando ? (
-        <LoaderCircle className={cx(classeIcone, 'animate-spin')} aria-hidden />
+        <Spinner data-icon="inline-start" role={undefined} aria-label={undefined} aria-hidden />
       ) : (
-        Icone && <Icone className={classeIcone} aria-hidden />
+        Icone && <Icone data-icon="inline-start" aria-hidden />
       )}
       {children}
-      {IconeDireita && !carregando && <IconeDireita className={classeIcone} aria-hidden />}
+      {IconeDireita && !carregando && <IconeDireita data-icon="inline-end" aria-hidden />}
     </>
   )
 }
@@ -78,11 +98,12 @@ export interface ButtonProps extends ComponentProps<'button'>, OpcoesClassesBota
 }
 
 /**
- * Botão padrão. variante: primario | secundario (padrão) | discreto | perigo | placa.
+ * Botão padrão (Button do shadcn por dentro).
+ * variante: primario (default) | secundario (outline, o padrão) | discreto (ghost) | perigo (destructive) | placa.
  * Use type="submit" em formulários (o padrão é "button").
  */
 export function Button({
-  variante,
+  variante = 'secundario',
   tamanho,
   larguraTotal,
   icone,
@@ -102,18 +123,20 @@ export function Button({
     onClick?.(evento)
   }
   return (
-    <button
+    <ButtonShadcn
       type={type}
+      variant={VARIANTE_SHADCN[variante]}
+      size={null}
       aria-busy={carregando || undefined}
       aria-disabled={carregando || undefined}
-      className={cx(classesBotao({ variante, tamanho, larguraTotal }), carregando && 'cursor-progress', className)}
+      className={cn(ajustes({ variante, tamanho, larguraTotal }), carregando && 'cursor-progress', className)}
       onClick={aoClicar}
       {...props}
     >
-      <Conteudo icone={icone} iconeDireita={iconeDireita} carregando={carregando} tamanho={tamanho}>
+      <Conteudo icone={icone} iconeDireita={iconeDireita} carregando={carregando}>
         {children}
       </Conteudo>
-    </button>
+    </ButtonShadcn>
   )
 }
 
@@ -129,25 +152,34 @@ type ButtonLinkProps = OpcoesClassesBotao & {
 
 /** Link com cara de botão: `to` para rotas internas, `href` para links externos (abre em nova aba). */
 export function ButtonLink(props: ButtonLinkProps) {
-  const { variante, tamanho, larguraTotal, icone, iconeDireita, className, children, ...resto } = props
-  const classes = cx(classesBotao({ variante, tamanho, larguraTotal }), className)
+  const { variante = 'secundario', tamanho, larguraTotal, icone, iconeDireita, className, children, ...resto } = props
   const conteudo = (
-    <Conteudo icone={icone} iconeDireita={iconeDireita} tamanho={tamanho}>
+    <Conteudo icone={icone} iconeDireita={iconeDireita}>
       {children}
     </Conteudo>
   )
+  const casca = (filho: ReactNode) => (
+    <ButtonShadcn
+      asChild
+      variant={VARIANTE_SHADCN[variante]}
+      size={null}
+      className={cn(ajustes({ variante, tamanho, larguraTotal }), className)}
+    >
+      {filho}
+    </ButtonShadcn>
+  )
   if ('href' in resto && resto.href !== undefined) {
     const { href, ...anchor } = resto
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={classes} {...anchor}>
+    return casca(
+      <a href={href} target="_blank" rel="noopener noreferrer" {...anchor}>
         {conteudo}
-      </a>
+      </a>,
     )
   }
   const { to, ...link } = resto as { to: LinkProps['to'] } & Omit<LinkProps, 'to'>
-  return (
-    <Link to={to} className={classes} {...link}>
+  return casca(
+    <Link to={to} {...link}>
       {conteudo}
-    </Link>
+    </Link>,
   )
 }

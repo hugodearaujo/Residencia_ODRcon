@@ -171,7 +171,7 @@ export default function ComponentesDev() {
         </Section>
 
         <Section titulo="Formulário" variante="painel">
-          <form className="grid max-w-3xl gap-5 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
+          <form className="grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
             <Field rotulo="Nome do morador">
               <Input defaultValue="Maria José da Silva" />
             </Field>
