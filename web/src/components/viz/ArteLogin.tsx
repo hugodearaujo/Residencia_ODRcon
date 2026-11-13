@@ -10,8 +10,13 @@ import './viz.css'
 
 export interface ArteLoginProps {
   area: Area
+  /** A linha da rua atravessa a caixa inteira, passando das bordas do desenho (a caixa corta). */
+  chao?: boolean
   className?: string
 }
+
+// Quanto a linha da rua passa do desenho para cada lado, em unidades do viewBox, quando `chao`.
+const ALEM = 2000
 
 // Padrão fixo de luzes (1 = acesa), para a arte ser sempre a mesma.
 const LUZES_FACHADA = ['0110', '1011', '0100', '1101', '0010', '1110', '0101', '1001', '0111', '1100']
@@ -20,7 +25,7 @@ function atraso(i: number): CSSProperties {
   return { transitionDelay: `${(i * 37) % 520}ms` }
 }
 
-function ArteFachada({ acesa }: { acesa: boolean }) {
+function ArteFachada({ acesa, chao }: { acesa: boolean; chao?: boolean }) {
   const andares = LUZES_FACHADA.length
   const x0 = 96
   const largura = 176
@@ -38,6 +43,7 @@ function ArteFachada({ acesa }: { acesa: boolean }) {
       preserveAspectRatio="xMidYMax meet"
       aria-hidden="true"
       focusable="false"
+      overflow={chao ? 'visible' : undefined}
       data-acesa={acesa || undefined}
     >
       <rect className="vz-arte-fio" x="18" y="236" width="70" height="156" />
@@ -70,7 +76,7 @@ function ArteFachada({ acesa }: { acesa: boolean }) {
       )}
       <rect className="vz-arte-fio" x={x0 + largura / 2 - 14} y={base - 26} width="28" height="26" />
       <rect className="vz-arte-fio" x="290" y="300" width="52" height="92" />
-      <line className="vz-arte-chao" x1="0" x2="360" y1={base + 1} y2={base + 1} />
+      <line className="vz-arte-chao" x1={chao ? -ALEM : 0} x2={chao ? 360 + ALEM : 360} y1={base + 1} y2={base + 1} />
     </svg>
   )
 }
@@ -85,7 +91,7 @@ const RUA = [
   { x: 416, l: 60, a: 176, luzes: 0.45 },
 ]
 
-function ArteRua({ acesa }: { acesa: boolean }) {
+function ArteRua({ acesa, chao: atravessa }: { acesa: boolean; chao?: boolean }) {
   const chao = 292
   let indice = 0
   return (
@@ -95,6 +101,7 @@ function ArteRua({ acesa }: { acesa: boolean }) {
       preserveAspectRatio="xMidYMax meet"
       aria-hidden="true"
       focusable="false"
+      overflow={atravessa ? 'visible' : undefined}
       data-acesa={acesa || undefined}
     >
       {RUA.map((p, k) => {
@@ -141,17 +148,17 @@ function ArteRua({ acesa }: { acesa: boolean }) {
           </g>
         )
       })}
-      <line className="vz-arte-chao" x1="0" x2="490" y1={chao + 1} y2={chao + 1} />
+      <line className="vz-arte-chao" x1={atravessa ? -ALEM : 0} x2={atravessa ? 490 + ALEM : 490} y1={chao + 1} y2={chao + 1} />
     </svg>
   )
 }
 
 /** Arte decorativa do painel de login (área do síndico ou da ODRCon). */
-export function ArteLogin({ area, className }: ArteLoginProps) {
+export function ArteLogin({ area, chao, className }: ArteLoginProps) {
   const acesa = useAcender()
   return (
     <div className={cx('vz-arte-moldura', className)}>
-      {area === 'sindico' ? <ArteFachada acesa={acesa} /> : <ArteRua acesa={acesa} />}
+      {area === 'sindico' ? <ArteFachada acesa={acesa} chao={chao} /> : <ArteRua acesa={acesa} chao={chao} />}
     </div>
   )
 }

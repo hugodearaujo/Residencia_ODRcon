@@ -1,66 +1,83 @@
-import { ChevronDown, LogOut, UserRound } from 'lucide-react'
+import { ChevronsUpDown, LogOut, UserRound } from 'lucide-react'
 import type { Area, Sessao } from '@/api/tipos'
+import { Avatar, AvatarFallback } from '@/components/shadcn/avatar'
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/shadcn/sidebar'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuLinkItem, MenuSeparator, MenuTrigger } from '@/components/ui/Menu'
 import { cx } from '@/lib/cx'
 import { iniciais } from '@/lib/formato'
 import { VERSAO } from '@/lib/versao'
 import { useSairDaConta } from './useSair'
 
-/**
- * Menu da conta na barra superior: nome, Minha conta, Sair e a versão publicada.
- * `celular`: só as iniciais (o nome fica para leitores de tela).
- */
-export function MenuConta({
-  area,
-  sessao,
-  sobrePlaca,
-  celular,
-}: {
-  area: Area
-  sessao: Sessao
-  sobrePlaca?: boolean
-  celular?: boolean
-}) {
-  const { sair } = useSairDaConta(area)
-  const { nome, email } = sessao.usuario
+/** Avatar de iniciais: branco gravado com texto azul sobre a placa; placa com texto gravado no claro. */
+function AvatarIniciais({ nome, sobrePlaca, className }: { nome: string; sobrePlaca?: boolean; className?: string }) {
   return (
-    <Menu>
-      <MenuTrigger
-        aria-label={`Conta de ${nome}`}
+    <Avatar aria-hidden className={cx('after:hidden', className)}>
+      <AvatarFallback
         className={cx(
-          'flex min-h-11 items-center gap-2 rounded-sm pr-2 pl-1.5 transition-colors duration-150 lg:min-h-10',
-          sobrePlaca ? 'text-gravado hover:bg-placa-2' : 'text-tinta hover:bg-superficie-2',
+          'text-sm font-semibold',
+          sobrePlaca ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'bg-placa text-gravado',
         )}
       >
-        <span
-          aria-hidden
-          className={cx(
-            'flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
-            sobrePlaca ? 'bg-gravado text-placa' : 'bg-placa text-gravado',
-          )}
-        >
-          {iniciais(nome)}
-        </span>
-        <span className={cx('max-w-[14rem] truncate text-base font-medium', celular ? 'sr-only' : 'max-xl:sr-only')}>
-          {nome}
-        </span>
-        <ChevronDown className="size-4 shrink-0 opacity-70" aria-hidden />
-      </MenuTrigger>
-      <MenuContent className="w-64">
-        <MenuLabel className="flex flex-col gap-0.5 py-2.5">
-          <span className="truncate text-base font-semibold text-tinta">{nome}</span>
-          <span className="truncate text-sm text-tinta-2">{email}</span>
-        </MenuLabel>
-        <MenuSeparator />
-        <MenuLinkItem to={`/${area}/conta`} icone={UserRound}>
-          Minha conta
-        </MenuLinkItem>
-        <MenuItem icone={LogOut} onSelect={sair}>
-          Sair
-        </MenuItem>
-        <MenuSeparator />
-        <p className="px-2.5 pt-1 pb-1.5 text-xs text-tinta-2">Versão {VERSAO}</p>
-      </MenuContent>
-    </Menu>
+        {iniciais(nome)}
+      </AvatarFallback>
+    </Avatar>
+  )
+}
+
+/**
+ * A conta no pé da barra (como o NavUser do shadcn): avatar, nome e e-mail; o menu tem Minha conta,
+ * Sair e a versão publicada. Recolhida a barra, só o avatar (o nome vai na dica).
+ */
+export function MenuConta({ area, sessao }: { area: Area; sessao: Sessao }) {
+  const { sair } = useSairDaConta(area)
+  const { isMobile } = useSidebar()
+  const { nome, email } = sessao.usuario
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <Menu>
+          <MenuTrigger asChild>
+            <SidebarMenuButton
+              size="lg"
+              aria-label={`Conta de ${nome}`}
+              tooltip={`Conta de ${nome}`}
+              className="@container"
+            >
+              {/* Com a letra grande num painel estreito o avatar sai e o nome ganha o lugar; recolhida, só ele */}
+              <AvatarIniciais nome={nome} sobrePlaca className="@max-[12rem]:hidden group-data-[collapsible=icon]:flex!" />
+              <span className="grid min-w-0 flex-1 leading-tight">
+                <span className="truncate font-medium text-sidebar-primary max-lg:line-clamp-2 max-lg:whitespace-normal">{nome}</span>
+                <span className="truncate text-sm">{email}</span>
+              </span>
+              <ChevronsUpDown className="ml-auto size-4" aria-hidden />
+            </SidebarMenuButton>
+          </MenuTrigger>
+          <MenuContent
+            side={isMobile ? 'top' : 'right'}
+            align="end"
+            sideOffset={8}
+            className="w-[min(18rem,calc(100vw-1rem))]"
+          >
+            <MenuLabel className="flex items-center gap-2.5 py-2">
+              <AvatarIniciais nome={nome} />
+              <span className="grid min-w-0 flex-1 leading-tight">
+                <span className="truncate text-base font-semibold text-tinta">{nome}</span>
+                <span className="truncate text-sm text-tinta-2">{email}</span>
+              </span>
+            </MenuLabel>
+            <MenuSeparator />
+            <MenuLinkItem to={`/${area}/conta`} icone={UserRound}>
+              Minha conta
+            </MenuLinkItem>
+            <MenuItem icone={LogOut} onSelect={sair}>
+              Sair
+            </MenuItem>
+            <MenuSeparator />
+            <MenuLabel className="pt-1 pb-1.5 text-xs">Versão {VERSAO}</MenuLabel>
+          </MenuContent>
+        </Menu>
+      </SidebarMenuItem>
+    </SidebarMenu>
   )
 }

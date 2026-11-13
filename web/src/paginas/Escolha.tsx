@@ -2,8 +2,11 @@ import type { LucideIcon } from 'lucide-react'
 import { Building, ChevronRight, UsersRound } from 'lucide-react'
 import { Link } from 'react-router'
 import { Marca } from '@/components/Marca'
+import { Card, CardContent } from '@/components/shadcn/card'
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/shadcn/item'
+import { MarcaNoClaro, RodapeVersao } from '@/components/TelaInteira'
 import { useTituloDocumento } from '@/components/ui/PageHeader'
-import { VERSAO } from '@/lib/versao'
+import { ArteLogin } from '@/components/viz/ArteLogin'
 
 const OPCOES: { para: string; titulo: string; texto: string; icone: LucideIcon }[] = [
   {
@@ -20,45 +23,67 @@ const OPCOES: { para: string; titulo: string; texto: string; icone: LucideIcon }
   },
 ]
 
-/** "/" — escolha da área antes do login. */
+/**
+ * "/" — escolha da área antes do login, no mesmo cartão do login: a placa com a rua de prédios de
+ * um lado e as duas entradas do outro. No celular, a marca acima do cartão.
+ */
 export function Escolha() {
   useTituloDocumento('Entrar')
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sobre-placa">
-        <div className="mx-auto w-full max-w-3xl px-6 py-5">
-          <Marca subtitulo="Painel de gestão" />
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10 lg:py-16">
-        <h1 className="text-2xl font-semibold text-tinta lg:text-3xl">Como você vai entrar?</h1>
-        <p className="mt-2 max-w-[60ch] text-lg text-tinta-2">
-          O painel tem uma entrada para cada lado da mediação. Use o mesmo e-mail e senha do portal da ODRCon.
-        </p>
-        <ul className="mt-8 border-y border-fio">
-          {OPCOES.map(({ para, titulo, texto, icone: Icone }) => (
-            <li key={para} className="border-b border-fio last:border-b-0">
-              <Link
-                to={para}
-                className="group flex items-center gap-4 rounded-sm px-2 py-5 transition-colors duration-150 hover:bg-superficie sm:px-4"
-              >
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-placa text-gravado">
-                  <Icone className="size-6" aria-hidden />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-xl font-semibold text-tinta">{titulo}</span>
-                  <span className="text-base text-tinta-2">{texto}</span>
-                </span>
-                <ChevronRight
-                  className="size-5 shrink-0 text-tinta-2 transition-transform duration-150 group-hover:translate-x-0.5"
-                  aria-hidden
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </main>
-      <footer className="mx-auto w-full max-w-3xl px-6 pb-6 text-xs text-tinta-2">ODRCon · versão {VERSAO}</footer>
+    <div className="flex min-h-svh flex-col items-center justify-center px-4 py-8 sm:p-6 md:p-10">
+      <div className="flex w-full max-w-sm flex-col gap-6 md:max-w-4xl">
+        <header className="md:hidden">
+          <MarcaNoClaro subtitulo="Painel de gestão" />
+        </header>
+
+        <Card className="gap-0 p-0">
+          <CardContent className="grid gap-0 p-0 md:grid-cols-2">
+            <header className="sobre-placa hidden min-h-[34rem] flex-col overflow-hidden md:flex">
+              <div className="flex flex-col gap-10 px-8 pt-8 lg:px-10 lg:pt-10">
+                <Marca />
+                <p className="text-2xl font-semibold tracking-[-0.01em] text-gravado lg:text-3xl">Painel de gestão</p>
+              </div>
+              <ArteLogin area="odrcon" chao className="mt-auto h-72 shrink-0 px-8 pt-4 pb-8 lg:px-10" />
+            </header>
+
+            <main className="flex flex-col justify-center p-6 sm:p-8 lg:p-10">
+              <h1 className="text-2xl font-semibold tracking-[-0.01em] text-foreground">Como você vai entrar?</h1>
+              <p className="mt-1.5 text-base text-pretty text-muted-foreground">
+                O painel tem uma entrada para cada lado da mediação. Use o mesmo e-mail e senha do portal da ODRCon.
+              </p>
+              <ul className="mt-7 flex flex-col gap-3">
+                {OPCOES.map(({ para, titulo, texto, icone: Icone }) => (
+                  <li key={para}>
+                    <Item asChild variant="outline" className="flex-nowrap gap-4 rounded-lg p-4 shadow-xs hover:bg-muted">
+                      <Link to={para}>
+                        <ItemMedia>
+                          <span className="flex size-10 items-center justify-center rounded-lg bg-placa text-gravado">
+                            <Icone className="size-5" aria-hidden />
+                          </span>
+                        </ItemMedia>
+                        <ItemContent className="min-w-0 gap-0.5">
+                          <ItemTitle className="line-clamp-none text-lg font-semibold text-foreground">{titulo}</ItemTitle>
+                          <ItemDescription className="line-clamp-none text-base text-pretty">{texto}</ItemDescription>
+                        </ItemContent>
+                        <ItemActions>
+                          <ChevronRight
+                            className="size-5 text-muted-foreground transition-transform duration-150 group-hover/item:translate-x-0.5"
+                            aria-hidden
+                          />
+                        </ItemActions>
+                      </Link>
+                    </Item>
+                  </li>
+                ))}
+              </ul>
+            </main>
+          </CardContent>
+        </Card>
+
+        <footer>
+          <RodapeVersao className="text-center" />
+        </footer>
+      </div>
     </div>
   )
 }

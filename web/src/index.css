@@ -19,13 +19,13 @@
     font-optical-sizing: auto;
     scrollbar-color: var(--fio-controle) var(--chao);
     -webkit-tap-highlight-color: transparent;
-    /* Foco e âncoras param abaixo da barra superior fixa: 56 px no celular + 8 px de folga */
+    /* Foco e âncoras param abaixo do cabeçalho preso do painel (ShellArea): 56 px no celular + 8 px de folga */
     scroll-padding-top: calc(3.5rem + 0.5rem);
   }
-  /* A partir de 1024 px a barra tem 64 px */
+  /* A partir de 1024 px o cabeçalho leva junto a faixa de 8 px da moldura azul: 8 + 56 px + 8 px de folga */
   @media (min-width: 64rem) {
     html {
-      scroll-padding-top: calc(4rem + 0.5rem);
+      scroll-padding-top: calc(0.5rem + 3.5rem + 0.5rem);
     }
   }
 

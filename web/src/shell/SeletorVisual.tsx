@@ -25,6 +25,9 @@ export function SeletorVisual({ area, sobrePlaca, larguraTotal }: { area: Area; 
         tamanho="sm"
         sobrePlaca={sobrePlaca}
         larguraTotal={larguraTotal}
+        // Na largura toda, as opções partem do tamanho do conteúdo (e não de zero): com a letra grande
+        // num painel estreito, a segunda desce para a linha de baixo em vez de passar por cima da primeira.
+        className={larguraTotal ? '[&>[role=radio]]:basis-auto' : undefined}
       />
     </div>
   )
