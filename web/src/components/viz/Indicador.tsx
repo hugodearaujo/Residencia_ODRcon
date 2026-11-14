@@ -46,6 +46,13 @@ export interface IndicadorProps {
   /** Contexto no rodapé (ex.: "de 120 unidades"). */
   detalhe?: ReactNode
   /**
+   * Quantos casos sustentam o valor (ex.: diálogos encerrados no período). Abaixo de
+   * `amostraMinima` (padrão 5) a variação não aparece e o rodapé diz que são poucos casos para
+   * comparar: uma taxa de 100% com 2 casos não vira "melhora".
+   */
+  amostra?: number
+  amostraMinima?: number
+  /**
    * cartao (padrão): cartão do shadcn para uma grade de indicadores; dentro de outro cartão ele
    * vira bloco sozinho. bloco: sem cartão. linha: rótulo · · · valor numa linha só.
    */
@@ -176,13 +183,27 @@ export function Indicador({
   rotuloAnterior,
   melhorQuando = 'maior',
   historico,
-  detalhe,
+  detalhe: detalheDado,
+  amostra,
+  amostraMinima = 5,
   variante = 'cartao',
   className,
 }: IndicadorProps) {
   const dentroDeCartao = useDentroDeCartao()
   const texto = formatarValorIndicador(valor, formato)
-  const variacao = calcularVariacao(valor, anterior, { formato, rotuloAnterior, melhorQuando })
+  const poucosCasos = amostra !== undefined && amostra < amostraMinima
+  const variacao = poucosCasos ? null : calcularVariacao(valor, anterior, { formato, rotuloAnterior, melhorQuando })
+  const avisoAmostra =
+    poucosCasos && anterior !== undefined && anterior !== null ? 'Poucos casos para comparar com o período anterior.' : null
+  const detalhe =
+    avisoAmostra && detalheDado ? (
+      <>
+        {detalheDado}
+        <span className="block">{avisoAmostra}</span>
+      </>
+    ) : (
+      (detalheDado ?? avisoAmostra)
+    )
   const comHistorico = historico !== undefined && historico.length > 1
 
   if (variante === 'linha') {

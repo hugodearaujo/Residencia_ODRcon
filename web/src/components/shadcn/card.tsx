@@ -11,7 +11,11 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground shadow-xs ring-1 ring-foreground/10 [--card-spacing:--spacing(6)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        // Acabamento do painel: folga de 16 px no celular e 24 px a partir de 640 px (size="sm":
+        // 16 px sempre); corpo em text-base como o resto da página; overflow visível (o anel de foco
+        // perto da borda não é cortado e conteúdo largo continua alcançável); borda pelo token
+        // --border; no alto contraste (que apaga sombras, e o anel é uma sombra) um fio de verdade.
+        "group/card flex flex-col gap-(--card-spacing) overflow-visible rounded-xl bg-card py-(--card-spacing) text-base text-card-foreground shadow-xs ring-1 ring-border [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)] data-[size=sm]:[--card-spacing:--spacing(4)] forced-colors:border has-[>img:first-child]:pt-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
         className
       )}
       {...props}
