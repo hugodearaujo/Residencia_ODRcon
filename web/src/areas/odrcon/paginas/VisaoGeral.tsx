@@ -136,7 +136,8 @@ function LayoutPredio({ dados, dias, consulta }: PropsLayout) {
           {/* Os casos críticos vêm embaixo de "Em números": o cartão só existe quando há algum, e em cima
               ele empurraria os números quando os dados chegam. O destaque deles é a primeira linha de
               "Agir agora", que leva até aqui. */}
-          <div className="flex min-w-0 flex-col gap-6">
+          {/* O último cartão da coluna estica até o fim da linha: as duas colunas terminam juntas. */}
+          <div className="flex min-w-0 flex-col gap-6 [&>*:last-child]:flex-1">
             <Section titulo="Em números" descricao={`Últimos ${dias} dias, comparados aos ${dias} dias anteriores.`}>
               {!dados ? (
                 <SkeletonTexto linhas={9} />
@@ -427,7 +428,8 @@ function LayoutPadrao({ dados, dias, consulta }: PropsLayout) {
         <Section titulo="Precisam de atenção" descricao={resumoAtencao(dados.atencao, dados.criticos.total)} className="xl:col-span-2">
           <Atencao dados={dados} />
         </Section>
-        <div className="grid min-w-0 content-start gap-6 md:grid-cols-2 xl:grid-cols-1">
+        {/* No computador, o terceiro cartão estica até o fim da linha: as duas colunas terminam juntas. */}
+        <div className="grid min-w-0 content-start gap-6 md:grid-cols-2 xl:grid-cols-1 xl:grid-rows-[auto_auto_1fr] xl:content-stretch">
           {comCriticos && criticos}
           <Section titulo="Com o síndico" descricao={`Casos que pedem o síndico, nos últimos ${dias} dias.`}>
             <DescriptionList

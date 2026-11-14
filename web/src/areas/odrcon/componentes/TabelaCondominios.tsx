@@ -140,7 +140,8 @@ function CelulaAcordo({ c }: { c: CondominioLinha }) {
 // (container query `/tabela`, e não a largura da janela; a barra lateral aberta também conta).
 
 /** Colunas de número: folga menor dos lados, para sobrar largura ao condomínio e ao síndico. */
-const NUMERO = '@min-[80rem]/tabela:px-2'
+// w-[1%]: as colunas de número ficam com a largura do próprio conteúdo; a sobra vai para o condomínio.
+const NUMERO = '@min-[80rem]/tabela:w-[1%] @min-[80rem]/tabela:px-1.5'
 
 /**
  * Linha de apoio de uma coluna de número ("147 moradores", "10,6 por 100 unid."): numa linha só
@@ -162,7 +163,7 @@ const COLUNAS: Coluna<CondominioLinha>[] = [
     principal: true,
     ordenarPor: valorDe('nome'),
     // A coluna que mais precisa de largura: o nome, a cidade e os motivos, cada um numa linha.
-    className: '@min-[80rem]/tabela:w-[30%] @min-[80rem]/tabela:min-w-[12rem]',
+    className: '@min-[80rem]/tabela:min-w-[12rem]',
     celula: (c) => <CelulaCondominio c={c} />,
   },
   {
@@ -226,9 +227,9 @@ const COLUNAS: Coluna<CondominioLinha>[] = [
     rotuloMobile: 'Síndico',
     ordenarPor: valorDe('sindico'),
     // O nome em até duas linhas ("Patrícia Vasconcelos" / "Rocha"), com o último acesso embaixo:
-    // 13rem cabem os nomes de três palavras em duas linhas; a folga da tabela vai para o condomínio
-    // e os números.
-    className: '@min-[80rem]/tabela:w-[13rem]',
+    // 11,5rem cabem os nomes de três palavras em duas linhas; a folga da tabela vai para o nome do
+    // condomínio, que assim fica numa linha com as etiquetas na de baixo.
+    className: '@min-[80rem]/tabela:w-[11.5rem]',
     celula: (c) => <CelulaSindico c={c} />,
   },
 ]

@@ -110,3 +110,46 @@ Direção: **"Sinalização Predial com acabamento shadcn"**. A identidade conti
   - capturas a 1440 e a 390 px (`node scripts/capturar.mjs --base http://127.0.0.1:5181 ...`, de dentro de `web/`);
   - teclado e foco;
   - 320 px e letra grande sempre que mexer em layout.
+
+## Pendente de aprovação do Hugo
+
+A revisão do impeccable (crítica, auditorias e revisor final) trouxe mudanças que vão além do acabamento visual. Elas estão no clone, mas dependem da sua aprovação antes de irem para o ar. Qualquer uma pode ser revertida sem afetar o resto.
+
+**Atenção da ODRCon** (visão geral, nos dois layouts, e tabela de condomínios):
+
+- **Níveis em "Precisam de atenção":** a lista agrupa por urgência.
+  - "Agir agora": o que a ODRCon precisa fazer, como chamado sem resposta há mais de 48 h e os casos críticos.
+  - "Acompanhar": o que depende do síndico, como casos parados há mais de 5 dias e acordo abaixo de 50%.
+  - "Crescimento": adesão abaixo de 40% e sem diálogos há 30 dias.
+  - Cada grupo tem um subtítulo novo ("O que a ODRCon precisa fazer.", "O que depende do síndico." e "Adesão e uso da SophIA no condomínio."), e o cartão ganhou uma frase-resumo nova ("1 caso crítico e 3 condomínios para agir agora; …").
+  - A regra das bandeiras continua a de antes: todo motivo levanta a bandeira, na rua e na lista. Os níveis só ordenam e agrupam.
+- **Casos críticos em destaque:**
+  - no topo de "Agir agora", com link para o cartão "Casos críticos" (escudo vermelho);
+  - no Padrão, esse cartão sobe para o topo da coluna quando há caso;
+  - no Prédio, ele fica embaixo de "Em números".
+- **Filtros da lista de condomínios:**
+  - a caixa "Só os que precisam de atenção", o "Ordenar por" e o "Maior primeiro" viraram a escolha "Atenção" (Todos, Agir agora, Acompanhar, Crescimento), guardada na URL;
+  - o "Ordenar por" só aparece quando a tabela vira blocos;
+  - a ordem padrão é "Nível de atenção".
+
+**Números com poucos casos** (as duas áreas):
+
+- Abaixo de 5 diálogos encerrados, a taxa de acordo deixa de mostrar a variação contra o período anterior e mostra a contagem.
+  - Exemplo: "2 de 2 encerrados com acordo · poucos casos para comparar", no lugar de "+13 p.p. · melhora".
+  - Na tabela da ODRCon, "— · poucos casos".
+- O `Indicador` ganhou `amostra` e `amostraMinima`.
+
+**Textos novos ou trocados:**
+
+- Notas novas:
+  - "A taxa de acordo conta os diálogos encerrados no mês."
+  - "“Parados” conta do último movimento do caso."
+  - "Acordos na primeira rodada não passam pela proposta…"
+  - "Percentuais sobre os N diálogos abertos no período."
+- Na área do síndico, "p.p." virou "pontos" e "(mediana)" virou "Metade dos acordos saiu em até…".
+- Quem é síndico de mais de um condomínio vê nos vazios de "Com você" a linha "Em <condomínio>: N casos, o mais antigo há D dias. Abrir lá".
+
+**Decisões de produto em aberto:**
+
+- **Papel da luz na fachada.** Hoje o âmbar marca "unidade com morador cadastrado" (adesão). O que pede o síndico ganhou uma ficha branca de canto dobrado. A crítica sugere inverter: a luz passaria a marcar o que pede ação, e a adesão viraria um tom discreto da placa.
+- **Taxa de acordo por condomínio.** A API não devolve quantos diálogos cada condomínio encerrou em 90 dias, então uma taxa como 100% com 2 a 5 casos não é detectada. Proposta: acrescentar `encerrados90d` e `acordos90d` à `CondominioLinha`, que o `CarteiraService` já calcula.
