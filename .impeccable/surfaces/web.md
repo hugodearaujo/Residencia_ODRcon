@@ -26,5 +26,7 @@ FORM: "O prédio", candidato 1 da minha lista ordenada, escolhido pelo Hugo na c
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
+EMENDA (13/11/2026, pedido do Hugo: "usar o shadcn ui ... mantendo a harmonia do site"): o mundo continua o mesmo (placa, luz âmbar só como dado, Archivo e numerais de placa, fachada e rua como estrutura do Prédio), com o acabamento do shadcn/ui no lugar do anterior. A moldura passa a ser a barra lateral na placa em modo inset (o conteúdo num painel claro arredondado; sem a barra superior azul), as regiões viram cartões brancos sobre o chão com sombras suaves e cantos de até 12 px, o login é um cartão com a placa de um lado, e o seletor "Visual" fica no cabeçalho das páginas em que age. Detalhes em docs/visual-shadcn.md e no DESIGN.md; onde o OWN-WORLD acima diz "no topo" ou "sem sombras decorativas", vale esta emenda.
+
 Assinatura: a fachada (síndico) e a rua de prédios (ODRCon); acender uma janela é o único movimento autoral (transição de 200 ms na luz quando os dados chegam ou o filtro muda).
 Pendências: ícones de lucide; o texto do termo de aceite é rascunho e pode mudar com a ODRCon.

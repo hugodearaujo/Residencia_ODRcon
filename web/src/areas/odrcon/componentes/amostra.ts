@@ -91,8 +91,8 @@ export function textoAcordo90d(
   const motivo = 'poucos casos para uma taxa'
   if (amostra.encerrados !== null && amostra.acordos !== null) {
     const valor = `${formatarNumero(amostra.acordos)} de ${pluralizar(amostra.encerrados, 'encerrado', 'encerrados')}`
-    return { valor, curto: 'poucos casos', longo: motivo, frase: `${valor}: ${motivo}` }
+    return { valor, curto: 'poucos\u00a0casos', longo: motivo, frase: `${valor}: ${motivo}` }
   }
   const menos = `menos de ${AMOSTRA_MINIMA} encerrados`
-  return { valor: '—', curto: 'poucos casos', longo: `${menos}: ${motivo}`, frase: `Menos de ${AMOSTRA_MINIMA} encerrados: ${motivo}` }
+  return { valor: '—', curto: 'poucos\u00a0casos', longo: `${menos}: ${motivo}`, frase: `Menos de ${AMOSTRA_MINIMA} encerrados: ${motivo}` }
 }
