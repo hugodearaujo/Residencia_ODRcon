@@ -2,8 +2,14 @@
 
 // Sidebar do shadcn (estilo Vega), ajustado ao painel:
 // - o ponto de celular é o `lg` (1024 px), o mesmo do resto do painel (ver hooks/use-mobile);
+// - só o que o painel usa: barra à esquerda, variante "inset" e recolhida aos ícones (sem offcanvas,
+//   floating, lado direito, submenus, ações, campo de busca nem esqueleto de item);
 // - a barra é a placa azul (`sobre-placa`: foco e seleção em âmbar), com itens de 40 px no mouse e
 //   44 px no toque, e o item atual como placa branca com texto azul;
+// - no computador a barra é uma região (`<aside>`) com o nome que quem usa passar (aria-label); no
+//   celular ela é o painel lateral, um diálogo "Menu";
+// - recolher e expandir não anima larguras: o vão muda de uma vez (o painel ao lado se arruma num
+//   passe de layout só) e uma cortina azul desliza por cima (só transform);
 // - o estado aberto/recolhido não vai para cookie: quem usa o Provider controla (`open`/`onOpenChange`);
 // - textos em português; o painel do celular tem título para leitores de tela.
 
@@ -16,16 +22,13 @@ import { PanelLeftIcon } from "lucide-react"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { MEDIDAS_BARRA } from "@/shell/moldura"
 import { Button } from "@/components/shadcn/button"
-import { Input } from "@/components/shadcn/input"
 import { Kbd } from "@/components/shadcn/kbd"
-import { Separator } from "@/components/shadcn/separator"
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
 } from "@/components/shadcn/sheet"
-import { Skeleton } from "@/components/shadcn/skeleton"
 import { useFocoDeVolta } from "@/components/ui/Dialog"
 import {
   Tooltip,
@@ -157,44 +160,29 @@ function SidebarProvider({
   )
 }
 
+/**
+ * A barra. No computador, um `<aside>` com o `aria-label` recebido (ex.: "Menu do painel"); no
+ * celular, o painel lateral (diálogo "Menu"). `variant` e `collapsible` só aceitam o que o painel usa.
+ */
 function Sidebar({
-  side = "left",
-  variant = "sidebar",
-  collapsible = "offcanvas",
+  variant = "inset",
+  collapsible = "icon",
   className,
   children,
-  dir,
   ...props
-}: React.ComponentProps<"div"> & {
-  side?: "left" | "right"
-  variant?: "sidebar" | "floating" | "inset"
-  collapsible?: "offcanvas" | "icon" | "none"
+}: React.ComponentProps<"aside"> & {
+  variant?: "inset"
+  collapsible?: "icon"
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
   // O painel do celular é aberto pelo SidebarTrigger, que não é o Trigger do Sheet: sem isto, ao
   // fechar (Esc, "Fechar menu", véu) o foco cairia no body. Lembra quem abriu e devolve a ele.
   const foco = useFocoDeVolta()
 
-  if (collapsible === "none") {
-    return (
-      <div
-        data-slot="sidebar"
-        className={cn(
-          "sobre-placa flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground",
-          className
-        )}
-        {...props}
-      >
-        {children}
-      </div>
-    )
-  }
-
   if (isMobile) {
     return (
-      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+      <Sheet open={openMobile} onOpenChange={setOpenMobile}>
         <SheetContent
-          dir={dir}
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
@@ -204,14 +192,14 @@ function Sidebar({
           // O painel vai para um portal, fora do Provider: as medidas vêm de novo aqui.
           className={cn(
             MEDIDAS,
-            "sobre-placa gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-primary data-[side=left]:w-(--sidebar-width) data-[side=right]:w-(--sidebar-width) print:hidden [&>button]:hidden"
+            "sobre-placa gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-primary data-[side=left]:w-(--sidebar-width) print:hidden [&>button]:hidden"
           )}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
             } as React.CSSProperties
           }
-          side={side}
+          side="left"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Menu</SheetTitle>
@@ -231,30 +219,20 @@ function Sidebar({
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
-      data-side={side}
+      data-side="left"
       data-slot="sidebar"
     >
-      {/* Ocupa o lugar da barra no fluxo (a barra em si é fixa) */}
+      {/* Ocupa o lugar da barra no fluxo (a barra em si é fixa). Muda de largura de uma vez: animar a
+          largura refazia o layout da página inteira a cada quadro. */}
       <div
         data-slot="sidebar-gap"
-        className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-saida",
-          "group-data-[collapsible=offcanvas]:w-0",
-          "group-data-[side=right]:rotate-180",
-          variant === "floating" || variant === "inset"
-            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
-        )}
+        className="relative w-(--sidebar-width) bg-transparent group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
       />
-      <div
+      <aside
         data-slot="sidebar-container"
-        data-side={side}
+        data-side="left"
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-saida data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] lg:flex",
-          // Folga das variantes floating e inset.
-          variant === "floating" || variant === "inset"
-            ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+          "fixed inset-y-0 left-0 z-10 hidden h-svh w-(--sidebar-width) p-2 lg:flex group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]",
           className
         )}
         {...props}
@@ -262,11 +240,13 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="sobre-placa no-scrollbar flex size-full flex-col overflow-x-hidden overflow-y-auto bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border"
+          className="sobre-placa no-scrollbar flex size-full flex-col overflow-x-hidden overflow-y-auto bg-sidebar"
         >
           {children}
         </div>
-      </div>
+      </aside>
+      {/* Cortina azul que faz o movimento de recolher e expandir (só transform): ver `barra-cortina` em styles/shadcn-base.css */}
+      <div aria-hidden data-slot="sidebar-cortina" className="barra-cortina" />
     </div>
   )
 }
@@ -337,12 +317,7 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
       onClick={toggleSidebar}
       title={open ? "Recolher menu" : "Expandir menu"}
       className={cn(
-        "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
-        "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
-        "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
-        "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
-        "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
-        "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
+        "absolute inset-y-0 -right-4 z-20 hidden w-4 -translate-x-1/2 cursor-w-resize transition-all ease-linear group-data-[state=collapsed]:cursor-e-resize after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex",
         className
       )}
       {...props}
@@ -367,20 +342,6 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function SidebarInput({
-  className,
-  ...props
-}: React.ComponentProps<typeof Input>) {
-  return (
-    <Input
-      data-slot="sidebar-input"
-      data-sidebar="input"
-      className={cn("h-8 w-full bg-background shadow-none", className)}
-      {...props}
-    />
-  )
-}
-
 function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -398,20 +359,6 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sidebar-footer"
       data-sidebar="footer"
       className={cn("flex flex-col gap-2 p-2", className)}
-      {...props}
-    />
-  )
-}
-
-function SidebarSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof Separator>) {
-  return (
-    <Separator
-      data-slot="sidebar-separator"
-      data-sidebar="separator"
-      className={cn("mx-2 w-auto bg-sidebar-border", className)}
       {...props}
     />
   )
@@ -442,60 +389,6 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function SidebarGroupLabel({
-  className,
-  asChild = false,
-  ...props
-}: React.ComponentProps<"div"> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot.Root : "div"
-
-  return (
-    <Comp
-      data-slot="sidebar-group-label"
-      data-sidebar="group-label"
-      className={cn(
-        "flex h-8 shrink-0 items-center rounded-md px-2 text-sm font-medium text-sidebar-foreground transition-[margin,opacity] duration-200 ease-saida group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 [&>svg]:size-4 [&>svg]:shrink-0",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-function SidebarGroupAction({
-  className,
-  asChild = false,
-  ...props
-}: React.ComponentProps<"button"> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot.Root : "button"
-
-  return (
-    <Comp
-      data-slot="sidebar-group-action"
-      data-sidebar="group-action"
-      className={cn(
-        "absolute top-3.5 right-3 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-function SidebarGroupContent({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sidebar-group-content"
-      data-sidebar="group-content"
-      className={cn("w-full text-base", className)}
-      {...props}
-    />
-  )
-}
-
 function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
@@ -519,12 +412,13 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 // Foco: o anel do painel (2 px a 2 px de distância, âmbar sobre a placa), vindo do :focus-visible
-// global. Recolhida, o item vira um quadrado com o ícone de 18 px no centro.
+// global. Recolhida, o item vira um quadrado com o ícone de 18 px no centro, de uma vez (a cortina
+// da barra faz o movimento): só fundo e cor têm transição.
 const sidebarMenuButtonVariants = cva(
   [
     "peer/menu-button group/menu-button flex w-full items-center gap-3 overflow-hidden rounded-md px-3 text-left text-base text-sidebar-foreground",
-    "transition-[width,height,padding,background-color,color] duration-200 ease-saida",
-    "group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-has-data-[sidebar=menu-badge]/menu-item:pr-12",
+    "transition-[background-color,color] duration-200 ease-saida",
+    "group-has-data-[sidebar=menu-badge]/menu-item:pr-12",
     "group-data-[collapsible=icon]:size-(--sidebar-item)! group-data-[collapsible=icon]:p-[calc((var(--sidebar-item)-1.125rem)/2)]!",
     "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground",
     "data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground",
@@ -543,7 +437,6 @@ const sidebarMenuButtonVariants = cva(
       },
       size: {
         default: "h-(--sidebar-item)",
-        sm: "h-8 text-sm",
         // Com avatar ou ícone de 32 px: recolhida, ele fica no centro do quadrado.
         lg: "h-12 max-lg:min-h-12 group-data-[collapsible=icon]:p-[calc((var(--sidebar-item)-2rem)/2)]!",
       },
@@ -561,6 +454,10 @@ const sidebarMenuButtonVariants = cva(
 const ITEM_ATUAL =
   "bg-sidebar-primary font-semibold text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground active:bg-sidebar-primary active:text-sidebar-primary-foreground forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none"
 
+/**
+ * Item da barra. `tooltip` é a dica com o rótulo, que só aparece com a barra recolhida no
+ * computador (aberta ou no celular, o rótulo já está à vista).
+ */
 function SidebarMenuButton({
   asChild = false,
   isActive = false,
@@ -576,6 +473,7 @@ function SidebarMenuButton({
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const Comp = asChild ? Slot.Root : "button"
   const { isMobile, state } = useSidebar()
+  const [dicaAberta, setDicaAberta] = React.useState(false)
 
   const button = (
     <Comp
@@ -592,54 +490,25 @@ function SidebarMenuButton({
     />
   )
 
-  if (!tooltip) {
+  // No celular, só o botão: nada de dica escondida repetindo o nome para leitores de tela nem
+  // segurando o primeiro Esc (que tem de fechar o painel).
+  if (!tooltip || isMobile) {
     return button
   }
 
-  if (typeof tooltip === "string") {
-    tooltip = {
-      children: tooltip,
-    }
-  }
+  const conteudo = typeof tooltip === "string" ? { children: tooltip } : tooltip
+  const recolhida = state === "collapsed"
 
-  // A dica só existe com a barra recolhida (aí o rótulo não aparece).
+  // No computador o Tooltip fica montado (recolher com Ctrl+B não recria o botão, e o foco não se
+  // perde), mas com a barra aberta ele nunca abre e não tem conteúdo: sem descrição repetida e sem
+  // camada que segure o Esc.
   return (
-    <Tooltip>
+    <Tooltip open={recolhida && dicaAberta} onOpenChange={setDicaAberta}>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent
-        side="right"
-        align="center"
-        sideOffset={8}
-        hidden={state !== "collapsed" || isMobile}
-        {...tooltip}
-      />
-    </Tooltip>
-  )
-}
-
-function SidebarMenuAction({
-  className,
-  asChild = false,
-  showOnHover = false,
-  ...props
-}: React.ComponentProps<"button"> & {
-  asChild?: boolean
-  showOnHover?: boolean
-}) {
-  const Comp = asChild ? Slot.Root : "button"
-
-  return (
-    <Comp
-      data-slot="sidebar-menu-action"
-      data-sidebar="menu-action"
-      className={cn(
-        "absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
-        showOnHover &&
-          "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 lg:opacity-0",
-        className
+      {recolhida && (
+        <TooltipContent side="right" align="center" sideOffset={8} {...conteudo} />
       )}
-      {...props}
-    />
+    </Tooltip>
   )
 }
 
@@ -669,126 +538,19 @@ function SidebarMenuBadge({
   )
 }
 
-function SidebarMenuSkeleton({
-  className,
-  showIcon = false,
-  ...props
-}: React.ComponentProps<"div"> & {
-  showIcon?: boolean
-}) {
-  // Largura entre 50% e 90%.
-  const [width] = React.useState(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`
-  })
-
-  return (
-    <div
-      data-slot="sidebar-menu-skeleton"
-      data-sidebar="menu-skeleton"
-      className={cn(
-        "flex h-(--sidebar-item) items-center gap-3 rounded-md px-3",
-        className
-      )}
-      {...props}
-    >
-      {showIcon && (
-        <Skeleton
-          className="size-[1.125rem] rounded-sm bg-sidebar-accent"
-          data-sidebar="menu-skeleton-icon"
-        />
-      )}
-      <Skeleton
-        className="h-3.5 max-w-(--skeleton-width) flex-1 bg-sidebar-accent"
-        data-sidebar="menu-skeleton-text"
-        style={
-          {
-            "--skeleton-width": width,
-          } as React.CSSProperties
-        }
-      />
-    </div>
-  )
-}
-
-function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
-  return (
-    <ul
-      data-slot="sidebar-menu-sub"
-      data-sidebar="menu-sub"
-      className={cn(
-        "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5 group-data-[collapsible=icon]:hidden",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-function SidebarMenuSubItem({
-  className,
-  ...props
-}: React.ComponentProps<"li">) {
-  return (
-    <li
-      data-slot="sidebar-menu-sub-item"
-      data-sidebar="menu-sub-item"
-      className={cn("group/menu-sub-item relative", className)}
-      {...props}
-    />
-  )
-}
-
-function SidebarMenuSubButton({
-  asChild = false,
-  size = "md",
-  isActive = false,
-  className,
-  ...props
-}: React.ComponentProps<"a"> & {
-  asChild?: boolean
-  size?: "sm" | "md"
-  isActive?: boolean
-}) {
-  const Comp = asChild ? Slot.Root : "a"
-
-  return (
-    <Comp
-      data-slot="sidebar-menu-sub-button"
-      data-sidebar="menu-sub-button"
-      data-size={size}
-      data-active={isActive}
-      className={cn(
-        "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
 export {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupAction,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
-  SidebarInput,
   SidebarInset,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSkeleton,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarProvider,
   SidebarRail,
-  SidebarSeparator,
   SidebarTrigger,
   useSidebar,
 }

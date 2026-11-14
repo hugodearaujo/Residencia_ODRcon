@@ -35,18 +35,28 @@ export default defineConfig({
         moduleSideEffects: (id) => !/[\\/]src[\\/]components[\\/]viz[\\/][^\\/]+\.tsx?$/.test(id),
       },
       output: {
-        // React em pedaço próprio: muda pouco e fica no cache entre publicações. O resto das
-        // bibliotecas (Radix, TanStack) vai com quem usa: a primeira tela não baixa o que só as
-        // outras páginas usam.
+        // React em pedaço próprio: muda pouco e fica no cache entre publicações.
+        // As outras bibliotecas que a partida já baixa (cn, TanStack Query, a dica do Radix com o
+        // floating-ui, o toast) ficam juntas em `libs-iniciais`, também estável no cache; antes
+        // iam num pedaço com nome de módulo do app (formato.ts), que mudava a cada publicação.
+        // O `$initial` só pega o que a entrada importa de forma estática: o resto das bibliotecas
+        // (menus, diálogos, abas) continua indo com quem usa, e a primeira tela não baixa o que
+        // só as outras páginas usam.
         // Ícones: os da moldura e do login num pedaço da partida; os das páginas num pedaço só
         // (~4 KiB com gzip), em vez de um pedacinho por ícone, que em HTTP/1.1 enfileirava.
-        // O React tem a prioridade maior para os grupos de ícones não levarem módulos dele.
+        // O React tem a prioridade maior para os outros grupos não levarem módulos dele.
         codeSplitting: {
           groups: [
             {
               name: 'react',
               test: /node_modules[\\/](react|react-dom|scheduler|react-router|cookie|set-cookie-parser)[\\/]/,
               priority: 3,
+            },
+            {
+              name: 'libs-iniciais',
+              test: /node_modules[\\/](cn|radix-ui|@radix-ui|@floating-ui|@tanstack|class-variance-authority|clsx|aria-hidden|react-remove-scroll[^\\/]*|use-sidecar|use-callback-ref|react-style-singleton|get-nonce|detect-node-es|tslib)[\\/]/,
+              tags: ['$initial'],
+              priority: 2,
             },
             { name: 'icones-iniciais', test: /node_modules[\\/]lucide-react[\\/]/, tags: ['$initial'], priority: 2 },
             { name: 'icones', test: /node_modules[\\/]lucide-react[\\/]/, priority: 1 },

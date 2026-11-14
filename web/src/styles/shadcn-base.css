@@ -1,29 +1,9 @@
-/* Variantes e animações dos componentes do shadcn/ui (ejetado de shadcn@4.23.0/tailwind.css). */
-@theme inline {
-  @keyframes accordion-down {
-    from {
-      height: 0;
-    }
-    to {
-      height: var(
-        --radix-accordion-content-height,
-        var(--accordion-panel-height, auto)
-      );
-    }
-  }
-
-  @keyframes accordion-up {
-    from {
-      height: var(
-        --radix-accordion-content-height,
-        var(--accordion-panel-height, auto)
-      );
-    }
-    to {
-      height: 0;
-    }
-  }
-}
+/*
+  Variantes e utilitários dos componentes do shadcn/ui (ejetado de shadcn@4.23.0/tailwind.css),
+  só com o que o painel usa: as variantes de estado do Radix (data-open, data-closed, data-disabled,
+  data-active, orientação), o no-scrollbar e o scroll-fade (sinal de rolagem). Saíram o accordion,
+  o shimmer e as variantes de caixa de seleção.
+*/
 
 /* Custom variants */
 @custom-variant data-open {
@@ -36,26 +16,6 @@
 @custom-variant data-closed {
   &:where([data-state="closed"]),
   &:where([data-closed]:not([data-closed="false"])) {
-    @slot;
-  }
-}
-
-@custom-variant data-checked {
-  &:where([data-state="checked"]),
-  &:where([data-checked]:not([data-checked="false"])) {
-    @slot;
-  }
-}
-
-@custom-variant data-unchecked {
-  &:where([data-state="unchecked"]),
-  &:where([data-unchecked]:not([data-unchecked="false"])) {
-    @slot;
-  }
-}
-
-@custom-variant data-selected {
-  &:where([data-selected="true"]) {
     @slot;
   }
 }
@@ -519,120 +479,56 @@
   --scroll-fade-mask: none;
 }
 
-/* shimmer */
-@property --shimmer-angle {
-  syntax: "<angle>";
-  inherits: true;
-  initial-value: 20deg;
-}
-@property --shimmer-image {
-  syntax: "*";
-  inherits: false;
-}
-@property --shimmer-text-fill {
-  syntax: "*";
-  inherits: false;
-}
+/*
+  Cortina da barra lateral (components/shadcn/sidebar.tsx): a faixa azul entre a barra recolhida e a
+  aberta, que dá o movimento de recolher e expandir sem animar largura. A barra e o vão mudam de
+  largura de uma vez (um passe de layout só); aqui só a escala anima (fora do layout). Parada, as
+  duas metades ficam invisíveis (largura zero ou escala zero).
+  - Recolher (::before): o painel já ocupou o lugar; a faixa o cobre e encolhe para a esquerda.
+  - Expandir (::after): os rótulos já estão lá; a faixa os cobre e encolhe para a direita.
+  Fica acima do cabeçalho preso do painel (z-20) e abaixo de diálogos e menus (z-50).
+*/
+@utility barra-cortina {
+  position: fixed;
+  inset-block: 0;
+  left: calc(var(--sidebar-width-icon) + --spacing(4) + 2px);
+  width: calc(var(--sidebar-width) - var(--sidebar-width-icon) - --spacing(4) - 2px);
+  z-index: 25;
+  pointer-events: none;
 
-@theme inline {
-  @keyframes tw-shimmer {
-    from {
-      background-position: 100% 0;
-    }
-    to {
-      background-position: 0 0;
-    }
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    background-color: var(--sidebar);
+    transition: scale 200ms var(--ease-saida);
   }
-}
-
-@utility shimmer {
-  --_spread: var(--shimmer-spread, calc(3ch + 40px));
-  --_base: currentColor;
-  --_highlight: var(
-    --shimmer-color,
-    oklch(from currentColor l c h / calc(alpha* 0.2))
-  );
-
-  background-image: var(
-    --shimmer-image,
-    linear-gradient(
-      calc(90deg + var(--shimmer-angle)),
-      var(--_base) calc(50% - var(--_spread)),
-      color-mix(in oklch, var(--_highlight), var(--_base) 50%)
-        calc(50% - var(--_spread) * 0.5),
-      var(--_highlight) 50%,
-      color-mix(in oklch, var(--_highlight), var(--_base) 50%)
-        calc(50% + var(--_spread) * 0.5),
-      var(--_base) calc(50% + var(--_spread))
-    )
-  );
-  background-repeat: no-repeat;
-  background-size: calc(200% + var(--_spread) * 2) 100%;
-  background-position: 0 0;
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: var(--shimmer-text-fill, transparent);
-  animation: tw-shimmer var(--shimmer-duration, 2s) linear infinite;
-
-  @variant dark {
-    --_highlight: var(
-      --shimmer-color,
-      oklch(from currentColor max(0.8, calc(l + 0.4)) c h / calc(alpha + 0.4))
-    );
+  &::before {
+    left: 0;
+    width: 0;
+    scale: 1;
+    transform-origin: left;
+  }
+  &::after {
+    right: 0;
+    width: 100%;
+    scale: 0 1;
+    transform-origin: right;
+  }
+  :where([data-collapsible='icon']) &::before {
+    width: 100%;
+    scale: 0 1;
+  }
+  :where([data-collapsible='icon']) &::after {
+    width: 0;
+    scale: 1;
   }
 
-  &:where([dir="rtl"], [dir="rtl"] *) {
-    animation-direction: reverse;
+  @media (forced-colors: active) {
+    display: none;
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-    background-image: none;
-    -webkit-text-fill-color: currentColor;
-  }
-}
-
-@utility shimmer-once {
-  animation-iteration-count: 1;
-}
-
-@utility shimmer-reverse {
-  animation-direction: reverse;
-}
-
-@utility shimmer-none {
-  --shimmer-image: none;
-  --shimmer-text-fill: currentColor;
-}
-
-@utility shimmer-color-* {
-  --shimmer-color: --value(--color, [color]);
-  --shimmer-color: color-mix(
-    in oklch,
-    --value(--color, [color]) calc(--modifier(integer) * 1%),
-    transparent
-  );
-}
-
-@utility shimmer-duration-* {
-  --shimmer-duration: calc(--value(integer) * 1ms);
-}
-
-@utility shimmer-spread-* {
-  --shimmer-spread: calc(var(--spacing) * --value(integer));
-  --shimmer-spread: --value([length], [percentage]);
-}
-
-@utility shimmer-angle-* {
-  --shimmer-angle: calc(--value(integer) * 1deg);
-}
-
-/* Kept for backwards compatibility. Unlayered, so it still wins over other
-   utilities on a plain .shimmer element. Variants are handled in the utility. */
-@media (prefers-reduced-motion: reduce) {
-  .shimmer {
-    animation: none;
-    background-image: none;
-    -webkit-text-fill-color: currentColor;
+  @media print {
+    display: none;
   }
 }
