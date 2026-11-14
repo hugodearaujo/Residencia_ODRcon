@@ -361,20 +361,16 @@ function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: Prop
   return (
     <>
       {/* O mesmo cabeçalho do Prédio (título e Visual, sem frase embaixo), para a troca de visual
-          não mexer no topo da página. O mês vem antes do Visual: no computador o Visual fica na
-          mesma borda direita dos dois visuais (quem clica nele não o vê pular). A comparação de
-          cada número está no rodapé do próprio indicador ("vs. 1 a 14 de outubro"). */}
-      <PageHeader
-        titulo="Visão geral"
-        acoes={
-          <div className="flex flex-wrap items-center justify-start gap-2 md:justify-end md:gap-4">
-            <SeletorMes mes={mesTela} aoMudar={mudarMes} />
-            <SeletorVisual area="sindico" />
-          </div>
-        }
-      >
+          não mexer no topo da página. A comparação de cada número está no rodapé do próprio
+          indicador ("vs. 1 a 14 de outubro"). */}
+      <PageHeader titulo="Visão geral" acoes={<SeletorVisual area="sindico" />}>
         {temNovidades(resumo.data) && <Novidades cid={cid} resumo={resumo.data} />}
       </PageHeader>
+
+      {/* O mês, embaixo do Visual (na mesma borda, logo abaixo do fio do cabeçalho). */}
+      <div className="-mt-2 mb-4 flex justify-start md:mb-6 lg:-mt-4 lg:justify-end">
+        <SeletorMes mes={mesTela} aoMudar={mudarMes} />
+      </div>
 
       <BlocoResumo
         resumo={resumo}
