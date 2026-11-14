@@ -81,8 +81,8 @@ function Atualizando({ ativo, children, className }: { ativo: boolean; children:
 }
 
 /**
- * O que vai para a rua de prédios: a bandeira só para quem tem o que agir ou acompanhar (os
- * motivos de crescimento ficam na tabela) e a taxa de acordo só quando há casos para ela.
+ * O que vai para a rua de prédios: os motivos do mais urgente ao menos (todos levantam a bandeira,
+ * como antes) e a taxa de acordo só quando há casos para ela.
  */
 function paraARua(lista: CondominioLinha[]): CondominioLinha[] {
   return lista.map((c) => ({
@@ -284,15 +284,6 @@ function CartaoCriticos({
  * Valor com uma linha de apoio embaixo, os dois à direita. Numa coluna estreita (celular) só a
  * linha de apoio quebra, em linhas equilibradas; o número fica inteiro.
  */
-function Valor({ children, abaixo }: { children: ReactNode; abaixo?: ReactNode }) {
-  return (
-    <span className="flex flex-col items-end text-right">
-      <span className="whitespace-nowrap">{children}</span>
-      {abaixo && <span className="max-w-full text-sm font-normal text-balance text-muted-foreground">{abaixo}</span>}
-    </span>
-  )
-}
-
 function numerosDaCarteira(d: Dados, dias: PeriodoDias, demonstracao: number | undefined): ItemDescricao[] {
   const contra = `${dias} dias anteriores`
   // Com menos de AMOSTRA_MINIMA encerrados, a taxa não se compara com o período anterior (como no Indicador).
@@ -300,78 +291,59 @@ function numerosDaCarteira(d: Dados, dias: PeriodoDias, demonstracao: number | u
   const itens: ItemDescricao[] = [
     {
       termo: 'Condomínios',
-      valor: (
-        <Valor abaixo={demonstracao ? `${formatarNumero(demonstracao)} de demonstração` : undefined}>
-          {formatarNumero(d.carteira.condominios)}
-        </Valor>
-      ),
+      valor: formatarNumero(d.carteira.condominios),
+      detalhe: demonstracao ? `${formatarNumero(demonstracao)} de demonstração` : undefined,
     },
     { termo: 'Unidades', valor: formatarNumero(d.carteira.unidades) },
     {
       termo: 'Adesão',
-      valor: <Valor abaixo={pluralizar(d.carteira.moradores, 'morador', 'moradores')}>{formatarPercentual(d.carteira.adesao)}</Valor>,
+      valor: formatarPercentual(d.carteira.adesao),
+      detalhe: pluralizar(d.carteira.moradores, 'morador', 'moradores'),
     },
     {
       termo: 'Diálogos no período',
-      valor: (
-        <Valor abaixo={<Variacao valor={d.uso.dialogos} anterior={d.uso.dialogosPeriodoAnterior} contra={contra} />}>
-          {formatarNumero(d.uso.dialogos)}
-        </Valor>
-      ),
+      valor: formatarNumero(d.uso.dialogos),
+      detalhe: <Variacao valor={d.uso.dialogos} anterior={d.uso.dialogosPeriodoAnterior} contra={contra} />,
     },
     {
       termo: 'Taxa de acordo',
-      valor: (
-        <Valor
-          abaixo={
-            d.resultado.encerrados === 0 ? (
-              'nenhum encerrado no período'
-            ) : poucosEncerrados ? (
-              `${formatarNumero(d.resultado.acordos)} de ${pluralizar(d.resultado.encerrados, 'encerrado', 'encerrados')}: poucos casos para comparar`
-            ) : (
-              <Variacao
-                valor={d.resultado.taxaAcordo}
-                anterior={d.resultado.taxaAcordoPeriodoAnterior}
-                formato="percentual"
-                contra={contra}
-              />
-            )
-          }
-        >
-          {formatarPercentual(d.resultado.taxaAcordo)}
-        </Valor>
-      ),
+      valor: formatarPercentual(d.resultado.taxaAcordo),
+      detalhe:
+        d.resultado.encerrados === 0 ? (
+          'nenhum encerrado no período'
+        ) : poucosEncerrados ? (
+          `${formatarNumero(d.resultado.acordos)} de ${pluralizar(d.resultado.encerrados, 'encerrado', 'encerrados')}: poucos casos para comparar`
+        ) : (
+          <Variacao
+            valor={d.resultado.taxaAcordo}
+            anterior={d.resultado.taxaAcordoPeriodoAnterior}
+            formato="percentual"
+            contra={contra}
+          />
+        ),
     },
     { termo: 'Aceite do convite', valor: formatarPercentual(d.resultado.taxaAceiteConvite) },
     { termo: 'Acordo na 1ª rodada', valor: formatarPercentual(d.resultado.acordoNaPrimeiraRodada) },
     { termo: 'Tempo mediano até o acordo', valor: formatarHoras(d.resultado.tempoMedianoAcordoHoras) },
     {
       termo: 'Levados ao síndico',
-      valor: (
-        <Valor abaixo={`${formatarNumero(d.sindico.direcionados)} direcionados`}>{formatarNumero(d.sindico.levados)}</Valor>
-      ),
+      valor: formatarNumero(d.sindico.levados),
+      detalhe: `${formatarNumero(d.sindico.direcionados)} direcionados`,
     },
     {
       termo: 'Aguardando o síndico',
-      valor: (
-        <Valor
-          abaixo={
-            d.sindico.aguardandoMaisDe5Dias > 0 ? (
-              <span className="text-pendente">{formatarNumero(d.sindico.aguardandoMaisDe5Dias)} parados há mais de 5 dias</span>
-            ) : undefined
-          }
-        >
-          {formatarNumero(d.sindico.aguardandoSindico)}
-        </Valor>
-      ),
+      valor: formatarNumero(d.sindico.aguardandoSindico),
+      detalhe:
+        d.sindico.aguardandoMaisDe5Dias > 0 ? (
+          <span className="text-pendente">{formatarNumero(d.sindico.aguardandoMaisDe5Dias)} parados há mais de 5 dias</span>
+        ) : undefined,
     },
     // Com algum caso crítico no período, ele sai desta lista e vira o cartão logo abaixo dela.
     ...(d.criticos.total === 0 ? [{ termo: 'Casos críticos', valor: formatarNumero(0) }] : []),
     {
       termo: 'Chamados sem resposta há mais de 48 h',
-      valor: (
-        <Valor abaixo={pluralizar(d.suporte.naoLidos, 'não lido', 'não lidos')}>{formatarNumero(d.suporte.semRespostaMaisDe48h)}</Valor>
-      ),
+      valor: formatarNumero(d.suporte.semRespostaMaisDe48h),
+      detalhe: pluralizar(d.suporte.naoLidos, 'não lido', 'não lidos'),
     },
   ]
   return itens
@@ -480,7 +452,8 @@ function LayoutPadrao({ dados, dias, consulta }: PropsLayout) {
             titulo="Suporte"
             descricao="Chamados dos síndicos agora."
             acoes={
-              <ButtonLink to="/odrcon/suporte" tamanho="sm" variante="discreto" iconeDireita={ArrowRight}>
+              // -ml: o texto do botão discreto alinha com a coluna do título quando a ação desce para baixo dele.
+              <ButtonLink to="/odrcon/suporte" tamanho="sm" variante="discreto" iconeDireita={ArrowRight} className="-ml-2.5">
                 Abrir o Suporte
               </ButtonLink>
             }

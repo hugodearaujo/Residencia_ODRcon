@@ -55,13 +55,14 @@ export function Escolha() {
               <p className="mt-1.5 text-base text-pretty text-muted-foreground">
                 O painel tem uma entrada para cada lado da mediação. Use o mesmo e-mail e senha do portal da ODRCon.
               </p>
-              <ul className="@container/opcoes mt-7 flex flex-col gap-3">
+              {/* Uma lista dividida dentro do cartão (nunca cartão dentro de cartão): as linhas, sem borda
+                  nem sombra próprias, ganham o fundo suave no hover e a seta, como "Com você agora". */}
+              <ul className="@container/opcoes mt-6 flex flex-col divide-y">
                 {OPCOES.map(({ para, titulo, texto, icone: Icone }) => (
-                  <li key={para}>
+                  <li key={para} className="py-1.5 first:pt-0 last:pb-0">
                     <Item
                       asChild
-                      variant="outline"
-                      className="gap-4 rounded-lg p-4 shadow-xs hover:bg-muted @max-[16rem]/opcoes:gap-x-2 @max-[16rem]/opcoes:gap-y-2.5 @max-[16rem]/opcoes:p-3"
+                      className="-mx-3 gap-4 rounded-md px-3 py-3 hover:bg-muted @max-[16rem]/opcoes:gap-x-2 @max-[16rem]/opcoes:gap-y-2.5"
                     >
                       <Link to={para}>
                         <ItemMedia>

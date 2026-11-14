@@ -150,10 +150,10 @@ const inteira = (texto: string) => <span className="@min-[64rem]/condominios:whi
 
 /**
  * Largura que a tabela pede, em rem: com menos espaço (1024 px com a barra aberta, celular) ela
- * vira blocos. Precisa ser a mesma das classes `@min-[54rem]/condominios` daqui (a ordem por
+ * vira blocos. Precisa ser a mesma das classes `@min-[57rem]/condominios` daqui (a ordem por
  * seletor só existe em blocos).
  */
-const LARGURA_TABELA = 54
+const LARGURA_TABELA = 57
 
 const COLUNAS: Coluna<CondominioLinha>[] = [
   {
@@ -162,7 +162,7 @@ const COLUNAS: Coluna<CondominioLinha>[] = [
     principal: true,
     ordenarPor: valorDe('nome'),
     // A coluna que mais precisa de largura: o nome, a cidade e os motivos, cada um numa linha.
-    className: '@min-[80rem]/tabela:w-[34%] @min-[80rem]/tabela:min-w-[12rem]',
+    className: '@min-[80rem]/tabela:w-[30%] @min-[80rem]/tabela:min-w-[12rem]',
     celula: (c) => <CelulaCondominio c={c} />,
   },
   {
@@ -226,8 +226,9 @@ const COLUNAS: Coluna<CondominioLinha>[] = [
     rotuloMobile: 'Síndico',
     ordenarPor: valorDe('sindico'),
     // O nome em até duas linhas ("Patrícia Vasconcelos" / "Rocha"), com o último acesso embaixo:
-    // a largura fica fixa, e a folga da tabela vai para o condomínio e os números.
-    className: '@min-[80rem]/tabela:w-[9.5rem]',
+    // 13rem cabem os nomes de três palavras em duas linhas; a folga da tabela vai para o condomínio
+    // e os números.
+    className: '@min-[80rem]/tabela:w-[13rem]',
     celula: (c) => <CelulaSindico c={c} />,
   },
 ]
@@ -314,7 +315,7 @@ export function TabelaCondominios({ className }: { className?: string }) {
               ))}
             </Select>
           </Filtro>
-          <SeletorOrdem chaves={CHAVES} ordem={ordem} aoMudar={mudarOrdem} className="@min-[54rem]/condominios:hidden" />
+          <SeletorOrdem chaves={CHAVES} ordem={ordem} aoMudar={mudarOrdem} className="@min-[57rem]/condominios:hidden" />
         </div>
 
         <div className="mb-3 flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1">
@@ -336,7 +337,7 @@ export function TabelaCondominios({ className }: { className?: string }) {
                 contagem.current?.focus()
                 mudarOrdem(ORDEM_PADRAO)
               }}
-              className="-ml-2.5 @max-[54rem]/condominios:hidden"
+              className="-ml-2.5 @max-[57rem]/condominios:hidden"
             >
               Voltar à ordem de atenção
             </Button>

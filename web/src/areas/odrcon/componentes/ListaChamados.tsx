@@ -13,15 +13,15 @@ const HORA = 3_600_000
 /**
  * Tempo desde a última mensagem do síndico sem resposta da ODRCon, no mesmo formato das outras
  * idades da lista ("há 9 dias", "há 5 h"). O servidor manda horas inteiras (0 abaixo de uma hora).
- * Com 48 h ou mais é o "Agir agora" da visão geral: o octógono no tom crítico; antes disso, a
- * ampulheta da espera.
+ * Com 48 h ou mais é o "Agir agora" da visão geral: o octógono, no âmbar-terra da espera (o
+ * vermelho fica para os casos críticos); antes disso, a ampulheta.
  */
 export function SemResposta({ horas, className }: { horas: number; className?: string }) {
   const agora = useAgora()
   const atrasado = horas >= 48
   return (
     <Badge
-      tom={atrasado ? 'critico' : 'pendente'}
+      tom="pendente"
       icone={atrasado ? OctagonAlert : Hourglass}
       className={cn(atrasado && 'font-semibold', className)}
     >

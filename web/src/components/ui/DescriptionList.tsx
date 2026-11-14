@@ -4,6 +4,12 @@ import { cn } from 'cn'
 export interface ItemDescricao {
   termo: ReactNode
   valor: ReactNode
+  /**
+   * Linha de contexto embaixo do valor (variação, "de 120 unidades"). Na pontilhada ela desce para
+   * uma linha própria, alinhada à direita: o fio pontilhado vai até o número, não até o texto mais
+   * largo de baixo.
+   */
+  detalhe?: ReactNode
   /** Chave estável quando `termo` não é texto. */
   id?: string
 }
@@ -28,22 +34,24 @@ export function DescriptionList({ itens, variante = 'grade', className }: Descri
       // nem a variação embaixo do valor se partem letra a letra. A medida em rem acompanha a letra.
       <dl className={cn('@container/pares flex flex-col wrap-break-word', className)}>
         {itens.map((item, i) => (
+          // Grade: rótulo (até 60%), fio pontilhado e valor na mesma linha; o detalhe embaixo, na
+          // largura toda e alinhado à direita. O rótulo longo quebra a partir de 60% e hifeniza
+          // ("Diá-logos"); o valor encolhe e quebra; o fio fica entre os dois.
           <div
             key={item.id ?? i}
-            className="flex min-h-9 items-baseline gap-2 py-1 @max-[18rem]/pares:flex-wrap @max-[18rem]/pares:gap-y-0.5"
+            className="grid min-h-9 grid-cols-[fit-content(60%)_minmax(1rem,1fr)_minmax(0,auto)] items-baseline gap-x-2 py-1 @max-[18rem]/pares:grid-cols-1 @max-[18rem]/pares:gap-y-0.5"
           >
-            {/* Em coluna larga: rótulo curto nunca quebra por causa do valor; rótulo longo quebra a partir
-                de 60% e hifeniza ("Diá-logos"); o valor encolhe e quebra. O fio pontilhado fica entre os dois. */}
-            <dt className="max-w-[60%] shrink-0 text-base text-muted-foreground [hyphens:auto] @max-[18rem]/pares:max-w-full @max-[18rem]/pares:basis-full">
-              {item.termo}
-            </dt>
+            <dt className="text-base text-muted-foreground [hyphens:auto]">{item.termo}</dt>
             <span
               aria-hidden
-              className="min-w-4 flex-1 translate-y-[-0.3em] border-b border-dotted border-fio-controle/70 @max-[18rem]/pares:hidden"
+              className="translate-y-[-0.3em] border-b border-dotted border-fio-controle/70 @max-[18rem]/pares:hidden"
             />
-            <dd className="min-w-0 text-right text-lg font-semibold text-foreground tabular-nums @max-[18rem]/pares:ml-auto @max-[18rem]/pares:max-w-full">
+            <dd className="min-w-0 text-right text-lg font-semibold text-foreground tabular-nums @max-[18rem]/pares:justify-self-end">
               {item.valor}
             </dd>
+            {item.detalhe && (
+              <dd className="col-span-full text-right text-sm text-balance text-muted-foreground">{item.detalhe}</dd>
+            )}
           </div>
         ))}
       </dl>
@@ -56,7 +64,10 @@ export function DescriptionList({ itens, variante = 'grade', className }: Descri
         {itens.map((item, i) => (
           <div key={item.id ?? i} className="flex min-w-0 flex-col gap-1">
             <dt className="text-sm text-muted-foreground">{item.termo}</dt>
-            <dd className="text-base font-medium text-foreground">{item.valor}</dd>
+            <dd className="text-base font-medium text-foreground">
+              {item.valor}
+              {item.detalhe && <span className="block text-sm font-normal text-muted-foreground">{item.detalhe}</span>}
+            </dd>
           </div>
         ))}
       </dl>
@@ -73,7 +84,10 @@ export function DescriptionList({ itens, variante = 'grade', className }: Descri
           className="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(9rem,15rem)_1fr] sm:gap-6"
         >
           <dt className="text-sm font-medium text-muted-foreground sm:text-base sm:font-normal">{item.termo}</dt>
-          <dd className="min-w-0 text-base text-foreground">{item.valor}</dd>
+          <dd className="min-w-0 text-base text-foreground">
+            {item.valor}
+            {item.detalhe && <span className="block text-sm text-muted-foreground">{item.detalhe}</span>}
+          </dd>
         </div>
       ))}
     </dl>

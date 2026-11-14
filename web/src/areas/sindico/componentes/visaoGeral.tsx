@@ -377,12 +377,8 @@ export function MesEmNumeros({ resumo }: { resumo: ResumoSindico }) {
     {
       id: 'taxa',
       termo: 'Taxa de acordo',
-      valor: (
-        <span className="flex min-w-0 flex-col items-end">
-          <span>{formatarPercentual(m.taxaAcordo)}</span>
-          <VariacaoTaxa atual={m} anterior={resumo.mesAnterior} contra={resumo.comparacao.rotulo} />
-        </span>
-      ),
+      valor: formatarPercentual(m.taxaAcordo),
+      detalhe: <VariacaoTaxa atual={m} anterior={resumo.mesAnterior} contra={resumo.comparacao.rotulo} />,
     },
   ]
   if (m.tempoMedianoAcordoHoras !== null) {

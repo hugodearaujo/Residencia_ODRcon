@@ -272,7 +272,8 @@ function VisaoPredio({
         {mostrarPredio && (
           <Section
             titulo={TITULO_PREDIO[tipo]}
-            className={cx('lg:col-start-1 lg:row-start-1', escolhida ? 'lg:row-span-3' : 'lg:row-span-2')}
+            // Prédio e o último cartão da direita esticam até o fim da linha: as duas colunas terminam juntas.
+            className={cx('lg:col-start-1 lg:row-start-1 lg:self-stretch', escolhida ? 'lg:row-span-3' : 'lg:row-span-2')}
             descricao={temUnidades ? `${LUZ_PREDIO[tipo]} Escolha uma unidade para ver os diálogos dela.` : undefined}
           >
             {predio.isPending ? (
@@ -318,7 +319,7 @@ function VisaoPredio({
           <Section
             titulo={`${maiuscula(nomeDoMes(mesTela))} em números`}
             descricao={comparacao.parcial ? `Mês em curso, comparado com ${comparacao.rotulo}.` : undefined}
-            className={cx('lg:col-start-2', escolhida ? 'lg:row-start-3' : 'lg:row-start-2')}
+            className={cx('lg:col-start-2 lg:self-stretch', escolhida ? 'lg:row-start-3' : 'lg:row-start-2')}
             acoes={<SeletorMes mes={mesTela} aoMudar={mudarMes} />}
           >
             <BlocoResumo resumo={resumo}>{(r) => <MesEmNumeros resumo={r} />}</BlocoResumo>

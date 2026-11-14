@@ -205,14 +205,8 @@ function numerosDoCondominio(linha: CondominioLinha, serie: PontoSerie[]): ItemD
     { termo: 'Diálogos por 100 unidades', valor: formatarNumero(linha.por100Unidades30d, 1) },
     {
       termo: 'Acordo em 90 dias',
-      valor: acordo.longo ? (
-        <span className="flex flex-col items-end text-right">
-          <span className="whitespace-nowrap">{acordo.valor}</span>
-          <span className="max-w-full text-sm font-normal text-balance text-muted-foreground">{acordo.longo}</span>
-        </span>
-      ) : (
-        acordo.valor
-      ),
+      valor: acordo.valor,
+      detalhe: acordo.longo || undefined,
     },
     { termo: 'Aguardando o síndico', valor: formatarNumero(linha.aguardandoSindico) },
     { termo: 'Chamados abertos', valor: formatarNumero(linha.chamadosAbertos) },

@@ -1,14 +1,15 @@
 // Motivos de atenção de um condomínio (texto pronto do servidor), os níveis em que a equipe os lê
 // e a lista "Precisam de atenção".
 //
-// O servidor manda os motivos como texto, sem peso. Aqui eles ganham um nível, pelo texto (que
-// aparece sempre como veio):
+// O servidor manda os motivos como texto, sem peso. Todo motivo levanta a bandeira, como antes (a
+// regra de negócio não mudou: o condomínio parado também pede ação, PRODUCT.md, princípio 2); o
+// nível, tirado do texto (que aparece sempre como veio), só ordena e agrupa a lista:
 // - agir: o que a ODRCon precisa fazer. Chamado sem resposta há mais de 48 h (e, na visão geral,
-//   os casos críticos do período). Tom crítico e octógono, a forma de "pare".
+//   os casos críticos do período). Octógono, a forma de "pare", no âmbar-terra da espera: o
+//   vermelho fica só para os casos críticos (a Regra do Vermelho Raro).
 // - acompanhar: o que depende do síndico. Casos esperando o síndico há mais de 5 dias, acordo
-//   abaixo de 50% em 90 dias. Tom pendente e a bandeira, a mesma da rua de prédios.
-// - crescimento: adesão abaixo de 40%, sem diálogos há 30 dias. Só informação na tabela: sem
-//   bandeira e fora de "Precisam de atenção".
+//   abaixo de 50% em 90 dias. A bandeira, a mesma da rua de prédios.
+// - crescimento: adesão abaixo de 40%, sem diálogos há 30 dias. A bandeira também, por último.
 
 import { ArrowDown, ArrowRight, Flag, OctagonAlert, ShieldAlert, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -31,16 +32,17 @@ export const ROTULO_NIVEL: Record<NivelAtencao, string> = {
 }
 
 /** Quem age em cada nível (o subtítulo de cada grupo de "Precisam de atenção"). */
-const QUEM_AGE: Record<Exclude<NivelAtencao, 'crescimento'>, string> = {
+const QUEM_AGE: Record<NivelAtencao, string> = {
   agir: 'O que a ODRCon precisa fazer.',
   acompanhar: 'O que depende do síndico.',
+  crescimento: 'Adesão e uso da SophIA no condomínio.',
 }
 
-/** Ícone e tom de cada nível. Crescimento não tem ícone: não levanta bandeira. */
-const VISUAL: Record<NivelAtencao, { icone?: LucideIcon; tom: Tom; cor: string }> = {
-  agir: { icone: OctagonAlert, tom: 'critico', cor: 'text-critico' },
+/** Ícone e tom de cada nível: todos no âmbar-terra da espera; o octógono marca o que é da ODRCon. */
+const VISUAL: Record<NivelAtencao, { icone: LucideIcon; tom: Tom; cor: string }> = {
+  agir: { icone: OctagonAlert, tom: 'pendente', cor: 'text-pendente' },
   acompanhar: { icone: Flag, tom: 'pendente', cor: 'text-pendente' },
-  crescimento: { tom: 'neutro', cor: 'text-muted-foreground' },
+  crescimento: { icone: Flag, tom: 'pendente', cor: 'text-pendente' },
 }
 
 /** Nível de um motivo, pelo texto do contrato. Um motivo que o servidor passe a mandar e que não
@@ -66,9 +68,9 @@ export function motivosPorNivel(motivos: readonly string[]): string[] {
   return [...motivos].sort((a, b) => PESO[nivelDoMotivo(b)] - PESO[nivelDoMotivo(a)])
 }
 
-/** Os motivos que levantam a bandeira (agir e acompanhar), do mais urgente ao menos. */
+/** Os motivos que levantam a bandeira: todos, do mais urgente ao menos (a regra de antes). */
 export function motivosComBandeira(motivos: readonly string[]): string[] {
-  return motivosPorNivel(motivos).filter((motivo) => nivelDoMotivo(motivo) !== 'crescimento')
+  return motivosPorNivel(motivos)
 }
 
 /** Peso para ordenar: o nível mais urgente e, no mesmo nível, quantos motivos. */
@@ -87,6 +89,11 @@ export function motivosFalados(motivos: readonly string[]): string {
   return [...grupos].map(([nivel, lista]) => `${ROTULO_NIVEL[nivel]}: ${lista.join('; ')}`).join('. ')
 }
 
+/** Número e unidade sempre juntos na tela ("48\u00a0h", "5\u00a0dias", "50\u00a0%"): nunca "48" no fim de uma linha e "h" na outra. */
+export function semQuebrarNumero(texto: string): string {
+  return texto.replace(/(\d+)\s+(h\b|horas?\b|dias?\b|%)/g, '$1\u00a0$2')
+}
+
 /** Versão curta para a tabela; o texto completo fica na dica e no rótulo acessível. */
 export function rotuloCurtoMotivo(motivo: string): string {
   const acordo = /^acordo abaixo de (\d+\s*%)/i.exec(motivo)
@@ -97,8 +104,8 @@ export function rotuloCurtoMotivo(motivo: string): string {
 }
 
 /**
- * Motivos como etiquetas, do mais urgente ao menos: agir em tom crítico com o octógono,
- * acompanhar com a bandeira e crescimento numa etiqueta neutra, sem ícone. `curtos` para caber na
+ * Motivos como etiquetas, do mais urgente ao menos: agir com o octógono, acompanhar e
+ * crescimento com a bandeira, todos no âmbar-terra da espera. `curtos` para caber na
  * tabela (o texto completo vai na dica). `decorativo` quando o mesmo texto já está no rótulo
  * acessível em volta (ex.: link da linha).
  */
@@ -126,7 +133,7 @@ export function MotivosAtencao({
           <li key={motivo} className="max-w-full">
             <Badge tom={VISUAL[nivel].tom} icone={VISUAL[nivel].icone} title={curtos ? motivo : undefined}>
               <span className="sr-only">{ROTULO_NIVEL[nivel]}: </span>
-              {curtos ? rotuloCurtoMotivo(motivo) : motivo}
+              {semQuebrarNumero(curtos ? rotuloCurtoMotivo(motivo) : motivo)}
             </Badge>
           </li>
         )
@@ -136,15 +143,21 @@ export function MotivosAtencao({
 }
 
 /** Os condomínios de "Precisam de atenção" por nível (cada um uma vez, no mais urgente). */
-export function gruposDeAtencao(itens: readonly ItemAtencao[]): { agir: ItemAtencao[]; acompanhar: ItemAtencao[] } {
+export function gruposDeAtencao(itens: readonly ItemAtencao[]): {
+  agir: ItemAtencao[]
+  acompanhar: ItemAtencao[]
+  crescimento: ItemAtencao[]
+} {
   const agir: ItemAtencao[] = []
   const acompanhar: ItemAtencao[] = []
+  const crescimento: ItemAtencao[] = []
   for (const item of itens) {
     const nivel = nivelDoCondominio(item.motivos)
     if (nivel === 'agir') agir.push(item)
     else if (nivel === 'acompanhar') acompanhar.push(item)
+    else if (nivel === 'crescimento') crescimento.push(item)
   }
-  return { agir, acompanhar }
+  return { agir, acompanhar, crescimento }
 }
 
 export interface CriticosDoPeriodo extends CriticosPorCategoria {
@@ -162,15 +175,15 @@ export function categoriasCriticos(criticos: CriticosPorCategoria): string {
     .join('\u00a0· ')
 }
 
-/** Há algo em "Precisam de atenção"? (Os condomínios só com motivo de crescimento não contam.) */
+/** Há algo em "Precisam de atenção"? */
 export function temAtencao(itens: readonly ItemAtencao[], criticos: number): boolean {
-  const { agir, acompanhar } = gruposDeAtencao(itens)
-  return criticos > 0 || agir.length > 0 || acompanhar.length > 0
+  const { agir, acompanhar, crescimento } = gruposDeAtencao(itens)
+  return criticos > 0 || agir.length > 0 || acompanhar.length > 0 || crescimento.length > 0
 }
 
 /** Quantos itens há em cada grupo, para a descrição do cartão. */
 export function resumoAtencao(itens: readonly ItemAtencao[], criticos: number): string {
-  const { agir, acompanhar } = gruposDeAtencao(itens)
+  const { agir, acompanhar, crescimento } = gruposDeAtencao(itens)
   const partesAgir = [
     criticos > 0 ? pluralizar(criticos, 'caso crítico', 'casos críticos') : null,
     agir.length > 0 ? pluralizar(agir.length, 'condomínio', 'condomínios') : null,
@@ -178,15 +191,16 @@ export function resumoAtencao(itens: readonly ItemAtencao[], criticos: number): 
   const frases = [
     partesAgir.length > 0 ? `${partesAgir.join(' e ')} para agir agora` : null,
     acompanhar.length > 0 ? `${pluralizar(acompanhar.length, 'condomínio', 'condomínios')} para acompanhar` : null,
+    crescimento.length > 0 ? `${pluralizar(crescimento.length, 'condomínio', 'condomínios')} com adesão ou uso baixos` : null,
   ].filter(Boolean)
-  return frases.length > 0 ? `${frases.join('; ')}.` : 'Nada para agir agora nem para acompanhar.'
+  return frases.length > 0 ? `${frases.join('; ')}.` : 'Nenhum condomínio levantou a bandeira.'
 }
 
 /**
  * "Precisam de atenção": primeiro "Agir agora" (os casos críticos do período, quando há, e os
- * condomínios com chamado sem resposta), depois "Acompanhar" (o que depende do síndico). Uma linha
- * por condomínio, no nível mais urgente dele, com o nome (que leva ao condomínio) e os motivos com
- * bandeira; o que é só crescimento fica na tabela. Dentro do cartão as listas vão de ponta a
+ * condomínios com chamado sem resposta), depois "Acompanhar" (o que depende do síndico) e
+ * "Crescimento" (adesão e uso). Uma linha por condomínio, no nível mais urgente dele, com o nome
+ * (que leva ao condomínio) e os motivos. Dentro do cartão as listas vão de ponta a
  * ponta, como as linhas da tabela. `compacta`: como a marca de demonstração aparece.
  */
 export function ListaAtencao({
@@ -200,7 +214,7 @@ export function ListaAtencao({
   compacta?: boolean | 'celular'
   className?: string
 }) {
-  const { agir, acompanhar } = gruposDeAtencao(itens)
+  const { agir, acompanhar, crescimento } = gruposDeAtencao(itens)
   const comCriticos = criticos !== undefined && criticos.total > 0
   return (
     <div className={cn('flex flex-col gap-6', className)}>
@@ -219,12 +233,19 @@ export function ListaAtencao({
           ))}
         </GrupoAtencao>
       )}
+      {crescimento.length > 0 && (
+        <GrupoAtencao nivel="crescimento">
+          {crescimento.map((item) => (
+            <LinhaCondominio key={item.condominioId} item={item} nivel="crescimento" compacta={compacta} />
+          ))}
+        </GrupoAtencao>
+      )}
     </div>
   )
 }
 
-function GrupoAtencao({ nivel, children }: { nivel: 'agir' | 'acompanhar'; children: ReactNode }) {
-  const Icone = VISUAL[nivel].icone ?? Flag
+function GrupoAtencao({ nivel, children }: { nivel: NivelAtencao; children: ReactNode }) {
+  const Icone = VISUAL[nivel].icone
   return (
     <div>
       <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -257,12 +278,12 @@ function LinhaCondominio({
   compacta,
 }: {
   item: ItemAtencao
-  nivel: 'agir' | 'acompanhar'
+  nivel: NivelAtencao
   compacta: boolean | 'celular'
 }) {
-  const Icone = VISUAL[nivel].icone ?? Flag
+  const Icone = VISUAL[nivel].icone
   const motivos = motivosComBandeira(item.motivos)
-  const curta = nivel === 'acompanhar'
+  const curta = nivel !== 'agir'
   return (
     <li className={cn(CLASSE_LINHA, curta && 'py-2.5')}>
       <Icone
@@ -290,11 +311,11 @@ function LinhaCondominio({
             >
               {curta ? (
                 <>
-                  <span aria-hidden>{rotuloCurtoMotivo(motivo)}</span>
+                  <span aria-hidden>{semQuebrarNumero(rotuloCurtoMotivo(motivo))}</span>
                   <span className="sr-only">{motivo}</span>
                 </>
               ) : (
-                motivo
+                semQuebrarNumero(motivo)
               )}
               {/* Espaço não separável antes do "·": ele fica no fim da linha do motivo de antes. */}
               {i < motivos.length - 1 && <span aria-hidden>{'\u00a0· '}</span>}
