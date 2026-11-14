@@ -52,6 +52,8 @@ export interface IndicadorProps {
    */
   amostra?: number
   amostraMinima?: number
+  /** "p.p." (padrão) ou "pontos" na diferença entre percentuais (veja OpcoesVariacao). */
+  pontos?: 'p.p.' | 'pontos'
   /**
    * cartao (padrão): cartão do shadcn para uma grade de indicadores; dentro de outro cartão ele
    * vira bloco sozinho. bloco: sem cartão. linha: rótulo · · · valor numa linha só.
@@ -91,6 +93,11 @@ export interface OpcoesVariacao {
   rotuloAnterior?: string
   /** Subir é bom ("maior"), ruim ("menor") ou só informativo ("neutro"). */
   melhorQuando?: 'maior' | 'menor' | 'neutro'
+  /**
+   * Como escrever a diferença entre dois percentuais: "p.p." (padrão, a equipe ODRCon) ou
+   * "pontos" (o síndico: "+3 pontos", sem a sigla de planilha).
+   */
+  pontos?: 'p.p.' | 'pontos'
 }
 
 /** Ícone de cada sentido da variação (a seta acompanha o texto, nunca só a cor). */
@@ -122,7 +129,7 @@ function aoPeriodo(rotulo: string): string {
 export function calcularVariacao(
   valor: number | null,
   anterior: number | null | undefined,
-  { formato = 'numero', rotuloAnterior = 'período anterior', melhorQuando = 'maior' }: OpcoesVariacao = {},
+  { formato = 'numero', rotuloAnterior = 'período anterior', melhorQuando = 'maior', pontos: escritaPontos = 'p.p.' }: OpcoesVariacao = {},
 ): Variacao | null {
   if (valor === null || anterior === null || anterior === undefined) return null
   const contra = `vs. ${rotuloAnterior}`
@@ -152,7 +159,8 @@ export function calcularVariacao(
     const pontos = Math.round((valor - anterior) * 100)
     if (pontos === 0) return igual()
     const abs = Math.abs(pontos)
-    return montar(pontos > 0, `${abs} p.p.`, `${abs} ${abs === 1 ? 'ponto percentual' : 'pontos percentuais'}`)
+    const curto = escritaPontos === 'pontos' ? `${abs} ${abs === 1 ? 'ponto' : 'pontos'}` : `${abs} p.p.`
+    return montar(pontos > 0, curto, `${abs} ${abs === 1 ? 'ponto percentual' : 'pontos percentuais'}`)
   }
   if (formato === 'horas') {
     const diferenca = valor - anterior
@@ -186,13 +194,14 @@ export function Indicador({
   detalhe: detalheDado,
   amostra,
   amostraMinima = 5,
+  pontos,
   variante = 'cartao',
   className,
 }: IndicadorProps) {
   const dentroDeCartao = useDentroDeCartao()
   const texto = formatarValorIndicador(valor, formato)
   const poucosCasos = amostra !== undefined && amostra < amostraMinima
-  const variacao = poucosCasos ? null : calcularVariacao(valor, anterior, { formato, rotuloAnterior, melhorQuando })
+  const variacao = poucosCasos ? null : calcularVariacao(valor, anterior, { formato, rotuloAnterior, melhorQuando, pontos })
   const avisoAmostra =
     poucosCasos && anterior !== undefined && anterior !== null ? 'Poucos casos para comparar com o período anterior.' : null
   const detalhe =

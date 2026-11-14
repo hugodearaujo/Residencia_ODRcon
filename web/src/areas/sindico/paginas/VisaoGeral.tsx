@@ -524,6 +524,7 @@ function Indicadores({ cid, r }: { cid: string; r: ResumoSindico }) {
         historico={historicoTaxa}
         amostra={Math.min(encerradosNoMes, encerrados(r.mesAnterior))}
         amostraMinima={AMOSTRA_MINIMA}
+        pontos="pontos"
         detalhe={
           r.mesAtual.taxaAcordo === null
             ? 'Nenhum diálogo encerrado no mês'

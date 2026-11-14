@@ -17,7 +17,10 @@ import { SimboloPredio } from './Marca'
  */
 export function MarcaNaBarra({ nomeArea }: { nomeArea?: string }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden py-1 pl-1.5 [&>svg]:h-8 [&>svg]:w-7">
+    // No computador o overflow-hidden esconde o texto enquanto a barra recolhe aos ícones; no painel
+    // do celular (que nunca recolhe) a marca pode quebrar a linha, para "ODRCon" não ser cortado
+    // com a letra grande do navegador.
+    <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden py-1 pl-1.5 in-data-[mobile=true]:flex-wrap in-data-[mobile=true]:overflow-visible [&>svg]:h-8 [&>svg]:w-7">
       <SimboloPredio />
       <div className="flex min-w-0 flex-col leading-tight transition-opacity duration-200 ease-saida group-data-[collapsible=icon]:opacity-0">
         <span className="text-lg font-bold tracking-[-0.01em] text-gravado">ODRCon</span>
