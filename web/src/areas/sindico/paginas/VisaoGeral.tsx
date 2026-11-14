@@ -20,7 +20,7 @@ import {
 } from '@/components/ui'
 import { Fachada, Indicador, IndicadorEsqueleto, SerieMensal, type PontoHistorico } from '@/components/viz'
 import { cx } from '@/lib/cx'
-import { formatarMesCurto, formatarMesExtenso, formatarRelativo, mesAtual, pluralizar } from '@/lib/formato'
+import { formatarMesCurto, formatarRelativo, mesAtual, pluralizar } from '@/lib/formato'
 import { ROTULO_ESTADO, rotuloOrigem } from '@/lib/rotulos'
 import { useFiltrosUrl } from '@/lib/url'
 import { useVisual } from '@/lib/visual'
@@ -351,13 +351,6 @@ function fracao(parte: number, todo: number): number | null {
   return todo > 0 ? parte / todo : null
 }
 
-function descricaoDoMes(mes: string, comparacao: Comparacao): string {
-  const nome = formatarMesExtenso(mes)
-  return comparacao.parcial
-    ? `Os números de ${nome} até agora (mês em curso), comparados com ${comparacao.rotulo}.`
-    : `Os números de ${nome}, comparados com ${comparacao.rotulo}.`
-}
-
 function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: PropsVisao) {
   const semDialogos = recentes.data?.total === 0
   // Nada pula quando os dados chegam: a lista "Com você" vem logo abaixo dos indicadores (o que
@@ -367,15 +360,16 @@ function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: Prop
   const mostrarResto = mostrarComVoce && !comVoce.isPending
   return (
     <>
+      {/* O mesmo cabeçalho do Prédio (título e Visual, sem frase embaixo), para a troca de visual
+          não mexer no topo da página. O mês vem antes do Visual: no computador o Visual fica na
+          mesma borda direita dos dois visuais (quem clica nele não o vê pular). A comparação de
+          cada número está no rodapé do próprio indicador ("vs. 1 a 14 de outubro"). */}
       <PageHeader
         titulo="Visão geral"
-        descricao={descricaoDoMes(mesTela, comparacaoDoMes(resumo, mesTela))}
         acoes={
-          // Visual e mês empilhados entre 1024 e 1280 px, para a frase do mês não virar uma coluna
-          // estreita ao lado deles; lado a lado a partir de 1280 px (e um embaixo do outro no celular).
-          <div className="flex flex-col items-start gap-2 lg:items-end xl:flex-row xl:items-center xl:gap-4">
-            <SeletorVisual area="sindico" />
+          <div className="flex flex-wrap items-center justify-start gap-2 md:justify-end md:gap-4">
             <SeletorMes mes={mesTela} aoMudar={mudarMes} />
+            <SeletorVisual area="sindico" />
           </div>
         }
       >
