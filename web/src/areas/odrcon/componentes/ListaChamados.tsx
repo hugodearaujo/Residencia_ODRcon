@@ -1,20 +1,31 @@
 // Caixa de entrada dos chamados: não lidos em destaque, idade sem resposta e situação.
 
-import { Flag, Hourglass } from 'lucide-react'
-import { Link } from 'react-router'
+import { Hourglass, OctagonAlert } from 'lucide-react'
 import { cn } from 'cn'
 import type { ChamadoLinha } from '@/api/tipos'
-import { Badge, RelativeTime, StatusChamadoBadge } from '@/components/ui'
-import { formatarHoras } from '@/lib/formato'
+import { Badge, RelativeTime, StatusChamadoBadge, TextLink, useAgora } from '@/components/ui'
+import { formatarRelativo } from '@/lib/formato'
 import { ROTULO_CATEGORIA_CHAMADO } from '@/lib/rotulos'
 import { CLASSE_LINHA_LISTA, CLASSE_LISTA, NomeCondominio } from './comum'
 
-/** Horas desde a última mensagem do síndico sem resposta da ODRCon; 48 h ou mais levanta a bandeira. */
+const HORA = 3_600_000
+
+/**
+ * Tempo desde a última mensagem do síndico sem resposta da ODRCon, no mesmo formato das outras
+ * idades da lista ("há 9 dias", "há 5 h"). O servidor manda horas inteiras (0 abaixo de uma hora).
+ * Com 48 h ou mais é o "Agir agora" da visão geral: o octógono no tom crítico; antes disso, a
+ * ampulheta da espera.
+ */
 export function SemResposta({ horas, className }: { horas: number; className?: string }) {
+  const agora = useAgora()
   const atrasado = horas >= 48
   return (
-    <Badge tom="pendente" icone={atrasado ? Flag : Hourglass} className={cn(atrasado && 'font-semibold', className)}>
-      Sem resposta há {formatarHoras(horas)}
+    <Badge
+      tom={atrasado ? 'critico' : 'pendente'}
+      icone={atrasado ? OctagonAlert : Hourglass}
+      className={cn(atrasado && 'font-semibold', className)}
+    >
+      Sem resposta {horas < 1 ? 'há menos de 1 h' : formatarRelativo(agora - horas * HORA, agora)}
     </Badge>
   )
 }
@@ -43,42 +54,37 @@ export function ListaChamados({
   )
 }
 
+/**
+ * O ponto de não lido: cheio na cor da marca (no alto contraste, na cor do texto, que o modo não
+ * apaga). Lido não tem marca nenhuma, só o lugar dela, para os assuntos ficarem alinhados: um anel
+ * vazio parecia um botão de opção.
+ */
+function PontoNaoLido({ naoLido, className }: { naoLido: boolean; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn('size-2 shrink-0 rounded-full', naoLido && 'bg-primary forced-colors:bg-[CanvasText]', className)}
+    />
+  )
+}
+
 function ItemChamado({ chamado: c, mostrarCondominio }: { chamado: ChamadoLinha; mostrarCondominio: boolean }) {
   return (
     <li
       className={cn(
         'relative flex flex-col gap-2 py-3.5 transition-colors duration-150 sm:flex-row sm:items-start sm:gap-6',
         CLASSE_LINHA_LISTA,
-        c.naoLido ? 'bg-marca-fundo/45 hover:bg-marca-fundo/60' : 'hover:bg-muted/50',
+        c.naoLido ? 'bg-primary/5 hover:bg-primary/10' : 'hover:bg-muted/50',
       )}
     >
       <div className="flex min-w-0 flex-1 gap-3">
-        <span
-          aria-hidden
-          className={cn(
-            'mt-2 hidden size-2 shrink-0 rounded-full @[20rem]/chamados:block',
-            c.naoLido ? 'bg-marca' : 'border border-fio-controle',
-          )}
-        />
+        <PontoNaoLido naoLido={c.naoLido} className="mt-2 hidden @[20rem]/chamados:block" />
         <div className="min-w-0 wrap-anywhere">
-          <span
-            aria-hidden
-            className={cn(
-              'mr-2 inline-block size-2 rounded-full align-middle @[20rem]/chamados:hidden',
-              c.naoLido ? 'bg-marca' : 'border border-fio-controle',
-            )}
-          />
-          <Link
-            to={`/odrcon/suporte/${c.id}`}
-            className={cn(
-              'text-foreground decoration-primary/50 underline-offset-4 after:absolute after:inset-0 after:content-[""] hover:underline',
-              'focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel',
-              c.naoLido ? 'font-semibold' : 'font-medium',
-            )}
-          >
+          {c.naoLido && <PontoNaoLido naoLido className="mr-2 inline-block align-middle @[20rem]/chamados:hidden" />}
+          <TextLink variante="linha" to={`/odrcon/suporte/${c.id}`} className={c.naoLido ? undefined : 'font-medium'}>
             {c.naoLido && <span className="sr-only">Não lido: </span>}
             {c.assunto}
-          </Link>
+          </TextLink>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {mostrarCondominio && (
               <>

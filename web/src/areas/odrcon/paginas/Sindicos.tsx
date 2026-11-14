@@ -19,10 +19,12 @@ import { formatarNumero, formatarTelefone, pluralizar } from '@/lib/formato'
 import { useFiltrosUrl } from '@/lib/url'
 import {
   CLASSE_SELETOR_FILTRO,
+  Cabecalho,
   CampoBusca,
   Contagem,
   EmailQuebravel,
   Filtro,
+  Junto,
   NomeCondominio,
   ValorComDetalhe,
   instante,
@@ -45,43 +47,81 @@ const CHAVES: ChaveOrdem<SindicoLinha>[] = [
 
 const valorDe = (id: string) => CHAVES.find((c) => c.id === id)?.valor
 
+/**
+ * Largura que a tabela pede, em rem: com menos espaço (1024 px com a barra aberta, celular) ela
+ * vira blocos. Precisa ser a mesma das classes `@min-[46rem]/sindicos` daqui (a ordem por seletor
+ * só existe em blocos).
+ */
+const LARGURA_TABELA = 46
+
+// Classes de largura só do modo tabela (container query `/tabela` da Table).
 const COLUNAS: Coluna<SindicoLinha>[] = [
   {
     id: 'nome',
     cabecalho: 'Síndico',
     principal: true,
     ordenarPor: valorDe('nome'),
-    className: 'lg:min-w-[15rem]',
+    className: '@min-[80rem]/tabela:w-[32%] @min-[80rem]/tabela:min-w-[12rem]',
+    // O nome e, embaixo, o e-mail e o telefone (como o síndico na tabela de condomínios).
     celula: (s) => (
       <span className="block text-left">
         {s.nome}
         <span className="mt-0.5 inline-block w-full text-sm font-normal text-muted-foreground">
           <EmailQuebravel email={s.email} />
+          {s.telefone && (
+            <>
+              {' · '}
+              <Junto>{formatarTelefone(s.telefone)}</Junto>
+            </>
+          )}
         </span>
       </span>
     ),
   },
   {
-    id: 'telefone',
-    cabecalho: 'Telefone',
-    // Numa linha só no computador; no celular (bloco da linha) quebra se a letra for grande.
+    // A ordem padrão: a segunda coluna, à vista mesmo numa tabela apertada.
+    id: 'pendentes',
+    cabecalho: <Cabecalho linha1="Casos" linha2="esperando" direita />,
+    rotuloMobile: 'Casos esperando por ele',
+    alinhar: 'direita',
+    ordenarPor: valorDe('pendentes'),
+    className: '@min-[80rem]/tabela:px-2',
+    celula: (s) => (
+      <ValorComDetalhe
+        valor={<Contagem valor={s.pendentes} />}
+        detalhe={
+          s.pendentes > 0 && s.pendenteMaisAntigoDesde ? (
+            <>
+              o mais antigo <RelativeTime em={s.pendenteMaisAntigoDesde} className="whitespace-nowrap" />
+            </>
+          ) : undefined
+        }
+      />
+    ),
+  },
+  {
+    id: 'acesso',
+    cabecalho: <Cabecalho linha1="Último" linha2="acesso" />,
+    rotuloMobile: 'Último acesso',
+    ordenarPor: valorDe('acesso'),
+    className: '@min-[80rem]/tabela:w-[8rem]',
     celula: (s) =>
-      s.telefone ? (
-        <span className="lg:whitespace-nowrap">{formatarTelefone(s.telefone)}</span>
+      s.ultimoAcesso ? (
+        <RelativeTime em={s.ultimoAcesso} className="whitespace-nowrap" />
       ) : (
-        <span className="text-muted-foreground">—</span>
+        <span className="font-medium text-pendente">Nunca acessou</span>
       ),
   },
   {
     id: 'condominios',
     cabecalho: 'Condomínios',
     ordenarPor: valorDe('condominios'),
-    className: 'lg:min-w-[14rem]',
+    className: '@min-[80rem]/tabela:min-w-[11rem]',
     celula: (s) =>
       s.condominios.length === 0 ? (
         <span className="font-medium text-pendente">Nenhum</span>
       ) : (
-        <ul className="flex flex-col gap-0.5 max-lg:items-end">
+        <ul className="flex flex-col gap-0.5 @max-[80rem]/tabela:items-end">
           {s.condominios.map((c) => (
             <li key={c.id}>
               {/* Coluna estreita: a marca de demonstração fica só no ícone (com a dica e o texto para leitores de tela). */}
@@ -92,38 +132,9 @@ const COLUNAS: Coluna<SindicoLinha>[] = [
       ),
   },
   {
-    id: 'acesso',
-    cabecalho: 'Último acesso',
-    ordenarPor: valorDe('acesso'),
-    celula: (s) =>
-      s.ultimoAcesso ? (
-        <RelativeTime em={s.ultimoAcesso} className="lg:whitespace-nowrap" />
-      ) : (
-        <span className="font-medium text-pendente lg:whitespace-nowrap">Nunca acessou</span>
-      ),
-  },
-  {
-    id: 'pendentes',
-    cabecalho: 'Casos esperando',
-    rotuloMobile: 'Casos esperando por ele',
-    alinhar: 'direita',
-    ordenarPor: valorDe('pendentes'),
-    celula: (s) => (
-      <ValorComDetalhe
-        valor={<Contagem valor={s.pendentes} />}
-        detalhe={
-          s.pendentes > 0 && s.pendenteMaisAntigoDesde ? (
-            <>
-              o mais antigo <RelativeTime em={s.pendenteMaisAntigoDesde} className="lg:whitespace-nowrap" />
-            </>
-          ) : undefined
-        }
-      />
-    ),
-  },
-  {
     id: 'chamados',
-    cabecalho: 'Chamados abertos',
+    cabecalho: <Cabecalho linha1="Chamados" linha2="abertos" direita />,
+    rotuloMobile: 'Chamados abertos',
     alinhar: 'direita',
     ordenarPor: valorDe('chamados'),
     celula: (s) => <Contagem valor={s.chamadosAbertos} />,
@@ -183,15 +194,16 @@ export default function Sindicos() {
           }
         />
       ) : (
-        <>
-          {/* Busca, filtro e ordem numa linha que quebra onde precisar; a ordem fica à direita quando cabe. */}
+        // O contêiner tem a largura da tabela: "ordenar por" aparece só quando ela vira blocos e perde os cabeçalhos.
+        <div className="@container/sindicos">
+          {/* Busca, filtro e ordem numa linha que quebra onde precisar. */}
           <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2">
             <CampoBusca
               rotulo="Buscar síndico"
               placeholder="Nome, e-mail ou condomínio"
               valor={filtros.busca}
               aoMudar={(busca) => mudar({ busca })}
-              className="w-full sm:w-72"
+              className="w-full sm:w-[23rem]"
             />
             <Filtro rotulo="Condomínio" id={idCondominio} className="w-full sm:w-auto">
               <Select
@@ -208,7 +220,7 @@ export default function Sindicos() {
                 ))}
               </Select>
             </Filtro>
-            <SeletorOrdem chaves={CHAVES} ordem={ordem} aoMudar={mudarOrdem} className="lg:ml-auto" />
+            <SeletorOrdem chaves={CHAVES} ordem={ordem} aoMudar={mudarOrdem} className="@min-[46rem]/sindicos:hidden" />
           </div>
 
           <p role="status" className="mb-3 text-sm text-muted-foreground tabular-nums">
@@ -230,6 +242,7 @@ export default function Sindicos() {
             rotuloLink={(s) => `${s.nome}, ${s.email}`}
             carregando={consulta.isPending}
             linhasEsqueleto={6}
+            larguraMinima={LARGURA_TABELA}
             vazio={
               <EmptyState
                 icone={FilterX}
@@ -239,7 +252,7 @@ export default function Sindicos() {
               />
             }
           />
-        </>
+        </div>
       )}
     </>
   )

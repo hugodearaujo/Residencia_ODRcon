@@ -88,9 +88,10 @@ export function SindicosDoCondominio({
               )}
             >
               <div className="min-w-0">
+                {/* No toque, alvo de 44 px de altura. */}
                 <Link
                   to={`/odrcon/sindicos/${s.userId}`}
-                  className="font-semibold text-foreground decoration-primary/50 underline-offset-4 hover:underline"
+                  className="max-w-full font-semibold text-foreground decoration-primary/50 underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
                 >
                   {s.nome}
                 </Link>

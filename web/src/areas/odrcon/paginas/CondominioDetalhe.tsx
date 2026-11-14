@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Building2, LifeBuoy, Pencil, UserPlus } from 'lu
 import { useLocation, useParams } from 'react-router'
 import { eApiError } from '@/api/http'
 import { useChamadosOdrcon, useCondominioPainel, usePredioOdrcon } from '@/api/odrcon'
-import type { CondominioLinha, CondominioPainel } from '@/api/tipos'
+import type { CondominioLinha, CondominioPainel, PontoSerie } from '@/api/tipos'
 import {
   ButtonLink,
   Callout,
@@ -21,6 +21,8 @@ import { BarrasCategoria, Fachada, Indicador, SerieMensal } from '@/components/v
 import { formatarDataExtensa, formatarNumero, formatarPercentual, pluralizar } from '@/lib/formato'
 import { ESTADOS, ROTULO_ESTADO, TOM_ESTADO, rotuloCategoriaCritico } from '@/lib/rotulos'
 import { useVisual } from '@/lib/visual'
+import { SeletorVisual } from '@/shell/SeletorVisual'
+import { amostraAcordo90d, textoAcordo90d } from '../componentes/amostra'
 import { MotivosAtencao } from '../componentes/atencao'
 import {
   CartaoEsqueleto,
@@ -88,9 +90,14 @@ export default function CondominioDetalhe() {
         descricao={[local, `na carteira desde ${formatarDataExtensa(linha.desde)}`].filter(Boolean).join(' · ')}
         voltar={voltar}
         acoes={
-          <ButtonLink to={`/odrcon/condominios/${id}/editar`} icone={Pencil}>
-            Editar dados
-          </ButtonLink>
+          // Entre 1024 e 1280 px as duas ações ficam uma sobre a outra, à direita: o nome do condomínio,
+          // que costuma ser longo, fica com a largura.
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 lg:max-xl:flex-col lg:max-xl:items-end">
+            <SeletorVisual area="odrcon" />
+            <ButtonLink to={`/odrcon/condominios/${id}/editar`} icone={Pencil}>
+              Editar dados
+            </ButtonLink>
+          </div>
         }
       >
         {linha.motivosAtencao.length > 0 && <MotivosAtencao motivos={linha.motivosAtencao} />}
@@ -128,7 +135,7 @@ export default function CondominioDetalhe() {
           <a
             key={s.id}
             href={`#${s.id}`}
-            className="inline-flex min-h-8 items-center font-medium text-marca decoration-marca/40 underline-offset-4 hover:underline pointer-coarse:min-h-11"
+            className="inline-flex min-h-8 items-center font-medium text-primary decoration-primary/40 underline-offset-4 hover:underline pointer-coarse:min-h-11"
           >
             {s.rotulo}
           </a>
@@ -138,7 +145,7 @@ export default function CondominioDetalhe() {
       {/* Cartões a 24 px uns dos outros: o topo (fachada ou indicadores), as mediações em dois por
           linha e, embaixo, síndicos, chamados, regras e unidades na largura toda. */}
       <div className="flex flex-col gap-6">
-        {visual === 'predio' ? <TopoPredio id={id} linha={linha} /> : <TopoPadrao dados={dados} />}
+        {visual === 'predio' ? <TopoPredio id={id} linha={linha} serie={dados.serie} /> : <TopoPadrao dados={dados} />}
 
         <div id="mediacoes" className="grid scroll-mt-24 gap-6 xl:grid-cols-2">
           <Section titulo="Diálogos por mês" descricao="Abertos e encerrados nos últimos 8 meses.">
@@ -188,14 +195,25 @@ export default function CondominioDetalhe() {
 
 // ───────────── Topo: fachada (Prédio) ou indicadores (Padrão) ─────────────
 
-function numerosDoCondominio(linha: CondominioLinha): ItemDescricao[] {
+function numerosDoCondominio(linha: CondominioLinha, serie: PontoSerie[]): ItemDescricao[] {
+  const acordo = textoAcordo90d(amostraAcordo90d(linha, serie), linha.taxaAcordo90d)
   return [
     { termo: 'Unidades', valor: formatarNumero(linha.unidades) },
     { termo: 'Moradores cadastrados', valor: formatarNumero(linha.moradores) },
     { termo: 'Adesão', valor: formatarPercentual(linha.adesao) },
     { termo: 'Diálogos em 30 dias', valor: formatarNumero(linha.dialogos30d) },
     { termo: 'Diálogos por 100 unidades', valor: formatarNumero(linha.por100Unidades30d, 1) },
-    { termo: 'Acordo em 90 dias', valor: formatarPercentual(linha.taxaAcordo90d) },
+    {
+      termo: 'Acordo em 90 dias',
+      valor: acordo.longo ? (
+        <span className="flex flex-col items-end text-right">
+          <span className="whitespace-nowrap">{acordo.valor}</span>
+          <span className="max-w-full text-sm font-normal text-balance text-muted-foreground">{acordo.longo}</span>
+        </span>
+      ) : (
+        acordo.valor
+      ),
+    },
     { termo: 'Aguardando o síndico', valor: formatarNumero(linha.aguardandoSindico) },
     { termo: 'Chamados abertos', valor: formatarNumero(linha.chamadosAbertos) },
     {
@@ -213,7 +231,7 @@ function numerosDoCondominio(linha: CondominioLinha): ItemDescricao[] {
  * Prédio: a fachada compacta num cartão e "Em números" noutro, lado a lado a partir de 1280 px
  * (a fachada primeiro: no celular ela vem antes dos números).
  */
-function TopoPredio({ id, linha }: { id: string; linha: CondominioLinha }) {
+function TopoPredio({ id, linha, serie }: { id: string; linha: CondominioLinha; serie: PontoSerie[] }) {
   const predio = usePredioOdrcon(id)
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
@@ -231,7 +249,7 @@ function TopoPredio({ id, linha }: { id: string; linha: CondominioLinha }) {
         )}
       </CartaoVisual>
       <Section titulo="Em números">
-        <DescriptionList variante="pontilhada" itens={numerosDoCondominio(linha)} />
+        <DescriptionList variante="pontilhada" itens={numerosDoCondominio(linha, serie)} />
       </Section>
     </div>
   )
@@ -255,7 +273,7 @@ function TopoPadrao({ dados }: { dados: CondominioPainel }) {
           linha.por100Unidades30d === null ? undefined : `${formatarNumero(linha.por100Unidades30d, 1)} por 100 unidades`
         }
       />
-      <Indicador rotulo="Acordo em 90 dias" valor={linha.taxaAcordo90d} formato="percentual" />
+      <IndicadorAcordo linha={linha} serie={dados.serie} />
       <Indicador
         rotulo="Aguardando o síndico"
         valor={linha.aguardandoSindico}
@@ -274,6 +292,24 @@ function TopoPadrao({ dados }: { dados: CondominioPainel }) {
       />
       <Indicador rotulo="Chamados abertos" valor={linha.chamadosAbertos} melhorQuando="menor" />
     </GradeIndicadores>
+  )
+}
+
+/**
+ * Acordo em 90 dias com a amostra: abaixo de 5 encerrados, em vez da taxa, "—" e quantos foram
+ * (a contagem exata quando a série mensal permite).
+ */
+function IndicadorAcordo({ linha, serie }: { linha: CondominioLinha; serie: PontoSerie[] }) {
+  const amostra = amostraAcordo90d(linha, serie)
+  const texto = textoAcordo90d(amostra, linha.taxaAcordo90d)
+  return (
+    <Indicador
+      rotulo="Acordo em 90 dias"
+      valor={amostra.poucos ? null : linha.taxaAcordo90d}
+      formato="percentual"
+      amostra={amostra.encerrados ?? undefined}
+      detalhe={texto.frase ?? undefined}
+    />
   )
 }
 

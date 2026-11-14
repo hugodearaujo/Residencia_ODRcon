@@ -14,14 +14,8 @@ import { diaNoFuso, formatarDataHora, formatarMes, paraData } from '@/lib/format
 export { NomeComDemo as NomeCondominio } from '@/components/ui'
 
 // ───────────── Cartões, listas e grades ─────────────
-
-/**
- * Acabamento dos cartões montados à mão, o mesmo da Section em cartão: folga de 16 px no celular e
- * de 24 px a partir de 640 px, sem o overflow-hidden do Card (o anel de foco perto da borda não é
- * cortado) e com um fio de verdade no alto contraste, que apaga a sombra do anel do cartão.
- */
-export const CLASSE_CARTAO =
-  'overflow-visible text-base [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)] forced-colors:border'
+// O acabamento do cartão (folga de 16/24 px, overflow visível, fio no alto contraste) é o do Card
+// do shadcn: aqui ele entra puro.
 
 /**
  * Cartão sem título, para uma visualização que fala por si (a rua de prédios, a fachada): a
@@ -42,7 +36,7 @@ export function CartaoVisual({
 }) {
   return (
     <section aria-label={rotulo} className={cn('min-w-0', className)}>
-      <Card className={cn(CLASSE_CARTAO, 'h-full')}>
+      <Card className="h-full">
         <CardContent className={cn('block min-w-0', sangrar && 'px-0 [&_.vz-legenda]:px-(--card-spacing)')}>
           <DentroDeCartao>{children}</DentroDeCartao>
         </CardContent>
@@ -54,7 +48,7 @@ export function CartaoVisual({
 /** Cartão de seção ainda carregando: título, descrição e um bloco com a altura do conteúdo. */
 export function CartaoEsqueleto({ classeConteudo = 'h-56', className }: { classeConteudo?: string; className?: string }) {
   return (
-    <Card aria-hidden className={cn(CLASSE_CARTAO, 'h-full', className)}>
+    <Card aria-hidden className={cn('h-full', className)}>
       <CardContent className="flex min-w-0 flex-col gap-2">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-4 w-64" />
@@ -174,10 +168,9 @@ export function instante(iso: string | null | undefined): number | null {
 }
 
 /**
- * Valor de tabela com uma linha de apoio: embaixo no computador, ao lado no celular
- * (onde a célula vira "rótulo … valor"; se ali não couber, a linha de apoio quebra).
- * No computador a linha de apoio quebra se a coluna for estreita; quem precisa dela numa linha só
- * passa o texto num span com lg:whitespace-nowrap (no celular ele continua quebrando).
+ * Valor de tabela com uma linha de apoio: embaixo no modo tabela, ao lado em blocos (onde a
+ * célula vira "rótulo … valor"; se ali não couber, a linha de apoio quebra). O modo é o da Table:
+ * a container query `/tabela` (blocos abaixo da largura mínima da tabela, não da janela).
  */
 export function ValorComDetalhe({
   valor,
@@ -188,19 +181,24 @@ export function ValorComDetalhe({
   valor: ReactNode
   detalhe?: ReactNode
   apagado?: boolean
-  /** Linha de apoio embaixo também no celular (textos longos, como nome + último acesso). */
+  /** Linha de apoio embaixo também em blocos (textos longos, como nome + último acesso). */
   empilhar?: boolean
 }) {
   return (
     <span className="inline-block">
-      <span className={cx(apagado && 'text-tinta-2')}>{valor}</span>
+      <span className={cx(apagado && 'text-muted-foreground')}>{valor}</span>
       {detalhe && (
         <>
           {/* O "·" é só visual: sem esta vírgula, o leitor de tela ouve "2012,5 por 100 unid." */}
           <span className="sr-only">, </span>
-          <span className={cx('block text-sm text-muted-foreground', empilhar ? 'max-lg:mt-0.5' : 'max-lg:ml-1 max-lg:inline')}>
+          <span
+            className={cx(
+              'block text-sm text-muted-foreground',
+              empilhar ? '@max-[80rem]/tabela:mt-0.5' : '@max-[80rem]/tabela:ml-1 @max-[80rem]/tabela:inline',
+            )}
+          >
             {!empilhar && (
-              <span className="lg:hidden" aria-hidden>
+              <span className="@min-[80rem]/tabela:hidden" aria-hidden>
                 ·{' '}
               </span>
             )}
@@ -212,64 +210,86 @@ export function ValorComDetalhe({
   )
 }
 
+/** Cabeçalho de tabela em duas linhas, para as colunas estreitas caberem na largura do computador. */
+export function Cabecalho({ linha1, linha2, direita }: { linha1: string; linha2: string; direita?: boolean }) {
+  return (
+    <span className={cx('inline-block leading-tight', direita ? 'text-right' : 'text-left')}>
+      {linha1}
+      <br />
+      {linha2}
+    </span>
+  )
+}
+
 /** Número de contagem numa tabela: zero fica apagado, o resto em destaque. */
 export function Contagem({ valor }: { valor: number }) {
-  return <span className={valor === 0 ? 'text-tinta-2' : 'font-semibold text-tinta'}>{valor}</span>
+  return <span className={valor === 0 ? 'text-muted-foreground' : 'font-semibold text-foreground'}>{valor}</span>
 }
 
 export interface CampoBuscaProps {
   valor: string
   aoMudar: (valor: string) => void
-  /** Nome acessível do campo ("Buscar condomínio"). */
+  /**
+   * Nome acessível do campo ("Buscar condomínio"). A primeira palavra fica à vista, à esquerda do
+   * campo ("Buscar"); o resto, só para leitores de tela.
+   */
   rotulo: string
   placeholder?: string
   className?: string
 }
 
-/** Campo de busca com lupa e botão de limpar. */
+/**
+ * Campo de busca com o rótulo à vista, lupa e botão de limpar. Com a letra grande o exemplo dentro
+ * do campo é cortado; o rótulo, fora dele, continua inteiro (e desce para cima do campo quando os
+ * dois não cabem lado a lado).
+ */
 export function CampoBusca({ valor, aoMudar, rotulo, placeholder, className }: CampoBuscaProps) {
   const id = useId()
   const campo = useRef<HTMLInputElement>(null)
+  const [visivel, ...resto] = rotulo.split(' ')
   return (
-    <div className={cx('relative', className)}>
-      <label htmlFor={id} className="sr-only">
-        {rotulo}
+    <div className={cx('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5', className)}>
+      <label htmlFor={id} className="shrink-0 text-base text-muted-foreground">
+        {visivel}
+        {resto.length > 0 && <span className="sr-only"> {resto.join(' ')}</span>}
       </label>
-      <Search
-        className="pointer-events-none absolute top-1/2 left-3 size-[1.125rem] -translate-y-1/2 text-tinta-2"
-        aria-hidden
-      />
-      <Input
-        ref={campo}
-        id={id}
-        type="search"
-        value={valor}
-        onChange={(e) => aoMudar(e.target.value)}
-        placeholder={placeholder}
-        autoComplete="off"
-        spellCheck={false}
-        className="pr-11 pl-10 [&::-webkit-search-cancel-button]:appearance-none"
-      />
-      {valor && (
-        // O alvo ocupa a altura do campo (44 px no celular, 40 no computador); o quadrado
-        // claro do hover e o anel de foco continuam do tamanho do desenho, no ::before.
-        // O botão some com a busca vazia: o foco volta para o campo em vez de cair na página.
-        <button
-          type="button"
-          onClick={() => {
-            aoMudar('')
-            campo.current?.focus()
-          }}
-          aria-label="Limpar busca"
-          className={cx(
-            'absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center text-tinta-2 hover:text-tinta lg:w-10',
-            'before:absolute before:inset-0 before:m-auto before:size-9 before:rounded-xs before:transition-colors before:duration-150 hover:before:bg-superficie-2 lg:before:size-8',
-            'focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:outline-offset-2',
-          )}
-        >
-          <X className="relative size-4" aria-hidden />
-        </button>
-      )}
+      <div className="relative min-w-[min(100%,12rem)] flex-1">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 size-[1.125rem] -translate-y-1/2 text-muted-foreground"
+          aria-hidden
+        />
+        <Input
+          ref={campo}
+          id={id}
+          type="search"
+          value={valor}
+          onChange={(e) => aoMudar(e.target.value)}
+          placeholder={placeholder}
+          autoComplete="off"
+          spellCheck={false}
+          className="pr-11 pl-10 [&::-webkit-search-cancel-button]:appearance-none"
+        />
+        {valor && (
+          // O alvo ocupa a altura do campo (44 px no celular, 40 no computador); o quadrado
+          // claro do hover e o anel de foco continuam do tamanho do desenho, no ::before.
+          // O botão some com a busca vazia: o foco volta para o campo em vez de cair na página.
+          <button
+            type="button"
+            onClick={() => {
+              aoMudar('')
+              campo.current?.focus()
+            }}
+            aria-label="Limpar busca"
+            className={cx(
+              'absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center text-muted-foreground hover:text-foreground lg:w-10',
+              'before:absolute before:inset-0 before:m-auto before:size-9 before:rounded-xs before:transition-colors before:duration-150 hover:before:bg-accent lg:before:size-8',
+              'focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:outline-offset-2',
+            )}
+          >
+            <X className="relative size-4" aria-hidden />
+          </button>
+        )}
+      </div>
     </div>
   )
 }

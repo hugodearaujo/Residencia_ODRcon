@@ -21,7 +21,7 @@ export default function Conta() {
           ) : conta.isError ? (
             <ErrorState erro={conta.error} aoTentarDeNovo={() => void conta.refetch()} />
           ) : (
-            <FormDados key={`${conta.data.nome}:${conta.data.telefone ?? ''}`} conta={conta.data} />
+            <FormDados conta={conta.data} />
           )}
         </Section>
         <Section titulo="Trocar senha">
@@ -32,12 +32,28 @@ export default function Conta() {
   )
 }
 
+/** Os campos como o formulário mostra a conta gravada. */
+function valoresDe(conta: ContaUsuario) {
+  return { nome: conta.nome, telefone: conta.telefone ? formatarTelefone(conta.telefone) : '' }
+}
+
 function FormDados({ conta }: { conta: ContaUsuario }) {
   const salvar = useSalvarConta()
   const form = useRef<HTMLFormElement>(null)
   const [nome, setNome] = useState(conta.nome)
-  const [telefone, setTelefone] = useState(conta.telefone ? formatarTelefone(conta.telefone) : '')
+  const [telefone, setTelefone] = useState(valoresDe(conta).telefone)
   const [tentou, setTentou] = useState(false)
+  // O formulário fica montado depois de salvar (o foco continua no botão). Quando a conta muda por
+  // fora (outra aba, o nome no menu), os campos acompanham, se ninguém mexeu neles.
+  const [gravada, setGravada] = useState(conta)
+  if (conta !== gravada) {
+    const antes = valoresDe(gravada)
+    setGravada(conta)
+    if (nome === antes.nome && telefone === antes.telefone) {
+      setNome(valoresDe(conta).nome)
+      setTelefone(valoresDe(conta).telefone)
+    }
+  }
   const servidor = camposDoErro(salvar.error)
   const nomeInvalido = nome.trim().length < 2 || nome.trim().length > 120
   // Só o telefone mudado é validado: o gravado passa como está, como no servidor.
@@ -52,7 +68,16 @@ function FormDados({ conta }: { conta: ContaUsuario }) {
     }
     salvar.mutate(
       { nome: nome.trim(), telefone: telefone.trim() || null },
-      { onSuccess: () => toast({ titulo: 'Seus dados foram salvos' }) },
+      {
+        onSuccess: (salva) => {
+          // Os campos passam a mostrar o que foi gravado (sem espaços sobrando, telefone formatado).
+          setGravada(salva)
+          setNome(valoresDe(salva).nome)
+          setTelefone(valoresDe(salva).telefone)
+          setTentou(false)
+          toast({ titulo: 'Seus dados foram salvos' })
+        },
+      },
     )
   }
 

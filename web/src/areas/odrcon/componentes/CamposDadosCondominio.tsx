@@ -1,9 +1,7 @@
 import { useId, type ReactNode } from 'react'
-import { cn } from 'cn'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/shadcn/card'
 import { DentroDeCartao, Field, Input, Select } from '@/components/ui'
 import { mascararCep } from '@/lib/formato'
-import { CLASSE_CARTAO } from './comum'
 import {
   UFS,
   enderecoSegueRua,
@@ -34,7 +32,7 @@ export function GrupoCampos({
   const idTitulo = useId()
   const idDescricao = useId()
   return (
-    <Card className={cn(CLASSE_CARTAO, className)}>
+    <Card className={className}>
       <CardHeader>
         <CardTitle className="text-lg font-semibold wrap-anywhere text-foreground">
           <h2 id={idTitulo}>{titulo}</h2>

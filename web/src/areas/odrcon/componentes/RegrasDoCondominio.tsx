@@ -23,6 +23,7 @@ import { formatarData } from '@/lib/formato'
 import { ROTULO_TIPO_DOCUMENTO } from '@/lib/rotulos'
 import { AvisoDeErro, CLASSE_LINHA_LISTA, CLASSE_LISTA, camposDoErro, formatarDiaIso } from './comum'
 import { focarPrimeiroCampo, focarPrimeiroErro, useFormularioNoLugar } from '@/lib/foco'
+import { GuardaDeSaida } from './GuardaDeSaida'
 
 const TIPOS: TipoDocumento[] = ['regimento', 'estatuto']
 
@@ -162,6 +163,9 @@ function FormNovaVersao({
   const [tentou, setTentou] = useState(false)
   const servidor = camposDoErro(publicar.error)
   const atual = daVersao(tipo)
+  // Texto mexido e não publicado: sair da página pede confirmação (Cancelar continua descartando).
+  const editado =
+    conteudo.trim() !== (atual?.conteudo ?? '').trim() || (atual !== undefined && titulo.trim() !== atual.titulo.trim())
 
   const erros = {
     titulo: tentou && !titulo.trim() ? 'Informe o título.' : servidor.titulo,
@@ -245,6 +249,11 @@ function FormNovaVersao({
             Cancelar
           </Button>
         </div>
+        <GuardaDeSaida
+          ativa={editado && !publicar.isSuccess}
+          titulo="Sair sem publicar a versão nova?"
+          descricao="O texto que você editou ainda não foi publicado e será descartado."
+        />
       </form>
     </div>
   )

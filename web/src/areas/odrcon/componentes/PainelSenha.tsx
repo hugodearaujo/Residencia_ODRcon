@@ -73,7 +73,7 @@ export function PainelSenha({
           </Button>
         )}
       </div>
-      <ul className="mt-4 flex max-w-[60ch] list-disc flex-col gap-1 pl-5 text-base text-muted-foreground marker:text-fio-controle">
+      <ul className="mt-4 flex max-w-[60ch] list-disc flex-col gap-1 pl-5 text-base text-muted-foreground marker:text-input">
         <li>Envie ao síndico por um canal seguro, como o WhatsApp dele. Não mande por e-mail aberto a outras pessoas.</li>
         <li>Ele entra com o e-mail e esta senha e troca a senha em Minha conta.</li>
         <li className="font-medium text-foreground">Esta senha aparece só agora: anote ou copie antes de sair da página.</li>

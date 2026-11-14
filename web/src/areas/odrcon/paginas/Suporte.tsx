@@ -59,6 +59,8 @@ export default function Suporte() {
     return [...contagem].sort((a, b) => a[1].nome.localeCompare(b[1].nome, 'pt-BR'))
   }, [todos, condominios.data, filtros.condominio])
 
+  const vazia = !consulta.isPending && lista.length === 0
+  const semPendentes = situacao === 'pendentes' && doCondominio.length > 0
   const naoLidos = (todos ?? []).filter((c) => c.naoLido).length
   const atrasados = (todos ?? []).filter((c) => c.status !== 'resolvido' && (c.semRespostaHaHoras ?? 0) >= 48).length
   const pendentes = (todos ?? []).filter((c) => c.status !== 'resolvido').length
@@ -69,13 +71,21 @@ export default function Suporte() {
         titulo="Suporte"
         descricao="Chamados que os síndicos abrem pelo painel. Os não lidos vêm primeiro."
       >
-        {todos && (
+        {todos ? (
           <p className="text-base text-muted-foreground">
             <Resumo valor={naoLidos} texto={naoLidos === 1 ? 'não lido' : 'não lidos'} destaque={naoLidos > 0} />
             {' · '}
             <Resumo valor={atrasados} texto="sem resposta há mais de 48 h" destaque={atrasados > 0} />
             {' · '}
             <Resumo valor={pendentes} texto={pendentes === 1 ? 'pendente' : 'pendentes'} />
+          </p>
+        ) : (
+          // O resumo ainda carregando ocupa o lugar dele, com o mesmo texto (as mesmas quebras de
+          // linha): os filtros não descem quando ele chega.
+          <p aria-hidden className="text-base">
+            <span className="animate-pulse rounded-md box-decoration-clone bg-accent text-transparent">
+              0 não lidos · 0 sem resposta há mais de 48 h · 0 pendentes
+            </span>
           </p>
         )}
       </PageHeader>
@@ -124,12 +134,17 @@ export default function Suporte() {
             </Filtro>
           </div>
 
+          {/* A contagem fica sempre montada (vazia enquanto carrega): um filtro que zera a lista também
+              é anunciado. Sem chamados, o aviso grande diz o mesmo, e ela fica só para leitores de tela. */}
+          <p role="status" className={cx('mb-2 text-sm text-muted-foreground', vazia && 'sr-only')}>
+            {consulta.isPending ? '' : vazia ? (semPendentes ? 'Nenhum chamado pendente' : 'Nenhum chamado com esses filtros') : pluralizar(lista.length, 'chamado', 'chamados')}
+          </p>
           {consulta.isPending ? (
             <div className="rounded-lg border bg-card p-4">
               <SkeletonTexto linhas={5} rotulo="Carregando chamados…" />
             </div>
-          ) : lista.length === 0 ? (
-            situacao === 'pendentes' && doCondominio.length > 0 ? (
+          ) : vazia ? (
+            semPendentes ? (
               <EmptyState
                 icone={CircleCheck}
                 titulo="Nenhum chamado pendente"
@@ -145,12 +160,7 @@ export default function Suporte() {
               />
             )
           ) : (
-            <>
-              <p role="status" className="mb-2 text-sm text-muted-foreground">
-                {pluralizar(lista.length, 'chamado', 'chamados')}
-              </p>
-              <ListaChamados chamados={lista} className={cx(consulta.isPlaceholderData && 'opacity-60')} />
-            </>
+            <ListaChamados chamados={lista} className={cx(consulta.isPlaceholderData && 'opacity-60')} />
           )}
         </>
       )}

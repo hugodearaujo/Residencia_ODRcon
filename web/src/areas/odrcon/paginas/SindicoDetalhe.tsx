@@ -115,7 +115,8 @@ export default function SindicoDetalhe() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] xl:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           <SecaoCondominios sindico={sindico} />
-          <SecaoDados key={`${sindico.userId}:${sindico.nome}:${sindico.telefone ?? ''}`} sindico={sindico} />
+          {/* A chave é só o síndico: salvar não remonta o formulário (o foco fica no botão). */}
+          <SecaoDados key={sindico.userId} sindico={sindico} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <SecaoSituacao sindico={sindico} />
@@ -220,9 +221,10 @@ function SecaoCondominios({ sindico }: { sindico: SindicoLinha }) {
               )}
             >
               <div className="min-w-0">
+                {/* No toque, alvo de 44 px de altura. */}
                 <Link
                   to={`/odrcon/condominios/${c.id}`}
-                  className="font-semibold text-foreground decoration-primary/50 underline-offset-4 hover:underline"
+                  className="max-w-full font-semibold text-foreground decoration-primary/50 underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
                 >
                   <NomeCondominio nome={c.nome} demo={c.demo} compacta="celular" />
                 </Link>
@@ -304,12 +306,28 @@ function SecaoCondominios({ sindico }: { sindico: SindicoLinha }) {
   )
 }
 
+/** Os campos como o formulário mostra o síndico gravado. */
+function valoresDe(sindico: SindicoLinha) {
+  return { nome: sindico.nome, telefone: sindico.telefone ? formatarTelefone(sindico.telefone) : '' }
+}
+
 function SecaoDados({ sindico }: { sindico: SindicoLinha }) {
   const editar = useEditarSindico()
   const form = useRef<HTMLFormElement>(null)
   const [nome, setNome] = useState(sindico.nome)
-  const [telefone, setTelefone] = useState(sindico.telefone ? formatarTelefone(sindico.telefone) : '')
+  const [telefone, setTelefone] = useState(valoresDe(sindico).telefone)
   const [tentou, setTentou] = useState(false)
+  // Quando a lista volta do servidor com o síndico mudado (depois de salvar, ou por fora), os
+  // campos acompanham, se ninguém mexeu neles desde a última versão gravada.
+  const [gravado, setGravado] = useState(valoresDe(sindico))
+  const atual = valoresDe(sindico)
+  if (atual.nome !== gravado.nome || atual.telefone !== gravado.telefone) {
+    setGravado(atual)
+    if (nome === gravado.nome && telefone === gravado.telefone) {
+      setNome(atual.nome)
+      setTelefone(atual.telefone)
+    }
+  }
   const servidor = camposDoErro(editar.error)
   const erroNome = tentou && (nome.trim().length < 2 || nome.trim().length > 120) ? 'Informe o nome (de 2 a 120 caracteres).' : servidor.nome
   // Só o telefone mudado é validado: o gravado passa como está (demonstração usa DDD 00).
@@ -319,6 +337,7 @@ function SecaoDados({ sindico }: { sindico: SindicoLinha }) {
 
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
+    if (!mudou) return
     setTentou(true)
     const nomeOk = nome.trim().length >= 2 && nome.trim().length <= 120
     if (!nomeOk || !telefoneOk) {
@@ -327,7 +346,16 @@ function SecaoDados({ sindico }: { sindico: SindicoLinha }) {
     }
     editar.mutate(
       { userId: sindico.userId, nome: nome.trim(), telefone: telefone.trim() },
-      { onSuccess: () => toast({ titulo: 'Dados do síndico salvos' }) },
+      {
+        onSuccess: (salvo) => {
+          // Os campos passam a mostrar o que foi gravado (sem espaços sobrando, telefone formatado).
+          setGravado(valoresDe(salvo))
+          setNome(valoresDe(salvo).nome)
+          setTelefone(valoresDe(salvo).telefone)
+          setTentou(false)
+          toast({ titulo: 'Dados do síndico salvos' })
+        },
+      },
     )
   }
 
@@ -355,7 +383,15 @@ function SecaoDados({ sindico }: { sindico: SindicoLinha }) {
         </div>
         <AvisoDeErro erro={editar.error} camposVisiveis={['nome', 'telefone']} />
         <div>
-          <Button type="submit" icone={Save} carregando={editar.isPending} disabled={!mudou && !editar.isPending}>
+          {/* Sem mudança o botão fica apagado, mas continua focável (aria-disabled, e não disabled): logo
+              depois de salvar o foco está nele, e um botão desabilitado jogaria o foco para a página. */}
+          <Button
+            type="submit"
+            icone={Save}
+            carregando={editar.isPending}
+            aria-disabled={(!mudou && !editar.isPending) || undefined}
+            className="aria-disabled:not-aria-busy:cursor-not-allowed aria-disabled:not-aria-busy:opacity-50"
+          >
             Salvar alterações
           </Button>
         </div>

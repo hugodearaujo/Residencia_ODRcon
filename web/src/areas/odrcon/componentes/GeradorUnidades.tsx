@@ -95,7 +95,7 @@ export function CamposGerador({ valor, aoMudar, resultado, mostrarFaltando, erro
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
-        <span id={idModo} className="text-base font-medium text-tinta">
+        <span id={idModo} className="text-base font-medium text-foreground">
           Como são as unidades
         </span>
         <SegmentedControl
@@ -109,7 +109,7 @@ export function CamposGerador({ valor, aoMudar, resultado, mostrarFaltando, erro
 
       {valor.modo === 'TORRES' && (
         <>
-          <p className="-mt-1 text-base text-tinta-2">
+          <p className="-mt-1 text-base text-muted-foreground">
             Gera 101, 102… em cada andar. Com blocos, A-101, A-102… e B-101, B-102…
           </p>
           <EscolhaQuantidade
@@ -152,7 +152,7 @@ export function CamposGerador({ valor, aoMudar, resultado, mostrarFaltando, erro
 
       {valor.modo === 'CASAS' && (
         <>
-          <p className="-mt-1 text-base text-tinta-2">Cada casa vira uma unidade: Casa 1, Casa 2…</p>
+          <p className="-mt-1 text-base text-muted-foreground">Cada casa vira uma unidade: Casa 1, Casa 2…</p>
           <EscolhaQuantidade
             rotulo="Casas"
             opcoes={OPCOES_CASAS}
@@ -216,7 +216,7 @@ export function CamposGerador({ valor, aoMudar, resultado, mostrarFaltando, erro
 
 function MensagemErro({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="flex items-start gap-1.5 text-sm font-medium text-critico">
+    <p id={id} className="flex items-start gap-1.5 text-sm font-medium text-destructive">
       <CircleAlert className="mt-px size-4 shrink-0" aria-hidden />
       <span>{children}</span>
     </p>
@@ -256,7 +256,7 @@ function EscolhaQuantidade({
   const outro = escolha === OUTRO
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-base font-medium text-tinta">{rotulo}</span>
+      <span className="text-base font-medium text-foreground">{rotulo}</span>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <SegmentedControl
           rotulo={rotulo}
@@ -267,7 +267,7 @@ function EscolhaQuantidade({
           descritoPor={erro && !outro ? idErro : undefined}
         />
         {outro && (
-          <label className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-tinta">
+          <label className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-foreground">
             <span className="block w-20">
               <Input
                 value={digitada}
@@ -282,7 +282,7 @@ function EscolhaQuantidade({
               />
             </span>
             <span aria-hidden>{palavra}</span>
-            <span id={idLimite} className="text-sm text-tinta-2">
+            <span id={idLimite} className="text-sm text-muted-foreground">
               até {formatarNumero(maximo)}
             </span>
           </label>
@@ -340,18 +340,18 @@ function CaixasDeNome({
 
   return (
     <div role="group" aria-labelledby={idTitulo} aria-describedby={cx(idAjuda, erro && idErro)} className="flex flex-col gap-1.5">
-      <p id={idTitulo} className="text-base font-medium text-tinta">
+      <p id={idTitulo} className="text-base font-medium text-foreground">
         {titulo}
-        <span className="font-normal text-tinta-2"> (opcional)</span>
+        <span className="font-normal text-muted-foreground"> (opcional)</span>
       </p>
-      <p id={idAjuda} className="-mt-0.5 text-sm text-tinta-2">
+      <p id={idAjuda} className="-mt-0.5 text-sm text-muted-foreground">
         {ajuda}
       </p>
       <div
         className={cx(
           'grid grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] gap-2',
           // A altura corta a 8ª linha no meio: dá para ver que a lista continua.
-          rolagem && 'max-h-[24rem] overflow-y-auto overscroll-contain rounded-md border border-fio p-2',
+          rolagem && 'max-h-[24rem] overflow-y-auto overscroll-contain rounded-md border border-border p-2',
         )}
       >
         {Array.from({ length: quantidade }, (_, i) => (
@@ -398,13 +398,13 @@ const CaixaNome = memo(function CaixaNome({
   return (
     <label
       className={cx(
-        'flex min-h-11 cursor-text items-center rounded-sm border bg-superficie transition-[border-color] duration-150 lg:min-h-10',
-        // O anel colado e o fio `marca` ficam na caixa inteira (prefixo e campo), como nos outros campos.
-        'has-[:focus-visible]:border-marca has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-0',
-        invalida ? 'border-critico has-[:focus-visible]:border-critico' : 'border-fio-controle hover:border-tinta-2',
+        'flex min-h-11 cursor-text items-center rounded-sm border bg-card transition-[border-color] duration-150 lg:min-h-10',
+        // O anel colado e o fio `ring` ficam na caixa inteira (prefixo e campo), como nos outros campos.
+        'has-[:focus-visible]:border-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-0',
+        invalida ? 'border-destructive has-[:focus-visible]:border-destructive' : 'border-input hover:border-muted-foreground',
       )}
     >
-      <span aria-hidden className="shrink-0 pr-1.5 pl-3 text-sm text-tinta-2 select-none">
+      <span aria-hidden className="shrink-0 pr-1.5 pl-3 text-sm text-muted-foreground select-none">
         {prefixo}
       </span>
       <input
@@ -418,7 +418,7 @@ const CaixaNome = memo(function CaixaNome({
         autoCapitalize="characters"
         autoComplete="off"
         spellCheck={false}
-        className="placa-numero w-full min-w-0 bg-transparent py-2 pr-3 text-lg text-tinta uppercase placeholder:font-normal focus-visible:outline-none lg:text-base"
+        className="placa-numero w-full min-w-0 bg-transparent py-2 pr-3 text-lg text-foreground uppercase placeholder:font-normal focus-visible:outline-none lg:text-base"
       />
     </label>
   )
@@ -476,7 +476,7 @@ export function PreviaUnidades({
       {nomes.length === 0 ? (
         // Estado vazio sem a moldura tracejada: o cartão já é a moldura (nunca painel dentro de cartão).
         <div className="flex flex-col items-center gap-2 pt-3 pb-2 text-center">
-          <Building2 className="size-6 text-tinta-3" strokeWidth={1.75} aria-hidden />
+          <Building2 className="size-6 text-muted-foreground" strokeWidth={1.75} aria-hidden />
           <div className="flex max-w-[52ch] flex-col gap-1">
             <p className="text-base font-semibold text-foreground">
               {comErro ? 'Falta acertar as unidades' : 'O prédio aparece aqui'}

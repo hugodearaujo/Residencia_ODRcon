@@ -120,17 +120,20 @@ export function UnidadesDoCondominio({ condominioId, id, className }: { condomin
       ) : (
         <>
           {lista.length > LIMITE && (
-            <CampoBusca
-              rotulo="Buscar unidade"
-              placeholder="Buscar unidade"
-              valor={busca}
-              aoMudar={setBusca}
-              className="mb-3 sm:w-72"
-            />
+            <>
+              <CampoBusca rotulo="Buscar unidade" valor={busca} aoMudar={setBusca} className="mb-2 sm:w-80" />
+              {/* Sempre montada: cada letra da busca anuncia quantas unidades ficaram (e quando nenhuma). */}
+              <p role="status" className={cx('text-sm text-muted-foreground', busca ? 'mb-3' : 'sr-only')}>
+                {busca
+                  ? filtradas.length > 0
+                    ? `${pluralizar(filtradas.length, 'unidade', 'unidades')} com “${busca}”`
+                    : `Nenhuma unidade com “${busca}”`
+                  : ''}
+              </p>
+            </>
           )}
-          {filtradas.length === 0 ? (
-            <p className="py-3 text-base text-tinta-2">Nenhuma unidade com “{busca}”.</p>
-          ) : (
+          {/* Busca sem resultado: a contagem acima já diz "Nenhuma unidade com …". */}
+          {filtradas.length === 0 ? null : (
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(7.75rem,1fr))] gap-1.5" aria-label="Unidades cadastradas">
               {visiveis.map((u, i) => (
                 <li
@@ -140,7 +143,7 @@ export function UnidadesDoCondominio({ condominioId, id, className }: { condomin
                   title={`${u.nome}: ${textoUnidade(u)}`}
                   className={cx(
                     'flex min-h-9 items-center gap-2 rounded-sm border px-2.5',
-                    u.ativa ? 'border-fio bg-superficie' : 'border-dashed border-fio-controle',
+                    u.ativa ? 'border-border bg-card' : 'border-dashed border-input',
                     u.nome.length > 9 && 'col-span-2',
                   )}
                 >
@@ -148,11 +151,11 @@ export function UnidadesDoCondominio({ condominioId, id, className }: { condomin
                     aria-hidden
                     className={cx(
                       'size-2.5 shrink-0 rounded-[1px]',
-                      !u.ativa ? 'border border-fio-controle' : u.moradores > 0 ? 'bg-luz' : 'bg-janela-apagada',
+                      !u.ativa ? 'border border-input' : u.moradores > 0 ? 'bg-luz' : 'bg-janela-apagada',
                     )}
                   />
-                  <span className={cx('placa-numero min-w-0 truncate', !u.ativa && 'text-tinta-2 line-through')}>{u.nome}</span>
-                  <span className="ml-auto text-sm text-tinta-2 tabular-nums" aria-hidden>
+                  <span className={cx('placa-numero min-w-0 truncate', !u.ativa && 'text-muted-foreground line-through')}>{u.nome}</span>
+                  <span className="ml-auto text-sm text-muted-foreground tabular-nums" aria-hidden>
                     {u.ativa && u.moradores > 0 ? u.moradores : ''}
                   </span>
                   <span className="sr-only">: {textoUnidade(u)}</span>
@@ -165,7 +168,7 @@ export function UnidadesDoCondominio({ condominioId, id, className }: { condomin
               Mostrar todas as {formatarNumero(filtradas.length)} unidades
             </Button>
           )}
-          <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-tinta-2">
+          <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden className="size-2.5 rounded-[1px] bg-luz" /> com morador (o número diz quantos)
             </span>
@@ -262,14 +265,14 @@ function FormAcrescentar({
           }}
         />
         {resultado.nomes.length > 0 && (
-          <div className="text-base text-tinta-2" aria-live="polite">
+          <div className="text-base text-muted-foreground" aria-live="polite">
             <p>
-              <strong className="font-semibold text-tinta">{pluralizar(novas.length, 'unidade nova', 'unidades novas')}</strong>
+              <strong className="font-semibold text-foreground">{pluralizar(novas.length, 'unidade nova', 'unidades novas')}</strong>
               {jaExistem > 0 && ` · ${pluralizar(jaExistem, 'já existe e fica como está', 'já existem e ficam como estão')}`}
               {reativadas > 0 && ` · ${pluralizar(reativadas, 'desativada volta a valer', 'desativadas voltam a valer')}`}
             </p>
             {novas.length > 0 && <p className="mt-1 text-sm [overflow-wrap:break-word]">{amostraNomes(novas)}</p>}
-            {tentou && nadaNovo && <p className="mt-1 font-medium text-critico">Todas essas unidades já existem.</p>}
+            {tentou && nadaNovo && <p className="mt-1 font-medium text-destructive">Todas essas unidades já existem.</p>}
           </div>
         )}
         <AvisoDeErro

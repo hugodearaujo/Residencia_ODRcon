@@ -5,7 +5,7 @@ import { useCondominios, useCriarSindico } from '@/api/odrcon'
 import type { SindicoCriado } from '@/api/tipos'
 import { Card, CardContent } from '@/components/shadcn/card'
 import { Button, ButtonLink, Callout, DentroDeCartao, Field, Input, PageHeader, Select } from '@/components/ui'
-import { AvisoDeErro, CLASSE_CARTAO, EmailQuebravel, camposDoErro } from '../componentes/comum'
+import { AvisoDeErro, EmailQuebravel, camposDoErro } from '../componentes/comum'
 import { emailValido, mascararTelefoneBr, telefoneValido } from '../componentes/dadosCondominio'
 import { focarPrimeiroErro } from '@/lib/foco'
 import { PainelSenha, mensagemDeAcesso } from '../componentes/PainelSenha'
@@ -114,7 +114,7 @@ function Formulario({
       />
       {/* Os campos num cartão (um grupo só: o título é o da página); os botões no chão, embaixo. */}
       <form ref={form} onSubmit={enviar} noValidate className="flex max-w-[36rem] flex-col gap-6">
-        <Card className={CLASSE_CARTAO}>
+        <Card>
           <CardContent className="flex min-w-0 flex-col gap-5">
             <DentroDeCartao>
               <Field rotulo="Nome" erro={erros.nome}>

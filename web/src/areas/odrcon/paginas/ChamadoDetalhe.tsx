@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, CircleCheck, Headset, LifeBuoy, RotateCcw, Send } from 'lucide-react'
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { cn } from 'cn'
 import { eApiError, mensagemDeErro } from '@/api/http'
@@ -31,6 +31,7 @@ import {
   camposDoErro,
   textoLocal,
 } from '../componentes/comum'
+import { GuardaDeSaida } from '../componentes/GuardaDeSaida'
 import { SemResposta } from '../componentes/ListaChamados'
 
 export default function ChamadoDetalhe() {
@@ -137,7 +138,7 @@ function Mensagem({ mensagem: m }: { mensagem: MensagemChamado }) {
       className={cn(
         // Numa coluna estreita com a letra grande, a data quebra em qualquer ponto em vez de vazar do balão.
         'rounded-lg px-3 py-2.5 wrap-anywhere sm:px-4 sm:py-3',
-        daOdrcon ? 'bg-marca-fundo/70 sm:ml-12' : 'bg-muted sm:mr-12',
+        daOdrcon ? 'bg-primary/10 sm:ml-12' : 'bg-muted sm:mr-12',
       )}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -209,6 +210,11 @@ function Resposta({ chamado, className }: { chamado: Chamado; className?: string
           Enviar resposta
         </Button>
       </div>
+      <GuardaDeSaida
+        ativa={texto.trim().length > 0}
+        titulo="Sair sem enviar a resposta?"
+        descricao="A resposta que você escreveu ainda não foi enviada ao síndico e será descartada."
+      />
     </form>
   )
 }
@@ -229,20 +235,35 @@ function Lateral({ chamado }: { chamado: Chamado }) {
   const sindico = sindicos.data?.find((s) => s.email.toLowerCase() === chamado.abertoPor.email.toLowerCase())
   const local = textoLocal(chamado.condominio.cidade, chamado.condominio.uf)
 
-  const mudar = (status: StatusChamado) =>
+  // O botão usado sai com a situação velha ("Marcar como resolvido" vira "Reabrir chamado"): o foco
+  // vai para o primeiro botão da situação nova, em vez de cair no começo da página.
+  const acoes = useRef<HTMLDivElement>(null)
+  const focarAcao = useRef(false)
+  useEffect(() => {
+    if (!focarAcao.current) return
+    focarAcao.current = false
+    acoes.current?.querySelector('button')?.focus()
+  }, [chamado.status])
+
+  const mudar = (status: StatusChamado) => {
+    focarAcao.current = true
     alterar.mutate(
       { id: chamado.id, status },
       {
         onSuccess: (c) => toast({ titulo: `Chamado ${ROTULO_STATUS_CHAMADO[c.status].toLowerCase()}` }),
-        onError: (e) => toast({ titulo: 'Não foi possível mudar a situação', descricao: mensagemDeErro(e), tom: 'erro' }),
+        onError: (e) => {
+          focarAcao.current = false
+          toast({ titulo: 'Não foi possível mudar a situação', descricao: mensagemDeErro(e), tom: 'erro' })
+        },
       },
     )
+  }
 
   return (
     <aside aria-label="Detalhes do chamado" className="flex min-w-0 flex-col gap-6">
       <Section titulo="Situação">
         <StatusChamadoBadge status={chamado.status} />
-        <div className="mt-4 flex flex-col gap-2">
+        <div ref={acoes} className="mt-4 flex flex-col gap-2">
           {ACOES[chamado.status].map((acao) => (
             <Button
               key={acao.para}
@@ -271,7 +292,7 @@ function Lateral({ chamado }: { chamado: Chamado }) {
         <p>
           <Link
             to={`/odrcon/condominios/${chamado.condominio.id}`}
-            className="font-semibold text-marca decoration-marca/40 underline-offset-4 hover:underline pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+            className="font-semibold text-primary decoration-primary/40 underline-offset-4 hover:underline pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center"
           >
             {/* Lateral estreita: a marca de demonstração fica só no ícone. No toque, alvo de 44px. */}
             <NomeCondominio nome={chamado.condominio.nome} demo={chamado.condominio.demo} compacta />
@@ -281,10 +302,11 @@ function Lateral({ chamado }: { chamado: Chamado }) {
 
         <h3 className="mt-5 text-base font-semibold text-foreground">Quem abriu</h3>
         <p className="mt-1 text-base text-foreground">{chamado.abertoPor.nome}</p>
+        {/* No toque, o e-mail e "Ver o síndico" têm 44 px de alvo, como o link do condomínio acima. */}
         <p className="text-sm">
           <a
             href={`mailto:${chamado.abertoPor.email}`}
-            className="font-medium text-marca underline decoration-marca/40 underline-offset-[0.2em] hover:decoration-marca"
+            className="max-w-full rounded-xs font-medium text-primary underline decoration-primary/60 underline-offset-4 transition-colors hover:decoration-primary pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
           >
             <EmailQuebravel email={chamado.abertoPor.email} />
           </a>
@@ -292,7 +314,12 @@ function Lateral({ chamado }: { chamado: Chamado }) {
         {sindico?.telefone && <p className="text-sm text-muted-foreground">{formatarTelefone(sindico.telefone)}</p>}
         {sindico && (
           <p className="mt-2 text-sm">
-            <TextLink to={`/odrcon/sindicos/${sindico.userId}`}>Ver o síndico</TextLink>
+            <TextLink
+              to={`/odrcon/sindicos/${sindico.userId}`}
+              className="pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+            >
+              Ver o síndico
+            </TextLink>
           </p>
         )}
 
