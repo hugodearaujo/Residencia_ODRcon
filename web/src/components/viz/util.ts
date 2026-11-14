@@ -1,7 +1,7 @@
 // Utilitários das visualizações: medida do contêiner, "acender" na chegada dos dados,
 // medida de texto para gráficos em SVG e rótulos de unidade.
 
-import { useCallback, useEffect, useState, type RefCallback } from 'react'
+import { useCallback, useEffect, useState, type RefCallback, type RefObject } from 'react'
 import type { Area, UnidadePredio } from '@/api/tipos'
 import { formatarNumero, pluralizar } from '@/lib/formato'
 
@@ -39,6 +39,77 @@ export function useAcender(): boolean {
     }
   }, [])
   return acesa
+}
+
+// ───────────── Molduras que rolam de lado (fachada, rua) ─────────────
+
+/**
+ * Marca na moldura de que lado ainda há o que ver: data-rolada (há mais à esquerda) e data-fim
+ * (não há mais à direita). O viz.css usa as marcas para apagar o esfumado do lado vazio.
+ */
+export function marcarRolagem(el: HTMLElement): void {
+  el.toggleAttribute('data-rolada', el.scrollLeft > 0.5)
+  el.toggleAttribute('data-fim', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1)
+}
+
+/**
+ * Ref para a moldura e se o conteúdo dela passa da largura (rola de lado). Remede quando a
+ * moldura ou o conteúdo mudam de tamanho (tela, letra, dados) e mantém as marcas de marcarRolagem.
+ */
+export function useRolagemLateral<T extends HTMLElement>(): [RefCallback<T>, boolean] {
+  const [rola, setRola] = useState(false)
+  const ref = useCallback<RefCallback<T>>((el) => {
+    if (!el) return
+    const medir = () => {
+      setRola(el.scrollWidth > el.clientWidth + 1)
+      marcarRolagem(el)
+    }
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    if (el.firstElementChild) observador.observe(el.firstElementChild)
+    return () => observador.disconnect()
+  }, [])
+  return [ref, rola]
+}
+
+/** Um ref só para vários (callbacks com limpeza e objetos). Memorize o resultado (useMemo). */
+export function juntarRefs<T>(...refs: (RefCallback<T> | RefObject<T | null> | undefined)[]): RefCallback<T> {
+  return (el) => {
+    const limpezas: (() => void)[] = []
+    for (const r of refs) {
+      if (typeof r === 'function') {
+        const limpar = r(el)
+        if (typeof limpar === 'function') limpezas.push(limpar)
+      } else if (r) r.current = el
+    }
+    return () => {
+      for (const r of refs) if (r && typeof r !== 'function') r.current = null
+      for (const limpar of limpezas) limpar()
+    }
+  }
+}
+
+/**
+ * Com o foco num item de uma moldura que rola de lado: se ele ficou cortado, sob o esfumado ou
+ * sob o que fica preso à esquerda (`inicio` e `fim`, em px), rola só o bastante para ele aparecer
+ * inteiro. O Chrome centraliza o item escondido, mas não mexe no que está só em parte fora.
+ */
+export function mostrarFocado(moldura: HTMLElement, alvo: Element, inicio: number, fim: number): void {
+  if (moldura.scrollWidth <= moldura.clientWidth + 1) return
+  const caixa = moldura.getBoundingClientRect()
+  const item = alvo.getBoundingClientRect()
+  let delta = 0
+  if (item.left < caixa.left + inicio) delta = item.left - caixa.left - inicio
+  else if (item.right > caixa.right - fim) delta = Math.min(item.right - caixa.right + fim, item.left - caixa.left - inicio)
+  if (Math.abs(delta) >= 1) moldura.scrollBy({ left: delta, behavior: comportamentoDeRolagem() })
+}
+
+/** "smooth", ou "auto" para quem pediu menos movimento ao sistema. */
+export function comportamentoDeRolagem(): ScrollBehavior {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? 'auto'
+    : 'smooth'
 }
 
 /** Muda de valor quando as fontes da página terminam de carregar (para remedir textos). */
@@ -205,6 +276,11 @@ export function numeroCasa(nome: string): string {
 
 export function textoComVoce(area: Area): string {
   return area === 'sindico' ? 'caso aguardando você' : 'caso aguardando o síndico'
+}
+
+/** "2 casos aguardando você" (síndico) · "1 caso aguardando o síndico" (ODRCon). */
+export function textoCasosComVoce(n: number, area: Area): string {
+  return `${pluralizar(n, 'caso aguardando', 'casos aguardando')} ${area === 'sindico' ? 'você' : 'o síndico'}`
 }
 
 /** "Apto 1203: 2 moradores, em diálogo (1 em andamento)" */

@@ -2,8 +2,12 @@
 // Uma cor só por padrão; `tom` usa os passos de estado quando a cor significa situação.
 // Valor sempre visível na ponta: os passos claros (pendente) ficam abaixo de 3:1 e o
 // número escrito é o que garante a leitura.
+// A escala não exagera números pequenos: vai pelo menos até `escalaMinima` (10), então um caso
+// só nunca vira uma barra da largura toda. Com uma categoria só não há o que comparar e não há
+// barra: fica o número, no par rótulo · · · valor das outras contagens da página.
 
 import type { CSSProperties } from 'react'
+import { DescriptionList } from '@/components/ui/DescriptionList'
 import type { Tom } from '@/lib/rotulos'
 import { formatarNumero, formatarPercentual } from '@/lib/formato'
 import { cx } from '@/lib/cx'
@@ -31,6 +35,8 @@ export interface BarrasCategoriaProps {
   unidade?: [singular: string, plural: string]
   /** Texto quando não há itens ou todos são zero. */
   vazio?: string
+  /** A barra cheia vale pelo menos isto (padrão 10): valores pequenos ficam com barras curtas. */
+  escalaMinima?: number
   className?: string
 }
 
@@ -51,6 +57,7 @@ export function BarrasCategoria({
   mostrarPercentual = false,
   unidade = ['caso', 'casos'],
   vazio = 'Nenhum registro no período.',
+  escalaMinima = 10,
   className,
 }: BarrasCategoriaProps) {
   const lista = ordenar ? [...itens].sort((a, b) => b.valor - a.valor) : itens
@@ -61,6 +68,30 @@ export function BarrasCategoria({
     return (
       <figure className={cx('vz-grafico', className)}>
         <p className="vz-grafico-vazio">{vazio}</p>
+      </figure>
+    )
+  }
+
+  // Uma categoria só: uma barra sozinha não compara nada e, cheia, exageraria. Fica o número.
+  if (lista.length === 1) {
+    const [item] = lista
+    return (
+      <figure className={cx('vz-grafico', className)} aria-label={titulo}>
+        <DescriptionList
+          variante="pontilhada"
+          itens={[
+            {
+              id: item.chave ?? item.rotulo,
+              termo: item.rotulo,
+              valor: (
+                <>
+                  {formatarNumero(item.valor)}
+                  <span className="vz-oculto"> {nome(item.valor)}</span>
+                </>
+              ),
+            },
+          ]}
+        />
       </figure>
     )
   }
@@ -96,7 +127,7 @@ export function BarrasCategoria({
 
   return (
     <figure className={cx('vz-grafico', className)}>
-      <BarrasHorizontais linhas={linhas} rotuloAcessivel={resumo} />
+      <BarrasHorizontais linhas={linhas} rotuloAcessivel={resumo} maximo={escalaMinima} />
       <TabelaDados
         legenda={titulo}
         colunas={['Categoria', 'Quantidade', 'Parte do total']}

@@ -18,6 +18,7 @@ import {
   predioMisto,
   predioMuitosComVoce,
   predioTorres,
+  predioTresBlocos,
   predioVazio,
   serieOitoMesesViradaDeAno,
   serieSeisMeses,
@@ -160,6 +161,7 @@ function IndicadoresOdrcon() {
 
 export default function Galeria() {
   const torres = useMemo(predioTorres, [])
+  const tresBlocos = useMemo(predioTresBlocos, [])
   const muitosComVoce = useMemo(predioMuitosComVoce, [])
   const casas = useMemo(predioCasas, [])
   const misto = useMemo(predioMisto, [])
@@ -194,11 +196,19 @@ export default function Galeria() {
         <div className="grid grid-cols-1 gap-4 min-[24rem]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
           <IndicadoresOdrcon />
         </div>
+        {/* Os cinco do detalhe do condomínio: dois sem variação nem detalhe fecham no número. */}
+        <div className="grid grid-cols-1 gap-4 min-[24rem]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
+          <Indicador rotulo="Adesão" valor={0.88} formato="percentual" detalhe="158 de 180 unidades com morador" />
+          <Indicador rotulo="Diálogos em 30 dias" valor={25} detalhe="13,9 por 100 unidades" />
+          <Indicador rotulo="Acordo em 90 dias" valor={0.84} formato="percentual" />
+          <Indicador rotulo="Aguardando o síndico" valor={3} melhorQuando="menor" detalhe="Síndico acessou agora" />
+          <Indicador rotulo="Chamados abertos" valor={2} melhorQuando="menor" />
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <IndicadorEsqueleto />
           <IndicadorEsqueleto />
           <IndicadorEsqueleto linhasRodape={2} />
-          <IndicadorEsqueleto />
+          <IndicadorEsqueleto linhasRodape={0} />
         </div>
         <Par>
           <Quadro
@@ -301,6 +311,17 @@ export default function Galeria() {
             <Fachada predio={torres} compacta area="odrcon" />
           </Quadro>
         </Par>
+        <Par>
+          <Quadro
+            titulo="Três blocos"
+            descricao="Casos com o síndico só nos blocos B e C. Na coluna estreita, a fachada abre no bloco B."
+          >
+            <Fachada predio={tresBlocos} />
+          </Quadro>
+          <Quadro titulo="Três blocos no celular" estreito>
+            <Fachada predio={tresBlocos} />
+          </Quadro>
+        </Par>
       </Grupo>
 
       <Grupo titulo="Fachada: casas e unidades fora do padrão">
@@ -401,6 +422,26 @@ export default function Galeria() {
           </Quadro>
           <Quadro titulo="Categorias vazias" estreito>
             <BarrasCategoria titulo="Casos críticos por categoria" itens={[]} vazio="Nenhum caso crítico no período." />
+          </Quadro>
+        </Par>
+        <Par>
+          <Quadro
+            titulo="Poucos casos"
+            descricao="Dois e um: a barra cheia vale pelo menos 10, então nenhuma ocupa a largura toda."
+          >
+            <BarrasCategoria
+              titulo="Casos críticos por categoria"
+              itens={[
+                { rotulo: rotuloCategoriaCritico('violencia'), valor: 2 },
+                { rotulo: rotuloCategoriaCritico('risco'), valor: 1 },
+              ]}
+            />
+          </Quadro>
+          <Quadro titulo="Uma categoria só" descricao="Sem barra: fica o número." estreito>
+            <BarrasCategoria
+              titulo="Casos críticos por categoria"
+              itens={[{ rotulo: rotuloCategoriaCritico('violencia'), valor: 1 }]}
+            />
           </Quadro>
         </Par>
       </Grupo>

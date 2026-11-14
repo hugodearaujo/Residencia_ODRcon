@@ -4,6 +4,9 @@
 // Embaixo de cada prédio, o nome curto (sem "Condomínio Residencial") em até duas linhas,
 // sem cortar palavra, com o frasco tracejado da demonstração colado à última palavra; o nome
 // inteiro fica na dica e no rótulo acessível (que começa pelo que está escrito embaixo).
+// A largura dos prédios conta com a dos nomes: a rua só rola quando nem com os prédios mais
+// estreitos ela cabe, e aí a borda esfuma do lado em que há mais e a moldura recebe o foco
+// (as setas rolam) com um nome que diz isso.
 // Com `linkPara`, cada prédio é um link de verdade (abre em outra aba).
 
 import { FlaskConical } from 'lucide-react'
@@ -13,7 +16,18 @@ import type { CondominioLinha } from '@/api/tipos'
 import { formatarNumero, formatarPercentual, nomeCurto, pluralizar } from '@/lib/formato'
 import { cx } from '@/lib/cx'
 import { Dica, useDica, type GatilhosDica } from './Dica'
-import { limitar, medirTexto, pxDeRem, useAcender, useFontesProntas, useLargura } from './util'
+import {
+  juntarRefs,
+  limitar,
+  marcarRolagem,
+  medirTexto,
+  mostrarFocado,
+  pxDeRem,
+  useAcender,
+  useFontesProntas,
+  useLargura,
+  useRolagemLateral,
+} from './util'
 import './viz.css'
 
 export interface RuaDePrediosProps {
@@ -40,8 +54,19 @@ interface Geometria {
 const MASTRO = 22
 /** Corpo do nome do prédio em rem (o mesmo de .vz-predio-nome no viz.css). */
 const CORPO_NOME = 0.8125
+/** Corpo da linha da adesão em rem (.vz-predio-adesao), que não quebra. */
+const CORPO_ADESAO = 0.75
 /** Frasco da demonstração e o vão até a palavra, em px (.vz-marca-demo: 4 + 1 + 4 + 12 + 4 + 1). */
 const MARCA_DEMO = 26
+/** Folga lateral de cada prédio (.vz-predio: 7 px de cada lado) e da rua (.vz-rua-lista: 6 px). */
+const FOLGA_PREDIO = 14
+const FOLGA_RUA = 12
+const LARGURA_MIN = 46
+const LARGURA_MAX = 76
+/** O texto embaixo do prédio nunca fica mais estreito que isto. */
+const TEXTO_MIN = 76
+/** O prédio focado fica a esta distância das bordas da rua que rola (o esfumado tem até 40 px). */
+const FOCO_BORDA = 40
 
 /**
  * Menor largura em que o nome cabe em duas linhas sem quebrar palavra: a melhor divisão
@@ -60,27 +85,64 @@ function larguraEmDuasLinhas(nome: string, tamanho: number, extra = 0): number {
   return melhor
 }
 
-function calcularGeometria(lista: CondominioLinha[], largura: number): Geometria {
-  const n = Math.max(1, lista.length)
+/**
+ * Largura dos prédios: a maior (até 76 px) em que a rua inteira cabe na moldura, contando o
+ * texto embaixo de cada prédio, que pode pedir mais que o prédio (o nome em duas linhas sem
+ * cortar palavra, a adesão numa linha). Se nem com 46 px ela cabe, a rua rola de lado.
+ */
+function calcularGeometria(
+  lista: CondominioLinha[],
+  largura: number,
+  textos: Map<string, { minima: number }>,
+): Geometria {
   const medida = largura > 0 ? largura : 960
-  const larguraPredio = limitar(Math.floor((medida - 12) / n) - 24, 46, 76)
   const alturaMaxima = medida < 640 ? 148 : 188
+  const larguraDaRua = (predio: number) => {
+    const texto = Math.max(predio + 10, TEXTO_MIN)
+    return lista.reduce((soma, c) => soma + FOLGA_PREDIO + Math.max(texto, textos.get(c.id)?.minima ?? 0), FOLGA_RUA)
+  }
+  let larguraPredio = LARGURA_MIN
+  for (let l = LARGURA_MAX; l > LARGURA_MIN; l--) {
+    if (larguraDaRua(l) <= medida) {
+      larguraPredio = l
+      break
+    }
+  }
   return {
     larguraPredio,
     alturaMaxima,
     alturaMinima: 46,
     maiorCondominio: Math.max(1, ...lista.map((c) => c.unidades)),
     alturaSvg: alturaMaxima + MASTRO,
-    larguraTexto: Math.max(larguraPredio + 10, 76),
+    larguraTexto: Math.max(larguraPredio + 10, TEXTO_MIN),
   }
 }
 
 export function RuaDePredios({ condominios, linkPara, aoSelecionar, className }: RuaDePrediosProps) {
   const [medir, largura] = useLargura<HTMLDivElement>()
+  const [medirRolagem, rola] = useRolagemLateral<HTMLDivElement>()
+  const refRua = useMemo(() => juntarRefs(medir, medirRolagem), [medir, medirRolagem])
   const dica = useDica<CondominioLinha>()
   const acesa = useAcender()
   const fontes = useFontesProntas()
-  const geometria = useMemo(() => calcularGeometria(condominios, largura), [condominios, largura])
+  // O texto de cada prédio: o nome curto e a menor largura em que ele cabe em duas linhas (com o
+  // frasco) e a adesão numa linha só, remedidos quando a Archivo termina de carregar.
+  const textos = useMemo(() => {
+    void fontes
+    const nome = pxDeRem(CORPO_NOME)
+    const adesao = pxDeRem(CORPO_ADESAO)
+    return new Map(
+      condominios.map((c) => {
+        const curto = nomeCurto(c.nome)
+        const minima = Math.max(
+          Math.ceil(larguraEmDuasLinhas(curto, nome, c.demo ? MARCA_DEMO : 0)) + 2,
+          Math.ceil(medirTexto(textoAdesao(c), adesao)) + 2,
+        )
+        return [c.id, { curto, minima }]
+      }),
+    )
+  }, [condominios, fontes])
+  const geometria = useMemo(() => calcularGeometria(condominios, largura, textos), [condominios, largura, textos])
   // Os prédios são memorizados (abrir a dica não redesenha a rua): recebem só valores estáveis.
   const { gatilhos } = dica
   const aoSelecionarRef = useRef(aoSelecionar)
@@ -88,20 +150,14 @@ export function RuaDePredios({ condominios, linkPara, aoSelecionar, className }:
     aoSelecionarRef.current = aoSelecionar
   })
   const selecionar = useCallback((id: string) => aoSelecionarRef.current?.(id), [])
-  // Largura do nome de cada prédio: a da rua ou, se o nome curto não couber em duas linhas
-  // nela, a menor que caiba (remedida quando a Archivo termina de carregar).
-  const nomes = useMemo(() => {
-    void fontes
-    const tamanho = pxDeRem(CORPO_NOME)
-    return new Map(
-      condominios.map((c) => {
-        const curto = nomeCurto(c.nome)
-        const minima = larguraEmDuasLinhas(curto, tamanho, c.demo ? MARCA_DEMO : 0)
-        const largura = Math.max(geometria.larguraTexto, Math.ceil(minima) + 2)
-        return [c.id, { curto, largura }]
-      }),
-    )
-  }, [condominios, geometria.larguraTexto, fontes])
+  // Largura do texto de cada prédio: a da rua ou, se o texto não couber nela, a menor que caiba.
+  const nomes = useMemo(
+    () =>
+      new Map(
+        [...textos].map(([id, t]) => [id, { curto: t.curto, largura: Math.max(geometria.larguraTexto, t.minima) }]),
+      ),
+    [textos, geometria.larguraTexto],
+  )
 
   if (condominios.length === 0) {
     return <p className={cx('vz-vazio-texto', className)}>Nenhum condomínio na carteira ainda.</p>
@@ -114,7 +170,24 @@ export function RuaDePredios({ condominios, linkPara, aoSelecionar, className }:
 
   return (
     <div className={cx('vz-rua-bloco', className)} data-acesa={acesa || undefined}>
-      <div className="vz-rua" ref={medir}>
+      {/* Mais larga que a moldura, a rua vira uma região com nome que recebe o foco (as setas rolam). */}
+      <div
+        className={cx('vz-rua', rola && 'scroll-fade-x')}
+        ref={refRua}
+        onScroll={(e) => marcarRolagem(e.currentTarget)}
+        onFocus={(e) => {
+          // O prédio focado aparece inteiro, fora do esfumado das bordas.
+          const predio = e.target !== e.currentTarget ? e.target.closest('.vz-predio') : null
+          if (predio) mostrarFocado(e.currentTarget, predio, FOCO_BORDA, FOCO_BORDA)
+        }}
+        {...(rola
+          ? {
+              role: 'region',
+              tabIndex: 0,
+              'aria-label': `Rua de prédios, ${pluralizar(condominios.length, 'condomínio', 'condomínios')}: role para o lado para ver todos`,
+            }
+          : {})}
+      >
         <ul className="vz-rua-lista" style={estilo} aria-label="Condomínios da carteira">
           {condominios.map((c) => (
             <li key={c.id}>

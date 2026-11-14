@@ -96,6 +96,20 @@ export function predioTorres(): Predio {
   return { tipo: 'TORRES', blocos, casas: [], outras: [], totais: totais(blocos, [], []) }
 }
 
+/**
+ * Três torres de 15 andares × 4 finais, com os casos com o síndico só nos blocos B e C: numa
+ * moldura estreita, a fachada tem de abrir já no bloco B (o A não tem caso).
+ */
+export function predioTresBlocos(): Predio {
+  const sorte = sorteador(2026)
+  const aj: Ajustes = {
+    comVoce: ['B-502', 'C-902', 'C-101'],
+    dialogos: { 'B-502': 1, 'C-902': 1, 'C-101': 1, 'A-1304': 1, 'C-1003': 1 },
+  }
+  const blocos = [torre('A', 15, 4, sorte, aj), torre('B', 15, 4, sorte, aj), torre('C', 15, 4, sorte, aj)]
+  return { tipo: 'TORRES', blocos, casas: [], outras: [], totais: totais(blocos, [], []) }
+}
+
 /** Torre única sem bloco (sem placa), 8 andares × 6 finais, muitos casos com o síndico. */
 export function predioMuitosComVoce(): Predio {
   const sorte = sorteador(77)

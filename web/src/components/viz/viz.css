@@ -6,12 +6,13 @@
     série (abertos · acordo · sem acordo): CVD ΔE ≥ 9,9 em todos os pares, visão normal ≥ 15;
     estados (pendente · info · acordo · sem acordo): idem; --vz-pendente fica abaixo de 3:1
       (2,5:1 no papel) e por isso toda barra leva rótulo e valor visíveis;
-    funil: rampa ordinal monotônica, passo claro 2,5:1 no papel.
+    etapas dos diálogos: um tom só (a série), cada etapa num trilho claro do mesmo tom.
   Acabamento dos gráficos do shadcn: grade em fio claro (--border), eixos e rótulos em
   --muted-foreground de 12 e 13 px, legenda com quadradinhos arredondados e a dica com a cara
   do ChartTooltip (cartão pequeno em papel, fio, sombra, rounded-lg). Os gráficos não desenham
   cartão: as páginas os põem num Card (só o Indicador é um cartão).
-  Fachada: luz 7,6:1 sobre a placa; moldura da janela apagada 3,6:1; anel branco 12,4:1.
+  Fachada: luz 7,6:1 sobre a placa; moldura da janela apagada 3,6:1; anel branco e ficha
+  "com você" (placa clara) 12,4:1 sobre a placa e 9,5:1 sobre a janela apagada.
   Tudo em @layer components: utilitários do Tailwind ainda vencem quando alguém os passar.
 */
 
@@ -28,22 +29,16 @@
     --vz-pendente: var(--pendente);
     --vz-info: var(--info);
     --vz-critico: var(--critico);
-    --vz-ordinal-1: color-mix(in oklab, var(--marca) 45%, var(--superficie));
-    --vz-ordinal-2: color-mix(in oklab, var(--marca) 62%, var(--superficie));
-    --vz-ordinal-3: color-mix(in oklab, var(--marca) 80%, var(--superficie));
-    --vz-ordinal-4: var(--marca);
     --vz-luz-atenuada: color-mix(in oklab, var(--luz) 70%, var(--placa));
 
     --vz-moldura-apagada: color-mix(in oklab, var(--gravado-2) 60%, var(--placa));
     --vz-argamassa: color-mix(in oklab, var(--gravado-2) 60%, var(--placa-2));
     --vz-hachura: color-mix(in oklab, var(--gravado-2) 40%, var(--placa));
-    /* A sombra-lg do tema (shadcn.css), tingida de nanquim: o Tailwind só a escreve dentro das
-       classes shadow-*, então ela vem repetida aqui. */
-    --vz-sombra: 0 12px 24px -6px rgb(19 32 45 / 0.14), 0 4px 8px -4px rgb(19 32 45 / 0.08);
     /* Fios do gráfico: a grade some no papel (fio claro) e a base, um pouco mais firme, ancora as barras. */
     --vz-grade: var(--border);
     --vz-base: color-mix(in oklab, var(--fio-controle) 55%, var(--border));
-    --vz-saida: cubic-bezier(0.16, 1, 0.3, 1);
+    /* Sombras e curva de saída vêm do tema, sempre como variáveis: --shadow-xs a --shadow-lg
+       (shadcn.css) e --ease-saida (tokens.css). */
   }
 
   @supports (color: oklch(from red l c h)) {
@@ -54,10 +49,6 @@
       --vz-pendente: oklch(from var(--pendente) 0.72 0.12 h);
       --vz-info: oklch(from var(--info) 0.56 0.12 h);
       --vz-critico: oklch(from var(--critico) 0.52 0.17 h);
-      --vz-ordinal-1: oklch(from var(--marca) 0.72 0.11 h);
-      --vz-ordinal-2: oklch(from var(--marca) 0.62 0.11 h);
-      --vz-ordinal-3: oklch(from var(--marca) 0.52 0.11 h);
-      --vz-ordinal-4: oklch(from var(--marca) 0.42 0.11 h);
       --vz-luz-atenuada: oklch(from var(--luz) 0.66 0.085 h);
     }
   }
@@ -107,6 +98,48 @@
     scrollbar-color: var(--fio-controle) transparent;
   }
 
+  /*
+    Fachada e rua mais largas que a moldura: o TSX põe o scroll-fade-x do shadcn só quando a
+    moldura rola de verdade, e a borda do lado em que há mais esfuma no papel do cartão (a barra
+    de rolagem do Mac só aparece rolando). O foco e o scrollIntoView param fora do esfumado
+    (scroll-padding). Sem animation-timeline (Firefox) o esfumado é fixo: data-rolada e data-fim
+    (postos ao rolar) apagam o lado que não tem mais nada.
+  */
+  .vz-rua:not([data-rolada]) {
+    --scroll-fade-s-size: 0px;
+  }
+
+  .vz-fachada-moldura[data-fim],
+  .vz-rua[data-fim] {
+    --scroll-fade-e-size: 0px;
+  }
+
+  /* Na fachada, só o fim esfuma. No começo, a coluna dos andares fica presa à esquerda (as
+     janelas passam por baixo dela) e, quando a fachada abre num bloco do meio, aparece a beirada
+     lisa do bloco anterior: os dois dizem que há mais, sem apagar os números dos andares. */
+  .vz-fachada-moldura {
+    --scroll-fade-s-size: 0px;
+    scroll-padding-inline: 40px;
+  }
+
+  /* O esfumado chega ao tamanho cheio em 32 px de rolagem (no shadcn, 96): mesmo uma moldura que
+     passa pouco da largura mostra que há mais. */
+  .vz-fachada-moldura,
+  .vz-rua {
+    --scroll-fade-reveal: 32px;
+  }
+
+  .vz-rua {
+    scroll-padding-inline: 40px;
+  }
+
+  /* A rua que rola recebe o foco do teclado (as setas rolam): com o anel, o esfumado sai, porque
+     a máscara cortaria o anel desenhado por fora. */
+  .vz-rua:focus-visible {
+    --scroll-fade-mask: none;
+    border-radius: var(--radius);
+  }
+
   /* ───────────── Dica ─────────────
      A cara do ChartTooltip do shadcn: cartão pequeno em papel, fio claro, rounded-lg e sombra;
      título em cima, linhas com o traço da série, o rótulo apagado e o valor forte à direita
@@ -124,7 +157,7 @@
     border-radius: var(--radius);
     background: var(--popover);
     color: var(--popover-foreground);
-    box-shadow: var(--vz-sombra);
+    box-shadow: var(--shadow-lg);
     font-size: 0.8125rem;
     line-height: 1.125rem;
     text-align: left;
@@ -157,7 +190,7 @@
     margin-top: -4px;
   }
 
-  /* Título com o traço da cor da marca do gráfico (barra do funil, barra de categoria). O traço
+  /* Título com o traço da cor da marca do gráfico (etapa dos diálogos, barra de categoria). O traço
      fica pendurado à esquerda: o que vem depois alinha com o texto do título. */
   .vz-dica-cabeca {
     display: flex;
@@ -367,6 +400,8 @@
     }
   }
 
+  /* Nada passa da fachada do bloco além da cornija: com o bloco quase todo rolado para fora, a
+     máscara presa ao número do andar não vaza, riscando o vão entre os blocos. */
   .vz-bloco {
     position: relative;
     display: flex;
@@ -375,6 +410,16 @@
     background: var(--placa);
     color: var(--gravado-2);
     forced-color-adjust: none;
+    clip-path: polygon(
+      -3px 0,
+      calc(100% + 3px) 0,
+      calc(100% + 3px) 4px,
+      100% 4px,
+      100% 100%,
+      0 100%,
+      0 4px,
+      -3px 4px
+    );
   }
 
   /* Cornija: a laje do topo passa um pouco da fachada, como nos prédios da rua. */
@@ -389,12 +434,44 @@
     background: var(--placa-2);
   }
 
+  /* Topo do bloco: a plaqueta com o nome e, embaixo, quantos casos estão com o síndico. Quando
+     algum bloco da rua tem casos, todos reservam a linha da ficha (vazia e invisível nos outros),
+     para os topos ficarem na mesma altura. */
   .vz-bloco-topo {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     min-height: 14px;
     padding: 12px 0 calc(var(--vao-y) + 4px) var(--fa-r);
+  }
+
+  /* "2 com você": uma ficha pequena, a mesma placa clara de canto dobrado das janelas, para o
+     bloco dizer de longe quantos casos o esperam (12,4:1). */
+  .vz-etiqueta-ficha {
+    --_canto: 7px;
+    padding: 1px 12px 1px 7px;
+    border-radius: 2px;
+    background:
+      linear-gradient(to top right, var(--gravado-2) 50%, transparent 50%) top right / var(--_canto) var(--_canto)
+        no-repeat,
+      var(--gravado);
+    color: var(--placa);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    clip-path: polygon(0 0, calc(100% - var(--_canto)) 0, 100% var(--_canto), 100% 100%, 0 100%);
+  }
+
+  /* Sem casos: só a altura da linha (nada de largura, para não alargar um bloco estreito). */
+  .vz-etiqueta-ficha[data-vazia] {
+    width: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    visibility: hidden;
   }
 
   .vz-placa-bloco {
@@ -469,8 +546,8 @@
     padding: 2px 3px;
     border-radius: 2px;
     transition:
-      background-color 200ms var(--vz-saida),
-      color 200ms var(--vz-saida);
+      background-color 200ms var(--ease-saida),
+      color 200ms var(--ease-saida);
   }
 
   .vz-andar-num[data-selecionado] > [aria-hidden],
@@ -538,7 +615,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Janela: estado no preenchimento, marcadores por forma (anel, canto recortado, aro). */
+  /* Janela: estado no preenchimento, marcadores por forma (anel, ficha de canto dobrado). */
 
   .vz-janela {
     --_fundo: var(--janela-apagada);
@@ -552,14 +629,14 @@
     border: 0;
     border-radius: 2px;
     background-color: var(--_fundo);
-    box-shadow: var(--_moldura, 0 0 transparent), var(--_aro, 0 0 transparent);
+    box-shadow: var(--_moldura, 0 0 transparent);
     color: inherit;
     font: inherit;
     appearance: none;
     transition:
-      background-color 200ms var(--vz-saida),
-      box-shadow 200ms var(--vz-saida),
-      filter 120ms var(--vz-saida);
+      background-color 200ms var(--ease-saida),
+      box-shadow 200ms var(--ease-saida),
+      filter 120ms var(--ease-saida);
   }
 
   .vz-janela[data-estado='acesa'] {
@@ -599,19 +676,62 @@
     --_fundo: var(--vz-luz-atenuada);
   }
 
+  /*
+    "Com você" (na ODRCon, "aguardando o síndico"): a ficha do caso pregada na janela, uma placa
+    clara com o canto dobrado. É a marca mais forte da fachada, por luminância e por forma: o
+    branco gravado tem 12,4:1 sobre a placa e 9,5:1 sobre a janela apagada; contra a luz âmbar
+    vizinha (1,6:1 de luminância) quem separa é o tom neutro e o canto recortado. A placa cobre a
+    luz da unidade (a luz continua sendo "com morador" em todo o resto); a dica e o rótulo dizem
+    se ela tem morador. O contorno grosso é a própria placa azul em volta da janela.
+  */
   .vz-janela[data-com-voce] {
-    --_aro: 0 0 0 2px var(--placa), 0 0 0 4px var(--gravado);
+    --_fundo: var(--gravado);
+    --_anel: var(--placa);
+    --_aba: var(--gravado-2);
+    --_canto: clamp(5px, calc(var(--janela-a) * 0.48), 14px);
+    --_moldura: 0 0 transparent;
+    background-image: linear-gradient(to top right, var(--_aba) 50%, transparent 50%);
+    background-position: top right;
+    background-size: var(--_canto) var(--_canto);
+    background-repeat: no-repeat;
   }
 
+  /* O canto recortado, na cor da placa, por cima da aba dobrada. */
   .vz-janela[data-com-voce]::before {
     content: '';
     position: absolute;
-    top: -1px;
-    right: -1px;
-    width: calc(var(--janela-a) * 0.46);
-    height: calc(var(--janela-a) * 0.46);
+    top: 0;
+    right: 0;
+    width: var(--_canto);
+    height: var(--_canto);
     background: var(--placa);
     clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+
+  /* A ficha acende depois das luzes: as janelas acendem em 200 ms e, logo em seguida, as fichas
+     (mais 200 ms, com a aba se abrindo). É o único movimento autoral, repetido só para o que
+     pede ação; sem ele (movimento reduzido), a ficha já nasce acesa. */
+  .vz-fachada:not([data-acesa]) .vz-janela[data-com-voce] {
+    --_fundo: var(--janela-apagada);
+    background-size: 0 0;
+  }
+
+  .vz-fachada[data-acesa] .vz-janela[data-com-voce] {
+    animation: vz-acender-ficha 200ms var(--ease-saida) 200ms backwards;
+  }
+
+  @keyframes vz-acender-ficha {
+    from {
+      background-color: var(--janela-apagada);
+      background-size: 0 0;
+    }
+  }
+
+  /* Com outra unidade escolhida, a ficha também baixa (sem deixar de ser branca). */
+  .vz-fachada[data-com-selecao] .vz-alvo-unidade > .vz-janela[data-com-voce]:not([data-selecionada]),
+  .vz-fachada[data-com-selecao] .vz-outra:not([data-selecionada]) .vz-janela[data-com-voce] {
+    --_fundo: var(--gravado-2);
+    --_aba: color-mix(in oklab, var(--gravado-2) 72%, var(--placa));
   }
 
   .vz-marca-dialogo {
@@ -626,7 +746,7 @@
     pointer-events: none;
   }
 
-  /* Selecionada: cantoneiras gravadas em volta, fora do aro de "com você" (forma, não cor).
+  /* Selecionada: cantoneiras gravadas em volta, por fora da janela (forma, não cor).
      A máscara deixa só os quatro cantos da borda. */
   .vz-janela[data-selecionada]::after,
   .vz-casa[data-selecionada]::after {
@@ -777,7 +897,7 @@
     width: var(--casa-l, 28px);
     height: auto;
     overflow: visible;
-    transition: filter 120ms var(--vz-saida);
+    transition: filter 120ms var(--ease-saida);
   }
 
   .vz-casa-corpo {
@@ -785,8 +905,8 @@
     stroke: var(--_contorno);
     stroke-width: 1;
     transition:
-      fill 200ms var(--vz-saida),
-      stroke 200ms var(--vz-saida);
+      fill 200ms var(--ease-saida),
+      stroke 200ms var(--ease-saida);
   }
 
   .vz-casa-svg[data-estado='acesa'] {
@@ -810,6 +930,35 @@
     --_contorno: var(--vz-luz-atenuada);
   }
 
+  /* "Com você" na casa: a mesma placa clara da ficha da janela, com a flâmula no mastro; acende
+     logo depois das luzes e baixa quando outra unidade é escolhida. */
+  .vz-casa-svg[data-com-voce] {
+    --_corpo: var(--gravado);
+    --_contorno: var(--gravado);
+    --_anel: var(--placa);
+  }
+
+  .vz-fachada:not([data-acesa]) .vz-casa-svg[data-com-voce] {
+    --_corpo: var(--janela-apagada);
+    --_contorno: var(--vz-moldura-apagada);
+  }
+
+  .vz-fachada[data-acesa] .vz-casa-svg[data-com-voce] .vz-casa-corpo {
+    animation: vz-acender-casa 200ms var(--ease-saida) 200ms backwards;
+  }
+
+  @keyframes vz-acender-casa {
+    from {
+      fill: var(--janela-apagada);
+      stroke: var(--vz-moldura-apagada);
+    }
+  }
+
+  .vz-fachada[data-com-selecao] .vz-casa:not([data-selecionada]) .vz-casa-svg[data-com-voce] {
+    --_corpo: var(--gravado-2);
+    --_contorno: var(--gravado-2);
+  }
+
   .vz-casa-tijolo {
     stroke: var(--vz-argamassa);
     stroke-width: 1;
@@ -820,12 +969,6 @@
     fill: none;
     stroke: var(--_anel);
     stroke-width: 1.8;
-  }
-
-  .vz-casa-aro {
-    fill: none;
-    stroke: var(--gravado);
-    stroke-width: 1.6;
   }
 
   .vz-casa-bandeira {
@@ -850,8 +993,8 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     transition:
-      background-color 200ms var(--vz-saida),
-      color 200ms var(--vz-saida);
+      background-color 200ms var(--ease-saida),
+      color 200ms var(--ease-saida);
   }
 
   .vz-casa[data-selecionada] .vz-casa-num {
@@ -906,15 +1049,15 @@
     border-radius: calc(var(--radius) - 2px);
     background: var(--card);
     color: var(--foreground);
-    box-shadow: 0 1px 2px 0 rgb(19 32 45 / 0.06);
+    box-shadow: var(--shadow-xs);
     font: inherit;
     font-size: 0.875rem;
     line-height: 1.25rem;
     cursor: default;
     appearance: none;
     transition:
-      background-color 150ms var(--vz-saida),
-      border-color 150ms var(--vz-saida);
+      background-color 150ms var(--ease-saida),
+      border-color 150ms var(--ease-saida);
   }
 
   @media (hover: hover) {
@@ -1061,7 +1204,7 @@
 
   .vz-predio-corpo {
     fill: var(--placa);
-    transition: filter 120ms var(--vz-saida);
+    transition: filter 120ms var(--ease-saida);
   }
 
   .vz-predio-cornija {
@@ -1070,7 +1213,7 @@
 
   .vz-predio-janela {
     fill: var(--janela-apagada);
-    transition: fill 200ms var(--vz-saida);
+    transition: fill 200ms var(--ease-saida);
   }
 
   .vz-rua-bloco[data-acesa] .vz-predio-janela[data-acesa] {
@@ -1224,6 +1367,7 @@
     font-size: 0.8125rem;
     line-height: 1.125rem;
     color: var(--muted-foreground);
+    text-wrap: pretty;
   }
 
   .vz-grafico-vazio {
@@ -1269,6 +1413,11 @@
   /* Faixa do mês ou da linha com a dica aberta: o cursor do ChartTooltip (fill-muted). */
   .vz-faixa {
     fill: var(--muted);
+  }
+
+  /* Trilho do medidor: um passo claro do tom da barra, do tamanho da base comum (a escala). */
+  .vz-trilho {
+    fill: color-mix(in oklab, var(--_cor, var(--vz-serie-1)) 16%, var(--card));
   }
 
   .vz-alvo {
@@ -1450,7 +1599,7 @@
 
   .vz-arte-janela {
     fill: var(--janela-apagada);
-    transition: fill 200ms var(--vz-saida);
+    transition: fill 200ms var(--ease-saida);
   }
 
   .vz-arte[data-acesa] .vz-arte-janela[data-luz] {
@@ -1525,6 +1674,12 @@
     .vz-outra {
       transition: none;
       transition-delay: 0s !important;
+    }
+
+    /* A ficha "com você" acende junto com as luzes, sem transição. */
+    .vz-fachada[data-acesa] .vz-janela[data-com-voce],
+    .vz-fachada[data-acesa] .vz-casa-svg[data-com-voce] .vz-casa-corpo {
+      animation: none;
     }
   }
 }

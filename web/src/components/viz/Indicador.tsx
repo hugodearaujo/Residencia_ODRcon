@@ -235,12 +235,13 @@ export function Indicador({
   }
 
   const Icone = variacao ? ICONE_VARIACAO[variacao.sentido] : null
+  const semRodape = !variacao && !detalhe
   return (
     <Card data-indicador="" className={cn(CLASSE_CARTAO, className)}>
-      <CardHeader className={CLASSE_CABECALHO}>
-        <div className={CLASSE_TEXTOS}>
+      <CardHeader className={cn(CLASSE_CABECALHO, semRodape && CLASSE_CABECALHO_SEM_RODAPE)}>
+        <div className={cn(CLASSE_TEXTOS, semRodape && CLASSE_TEXTOS_SEM_RODAPE)}>
           <CardDescription className="text-sm wrap-break-word text-muted-foreground">{rotulo}</CardDescription>
-          <CardTitle className={CLASSE_NUMERO}>{numeroInteiro(texto)}</CardTitle>
+          <CardTitle className={cn(CLASSE_NUMERO, semRodape && 'self-end')}>{numeroInteiro(texto)}</CardTitle>
         </div>
         {(variacao || comHistorico) && (
           <CardAction className={CLASSE_ACAO}>
@@ -292,6 +293,12 @@ const CLASSE_CABECALHO =
 const CLASSE_TEXTOS =
   'grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-1 @[14rem]/indicador:w-auto @[14rem]/indicador:flex-1'
 
+// Sem variação nem detalhe, não há rodapé: o cartão (da altura dos outros da linha) fecha no
+// número, que desce para o pé, em vez de deixar um vão embaixo. O rótulo fica no alto, alinhado
+// com o dos vizinhos.
+const CLASSE_CABECALHO_SEM_RODAPE = 'flex-1'
+const CLASSE_TEXTOS_SEM_RODAPE = 'flex-1 self-stretch grid-rows-[auto_1fr]'
+
 const CLASSE_ACAO =
   'flex max-w-full flex-wrap items-center gap-3 @[14rem]/indicador:flex-col @[14rem]/indicador:flex-nowrap @[14rem]/indicador:items-end @[14rem]/indicador:gap-2.5'
 
@@ -308,12 +315,13 @@ function numeroInteiro(texto: string): string {
 
 /** Esqueleto do cartão, com as mesmas medidas, para a grade não pular quando os dados chegam. */
 export function IndicadorEsqueleto({ linhasRodape = 1, className }: { linhasRodape?: number; className?: string }) {
+  const semRodape = linhasRodape <= 0
   return (
     <Card aria-hidden="true" data-indicador="" className={cn(CLASSE_CARTAO, className)}>
-      <CardHeader className={CLASSE_CABECALHO}>
-        <div className={CLASSE_TEXTOS}>
+      <CardHeader className={cn(CLASSE_CABECALHO, semRodape && CLASSE_CABECALHO_SEM_RODAPE)}>
+        <div className={cn(CLASSE_TEXTOS, semRodape && CLASSE_TEXTOS_SEM_RODAPE)}>
           <Skeleton className="my-0.5 h-4 w-28" />
-          <Skeleton className="my-0.5 h-7 w-20 @[15.5rem]/indicador:h-8" />
+          <Skeleton className={cn('my-0.5 h-7 w-20 @[15.5rem]/indicador:h-8', semRodape && 'self-end')} />
         </div>
       </CardHeader>
       {linhasRodape > 0 && (

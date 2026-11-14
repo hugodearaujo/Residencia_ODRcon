@@ -1,10 +1,13 @@
 // Fachada: o prédio do síndico, unidade por unidade (layout "Prédio").
 // Torres viram fachadas azul-placa com uma janela por unidade; casas viram uma planta de
 // lotes; o resto vai para uma lista curta. Janela acesa = unidade com morador cadastrado.
-// Marcas que não dependem de cor: anel (unidade em diálogo) e canto recortado com aro
-// (caso com o síndico); tijolos = unidade desativada; hachura = não existe unidade ali.
+// Marcas que não dependem de cor: anel (unidade em diálogo) e a ficha, uma placa clara de
+// canto dobrado (caso com o síndico, "com você"); tijolos = unidade desativada; hachura = não
+// existe unidade ali. Cada bloco diz na plaqueta quantos casos estão com o síndico.
 // Unidade selecionada: cantoneiras em volta da janela (ou do lote) e o número do andar e o
 // final dela acesos na placa.
+// Em moldura estreita (rola de lado), a fachada já abre no primeiro bloco com caso com o
+// síndico (ou no da unidade escolhida), sem mexer no foco, e a borda esfuma onde há mais.
 // Com aoSelecionarUnidade, cada unidade é um botão dentro da célula da grade (aria-selected na
 // célula); sem ele (só para olhar), a própria célula é que recebe o foco, sem papel de botão.
 // Janelas, blocos e lotes são memorizados: abrir e fechar a dica não redesenha o prédio.
@@ -28,15 +31,21 @@ import { formatarNumero, pluralizar } from '@/lib/formato'
 import { cx } from '@/lib/cx'
 import { Dica, useDica, type GatilhosDica } from './Dica'
 import {
+  comportamentoDeRolagem,
   estadoUnidade,
+  juntarRefs,
   limitar,
+  marcarRolagem,
+  mostrarFocado,
   moverNaGrade,
   numeroCasa,
   rotuloAcessivelUnidade,
   rotuloUnidade,
   teclaDeGrade,
+  textoCasosComVoce,
   useAcender,
   useLargura,
+  useRolagemLateral,
   type EstadoJanela,
   type Posicao,
 } from './util'
@@ -174,17 +183,82 @@ function medidasTorres(blocos: BlocoPredio[]): CSSProperties {
   } as CSSProperties
 }
 
+/** Quantos casos do bloco estão com o síndico ("com você"). */
+function casosDoBloco(bloco: BlocoPredio): number {
+  let n = 0
+  for (const andar of bloco.andares) for (const u of andar.unidades) if (u?.comVoce) n++
+  return n
+}
+
+function temUnidade(bloco: BlocoPredio, nome: string | undefined): boolean {
+  return nome !== undefined && bloco.andares.some((a) => a.unidades.some((u) => u?.nome === nome))
+}
+
+/** Onde a unidade focada não pode ficar (px): a coluna dos andares presa à esquerda, e o esfumado do fim. */
+const FOCO_INICIO = 40
+const FOCO_FIM = 40
+
 const Torres = memo(function Torres({ blocos, contexto }: { blocos: BlocoPredio[]; contexto: Contexto }) {
   const estilo = useMemo(() => medidasTorres(blocos), [blocos])
+  const visiveis = useMemo(() => blocos.filter(temFachada), [blocos])
+  const casos = useMemo(() => visiveis.map(casosDoBloco), [visiveis])
+  const comFichas = casos.some((n) => n > 0)
+  const molduraRef = useRef<HTMLDivElement>(null)
+  const [medirRolagem, rola] = useRolagemLateral<HTMLDivElement>()
+  const refMoldura = useMemo(() => juntarRefs(molduraRef, medirRolagem), [medirRolagem])
+
+  // Ao abrir (e ao trocar de prédio), numa moldura que rola de lado: traz para a vista o bloco
+  // da unidade escolhida ou, sem escolha, o primeiro bloco com caso com o síndico. Só a moldura
+  // rola (a página fica onde está) e o foco não sai do lugar; suave, ou de uma vez para quem
+  // pediu menos movimento. Os dados que voltam do servidor não rolam de novo.
+  const selecionada = contexto.selecionada
+  const assinatura = visiveis.map((b) => `${b.nome ?? ''}:${b.finais.length}x${b.andares.length}`).join('|')
+  const rolouPara = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const moldura = molduraRef.current
+    if (!moldura || rolouPara.current === assinatura) return
+    rolouPara.current = assinatura
+    if (moldura.scrollWidth <= moldura.clientWidth + 1) return
+    let indice = selecionada !== undefined ? visiveis.findIndex((b) => temUnidade(b, selecionada)) : -1
+    if (indice < 0) indice = casos.findIndex((n) => n > 0)
+    const alvo = indice >= 0 ? moldura.querySelectorAll<HTMLElement>('.vz-bloco')[indice] : undefined
+    if (!alvo) return
+    const caixa = moldura.getBoundingClientRect()
+    const bloco = alvo.getBoundingClientRect()
+    if (bloco.left >= caixa.left && bloco.right <= caixa.right) return
+    // Fica à vista a beirada lisa do bloco anterior (o recuo à direita dele, sem janelas nem
+    // números): o sinal de que há mais prédio à esquerda.
+    const anterior = alvo.previousElementSibling
+    const folga = anterior
+      ? bloco.left - anterior.getBoundingClientRect().right + parseFloat(getComputedStyle(anterior).paddingRight)
+      : 0
+    const destino = moldura.scrollLeft + bloco.left - caixa.left - folga
+    moldura.scrollTo({
+      left: limitar(destino, 0, moldura.scrollWidth - moldura.clientWidth),
+      behavior: comportamentoDeRolagem(),
+    })
+  }, [assinatura, visiveis, casos, selecionada])
+
   return (
     <div
-      className="vz-fachada-moldura"
-      onScroll={(e) => e.currentTarget.toggleAttribute('data-rolada', e.currentTarget.scrollLeft > 0)}
+      ref={refMoldura}
+      className={cx('vz-fachada-moldura', rola && 'scroll-fade-x')}
+      onScroll={(e) => marcarRolagem(e.currentTarget)}
+      onFocus={(e) => {
+        // A unidade focada aparece inteira: fora da coluna dos andares e do esfumado.
+        if (e.target !== e.currentTarget) mostrarFocado(e.currentTarget, e.target, FOCO_INICIO, FOCO_FIM)
+      }}
     >
       <div className="vz-fachada-rua" style={estilo}>
-        {blocos.map((bloco, i) =>
-          temFachada(bloco) ? <Bloco key={bloco.nome ?? `bloco-${i}`} bloco={bloco} contexto={contexto} /> : null,
-        )}
+        {visiveis.map((bloco, i) => (
+          <Bloco
+            key={bloco.nome ?? `bloco-${i}`}
+            bloco={bloco}
+            casos={casos[i]}
+            comFichas={comFichas}
+            contexto={contexto}
+          />
+        ))}
       </div>
     </div>
   )
@@ -210,7 +284,24 @@ function rotuloAndar(numero: number): { curto: string; longo: string } {
   return { curto: String(numero), longo: `${numero}º andar` }
 }
 
-const Bloco = memo(function Bloco({ bloco, contexto }: { bloco: BlocoPredio; contexto: Contexto }) {
+/** O que a ficha do bloco diz: "2 com você" (síndico) ou "2 com o síndico" (ODRCon). */
+function textoFicha(n: number, area: Area): string {
+  return `${formatarNumero(n)} ${area === 'sindico' ? 'com você' : 'com o síndico'}`
+}
+
+const Bloco = memo(function Bloco({
+  bloco,
+  casos,
+  comFichas,
+  contexto,
+}: {
+  bloco: BlocoPredio
+  /** Casos do bloco com o síndico (a ficha da plaqueta). */
+  casos: number
+  /** Algum bloco da rua tem ficha: este reserva a linha dela, para os topos ficarem iguais. */
+  comFichas: boolean
+  contexto: Contexto
+}) {
   const gradeRef = useRef<HTMLDivElement>(null)
   const [ativo, setAtivo] = useState<Posicao | null>(null)
   const linhas = bloco.andares.length
@@ -220,6 +311,7 @@ const Bloco = memo(function Bloco({ bloco, contexto }: { bloco: BlocoPredio; con
   const foco = ativo && unidade(ativo[0], ativo[1]) ? ativo : (selecionada ?? primeira)
   const nome = bloco.nome ? `Bloco ${bloco.nome}` : null
   const aoFocar = useCallback((l: number, c: number) => setAtivo((a) => (a && a[0] === l && a[1] === c ? a : [l, c])), [])
+  const area = contexto.area
 
   const aoTeclar = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!foco || !teclaDeGrade(e.key)) return
@@ -232,11 +324,20 @@ const Bloco = memo(function Bloco({ bloco, contexto }: { bloco: BlocoPredio; con
 
   return (
     <div className="vz-bloco">
-      <div className="vz-bloco-topo">{nome && <span className="vz-placa-bloco">{nome}</span>}</div>
+      <div className="vz-bloco-topo">
+        {nome && <span className="vz-placa-bloco">{nome}</span>}
+        {/* A ficha repete o que o rótulo da grade diz (fica fora da leitura); sem casos, ela só
+            guarda o lugar, invisível, para este topo ficar da altura dos outros. */}
+        {comFichas && (
+          <span className="vz-etiqueta-ficha" data-vazia={casos === 0 || undefined} aria-hidden="true">
+            {textoFicha(casos, area)}
+          </span>
+        )}
+      </div>
       <div
         ref={gradeRef}
         role="grid"
-        aria-label={`${nome ?? 'Fachada'}: ${pluralizar(linhas, 'andar', 'andares')}, ${pluralizar(colunas, 'unidade', 'unidades')} por andar. Use as setas para andar entre as unidades.`}
+        aria-label={`${nome ?? 'Fachada'}: ${pluralizar(linhas, 'andar', 'andares')}, ${pluralizar(colunas, 'unidade', 'unidades')} por andar${casos > 0 ? `, ${textoCasosComVoce(casos, area)}` : ''}. Use as setas para andar entre as unidades.`}
         className="vz-bloco-grade"
         onKeyDown={aoTeclar}
       >
@@ -355,14 +456,20 @@ const Janela = memo(function Janela({
 // ───────────── Casas (planta de lotes) ─────────────
 
 const CASA = 'M2,10L13,2L24,10V22H2Z'
-const CASA_ARO = 'M-1,8.47L13,-1.71L27,8.47V25H-1Z'
 const CASA_TIJOLOS =
   'M2,13H24M2,16H24M2,19H24M8,10V13M14,10V13M20,10V13M5,13V16M11,13V16M17,13V16M23,13V16M8,16V19M14,16V19M20,16V19M5,19V22M11,19V22M17,19V22M23,19V22'
 
+/** A casa no lote. "Com você": a casa vira a placa clara da ficha e levanta a flâmula no mastro. */
 function DesenhoCasa({ estado, dialogo, comVoce }: { estado: EstadoJanela; dialogo: boolean; comVoce: boolean }) {
   return (
-    <svg className="vz-casa-svg" data-estado={estado} viewBox="-3 -11 32 37" aria-hidden="true" focusable="false">
-      {comVoce && <path className="vz-casa-aro" d={CASA_ARO} />}
+    <svg
+      className="vz-casa-svg"
+      data-estado={estado}
+      data-com-voce={comVoce || undefined}
+      viewBox="-3 -11 32 37"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path className="vz-casa-corpo" d={CASA} />
       {estado === 'desativada' && <path className="vz-casa-tijolo" d={CASA_TIJOLOS} />}
       {dialogo && <circle className="vz-casa-anel" cx="13" cy="16" r="3.4" />}
@@ -654,7 +761,14 @@ const LegendaFachada = memo(function LegendaFachada({
 }) {
   const contagem = useMemo(() => contarUnidades(predio), [predio])
   const Amostra = amostra === 'casa' ? AmostraCasa : AmostraJanela
+  // O que pede ação vem primeiro: a ficha "com você", depois as luzes e o diálogo.
   const itens: { chave: string; rotulo: string; n: number | null; desenho: ReactNode }[] = [
+    {
+      chave: 'com-voce',
+      rotulo: area === 'sindico' ? 'Com você' : 'Aguardando o síndico',
+      n: predio.totais.comVoce,
+      desenho: <Amostra estado="acesa" comVoce />,
+    },
     {
       chave: 'acesa',
       rotulo: 'Com morador cadastrado',
@@ -672,12 +786,6 @@ const LegendaFachada = memo(function LegendaFachada({
       rotulo: 'Unidade em diálogo',
       n: predio.totais.comDialogoAtivo,
       desenho: <Amostra estado="acesa" dialogo />,
-    },
-    {
-      chave: 'com-voce',
-      rotulo: area === 'sindico' ? 'Com você' : 'Aguardando o síndico',
-      n: predio.totais.comVoce,
-      desenho: <Amostra estado="acesa" comVoce />,
     },
   ]
   if (contagem.desativadas > 0) {

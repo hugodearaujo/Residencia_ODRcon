@@ -1,7 +1,9 @@
-// Funil do período: abertos → responderam → chegaram à proposta → acordos.
-// Rampa ordinal de um só azul (a ordem das etapas aparece na cor), valor na ponta da barra
-// e percentual sobre os abertos. Acordos podem vir sem proposta da SophIA (acordo na
-// primeira rodada), então a conversão "da etapa anterior" só aparece quando faz sentido.
+// Etapas dos diálogos do período: abertos, responderam, chegaram à proposta e acordos.
+// Não é um funil: acordo na primeira rodada não passa pela proposta da SophIA, então pode haver
+// mais acordos que propostas. Cada etapa é um medidor independente sobre a mesma base, os
+// abertos (o trilho claro de cada linha), num tom só, com o número e a parte dos abertos.
+// Nada de conversão de uma etapa para a outra, que prometeria uma queda que o dado não cumpre.
+// O nome do componente (Funil) fica pelas páginas que já o importam.
 
 import type { CSSProperties } from 'react'
 import type { VisaoGeral } from '@/api/tipos'
@@ -20,40 +22,36 @@ export interface FunilProps {
   className?: string
 }
 
-const ETAPAS: { chave: keyof DadosFunil; rotulo: string; cor: string; verbo: string }[] = [
-  { chave: 'abertos', rotulo: 'Abertos', cor: 'var(--vz-ordinal-1)', verbo: 'abertos' },
-  { chave: 'responderam', rotulo: 'Responderam', cor: 'var(--vz-ordinal-2)', verbo: 'em que a outra parte respondeu' },
-  {
-    chave: 'chegaramAProposta',
-    rotulo: 'Chegaram à proposta',
-    cor: 'var(--vz-ordinal-3)',
-    verbo: 'que chegaram à proposta da SophIA',
-  },
-  { chave: 'acordos', rotulo: 'Acordos', cor: 'var(--vz-ordinal-4)', verbo: 'com acordo' },
+const ETAPAS: { chave: keyof DadosFunil; rotulo: string; verbo: string }[] = [
+  { chave: 'abertos', rotulo: 'Abertos', verbo: 'abertos' },
+  { chave: 'responderam', rotulo: 'Responderam', verbo: 'em que a outra parte respondeu' },
+  { chave: 'chegaramAProposta', rotulo: 'Chegaram à proposta', verbo: 'que chegaram à proposta da SophIA' },
+  { chave: 'acordos', rotulo: 'Acordos', verbo: 'com acordo' },
 ]
+
+/** Um tom só (o azul da série dos diálogos): a cor não sugere ordem nem queda entre as etapas. */
+const COR = 'var(--vz-serie-1)'
 
 function fracao(parte: number, todo: number): number | null {
   return todo > 0 ? parte / todo : null
 }
 
-export function Funil({ dados, titulo = 'Funil dos diálogos no período', className }: FunilProps) {
+export function Funil({ dados, titulo = 'Etapas dos diálogos no período', className }: FunilProps) {
   const abertos = dados.abertos
   const linhas: LinhaBarra[] = ETAPAS.map((etapa, i) => {
     const valor = dados[etapa.chave]
-    const anterior = i > 0 ? dados[ETAPAS[i - 1].chave] : null
     const dosAbertos = i > 0 ? fracao(valor, abertos) : null
-    const daAnterior = anterior !== null && valor <= anterior ? fracao(valor, anterior) : null
     return {
       chave: etapa.chave,
       rotulo: etapa.rotulo,
       valor,
-      cor: etapa.cor,
+      cor: COR,
       textoValor: formatarNumero(valor),
       complemento: dosAbertos !== null ? ` · ${formatarPercentual(dosAbertos)}` : undefined,
       dica: (
         <>
           <p className="vz-dica-cabeca">
-            <i className="vz-dica-chave" style={{ '--_cor': etapa.cor } as CSSProperties} aria-hidden="true" />
+            <i className="vz-dica-chave" style={{ '--_cor': COR } as CSSProperties} aria-hidden="true" />
             <span className="vz-dica-titulo">{etapa.rotulo}</span>
           </p>
           <div className="vz-dica-tabela vz-sem-chave">
@@ -65,12 +63,6 @@ export function Funil({ dados, titulo = 'Funil dos diálogos no período', class
                 <span className="vz-dica-valor">{formatarPercentual(dosAbertos)}</span>
               </>
             )}
-            {daAnterior !== null && (
-              <>
-                <span className="vz-dica-rotulo">Da etapa anterior</span>
-                <span className="vz-dica-valor">{formatarPercentual(daAnterior)}</span>
-              </>
-            )}
           </div>
         </>
       ),
@@ -80,30 +72,26 @@ export function Funil({ dados, titulo = 'Funil dos diálogos no período', class
   const resumo =
     abertos === 0
       ? `${titulo}: nenhum diálogo aberto no período.`
-      : `${titulo}: ${ETAPAS.map((e) => `${formatarNumero(dados[e.chave])} ${e.verbo}`).join(', ')}. ${formatarPercentual(
-          fracao(dados.acordos, abertos),
-        )} dos abertos terminaram em acordo.`
+      : `${titulo}: ${pluralizar(abertos, 'diálogo aberto', 'diálogos abertos')}. Dos abertos, ${ETAPAS.slice(1)
+          .map((e) => `${formatarNumero(dados[e.chave])} ${e.verbo} (${formatarPercentual(fracao(dados[e.chave], abertos))})`)
+          .join(', ')}.`
 
   return (
     <figure className={cx('vz-grafico', className)}>
-      <BarrasHorizontais linhas={linhas} rotuloAcessivel={resumo} maximo={abertos} />
+      <BarrasHorizontais linhas={linhas} rotuloAcessivel={resumo} maximo={abertos} trilho={abertos > 0} />
       <figcaption className="vz-grafico-nota">
         {abertos === 0
           ? 'Nenhum diálogo aberto no período.'
-          : `Percentuais sobre os ${pluralizar(abertos, 'diálogo aberto', 'diálogos abertos')} no período.`}
+          : abertos === 1
+            ? 'Percentuais sobre 1 diálogo aberto no período.'
+            : `Percentuais sobre os ${formatarNumero(abertos)} diálogos abertos no período.`}
       </figcaption>
       <TabelaDados
         legenda={titulo}
-        colunas={['Etapa', 'Diálogos', 'Dos abertos', 'Da etapa anterior']}
-        linhas={ETAPAS.map((etapa, i) => {
+        colunas={['Etapa', 'Diálogos', 'Dos abertos']}
+        linhas={ETAPAS.map((etapa) => {
           const valor = dados[etapa.chave]
-          const anterior = i > 0 ? dados[ETAPAS[i - 1].chave] : null
-          return [
-            etapa.rotulo,
-            formatarNumero(valor),
-            formatarPercentual(fracao(valor, abertos)),
-            anterior !== null && valor <= anterior ? formatarPercentual(fracao(valor, anterior)) : '—',
-          ]
+          return [etapa.rotulo, formatarNumero(valor), formatarPercentual(fracao(valor, abertos))]
         })}
       />
     </figure>

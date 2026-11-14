@@ -1,8 +1,10 @@
 // Motor das barras horizontais (Funil e BarrasCategoria): rótulo à esquerda e valor na
 // ponta quando cabe; no estreito o rótulo sobe para cima da barra. Barras de até 18 px,
 // ponta arredondada e base reta, uma dica por linha (hover, toque ou setas no foco).
+// Com `trilho`, cada barra vira um medidor: corre num trilho claro do mesmo tom, do tamanho da
+// escala (a mesma base para todas), e o valor fica numa coluna depois do trilho.
 
-import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Dica, useDica } from './Dica'
 import { caberTexto, caminhoBarra, medirTexto, pxDeRem, useFontesProntas, useLargura } from './util'
 
@@ -22,15 +24,17 @@ export interface LinhaBarra {
 interface Props {
   linhas: LinhaBarra[]
   rotuloAcessivel: string
-  /** Escala comum (ex.: o total). Padrão: o maior valor. */
+  /** Escala comum (ex.: o total, ou um mínimo para valores pequenos não virarem barra cheia). Padrão: o maior valor. */
   maximo?: number
+  /** Medidor: cada barra num trilho do tamanho da escala, com o valor depois do trilho. */
+  trilho?: boolean
 }
 
 const ESPESSURA = 18
 /** Corpo do rótulo e do valor em rem (.vz-rotulo-barra e .vz-valor-barra): 13 px na raiz de 16 px. */
 const CORPO = 0.8125
 
-export function BarrasHorizontais({ linhas, rotuloAcessivel, maximo }: Props) {
+export function BarrasHorizontais({ linhas, rotuloAcessivel, maximo, trilho = false }: Props) {
   const [medir, largura] = useLargura<HTMLDivElement>()
   useFontesProntas()
   const dica = useDica<number>()
@@ -103,10 +107,17 @@ export function BarrasHorizontais({ linhas, rotuloAcessivel, maximo }: Props) {
               <text className="vz-rotulo-barra" x={0} y={largo ? yTexto : topo + 9 * escala} dy="0.35em">
                 {largo ? linha.rotulo : caberTexto(linha.rotulo, W, corpo)}
               </text>
+              {trilho && (
+                <path
+                  className="vz-trilho"
+                  style={{ '--_cor': linha.cor } as CSSProperties}
+                  d={caminhoBarra(xBarra, yBarra, barraMax, ESPESSURA, 'direita')}
+                />
+              )}
               {comprimento > 0 && (
                 <path d={caminhoBarra(xBarra, yBarra, comprimento, ESPESSURA, 'direita')} fill={linha.cor} />
               )}
-              <text className="vz-valor-barra" x={xBarra + comprimento + 6} y={yTexto} dy="0.35em">
+              <text className="vz-valor-barra" x={xBarra + (trilho ? barraMax : comprimento) + 6} y={yTexto} dy="0.35em">
                 {linha.textoValor}
                 {linha.complemento && <tspan className="vz-valor-secundario">{linha.complemento}</tspan>}
               </text>
