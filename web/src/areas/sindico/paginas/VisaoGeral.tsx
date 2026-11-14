@@ -1,7 +1,7 @@
 // Visão geral do síndico, em dois visuais (useVisual): "Prédio" (a fachada é a tela) e
 // "Padrão" (painel clássico de indicadores). Mês dos números na URL (?mes=), unidade escolhida
 // na fachada também (?unidade=). Sem ?mes= o resumo é o do mês atual (mesmo cache do menu).
-import { Building2 } from 'lucide-react'
+import { ArrowRight, Building2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useComVoce, useDialogos, usePredio, useResumo } from '@/api/sindico'
 import type { Comparacao, ItemComVoce, PontoSerie, ResumoSindico, UnidadePredio } from '@/api/tipos'
@@ -15,22 +15,29 @@ import {
   StatusBadge,
   Table,
   TextLink,
+  useAgora,
   type Coluna,
 } from '@/components/ui'
 import { Fachada, Indicador, IndicadorEsqueleto, SerieMensal, type PontoHistorico } from '@/components/viz'
 import { cx } from '@/lib/cx'
 import { formatarMesCurto, formatarMesExtenso, formatarRelativo, mesAtual, pluralizar } from '@/lib/formato'
-import { rotuloOrigem } from '@/lib/rotulos'
+import { ROTULO_ESTADO, rotuloOrigem } from '@/lib/rotulos'
 import { useFiltrosUrl } from '@/lib/url'
 import { useVisual } from '@/lib/visual'
+import { SeletorVisual } from '@/shell/SeletorVisual'
 import { useLembrancaVisao, useMidia } from '../componentes/lembranca'
 import { Idade, OrigemBadge } from '../componentes/marcas'
+import { ComVoceEmOutros, fraseComVoce, useTemComVoceEmOutros } from '../componentes/outrosCondominios'
 import { acharUnidade } from '../componentes/predio'
 import { nomeUnidade, PlacaUnidade } from '../componentes/Unidades'
 import { estadoVolta } from '../componentes/voltar'
 import {
+  AMOSTRA_MINIMA,
   ComVoceAgora,
+  comparacaoPrevista,
+  contagemDeAcordos,
   DialogosRecentes,
+  encerrados,
   EsqueletoPredio,
   linhasComVoce,
   MesEmNumeros,
@@ -62,11 +69,12 @@ function maiuscula(texto: string): string {
 }
 
 /**
- * Com que trecho do mês anterior o resumo compara, só quando ele já é o do mês na tela (enquanto
- * troca de mês, o resumo esmaecido ainda é o do mês de antes).
+ * Com que trecho do mês anterior o resumo compara. Enquanto ele não chega (ou, ao trocar de mês,
+ * enquanto o resumo esmaecido ainda é o do mês de antes), vale a previsão pela mesma regra da API:
+ * a frase nasce com o tamanho certo e nada pula quando os números chegam.
  */
-function comparacaoDoMes(resumo: ReturnType<typeof useResumo>, mes: string): Comparacao | undefined {
-  return resumo.data?.mes === mes ? resumo.data.comparacao : undefined
+function comparacaoDoMes(resumo: ReturnType<typeof useResumo>, mes: string): Comparacao {
+  return resumo.data?.mes === mes ? resumo.data.comparacao : comparacaoPrevista(mes)
 }
 
 /** "nov", ou "nov (em curso)" no mês ainda pela metade. */
@@ -236,7 +244,9 @@ function VisaoPredio({
 
   return (
     <>
-      <PageHeader titulo="Visão geral">{temNovidades(resumo.data) && <Novidades cid={cid} resumo={resumo.data} />}</PageHeader>
+      <PageHeader titulo="Visão geral" acoes={<SeletorVisual area="sindico" />}>
+        {temNovidades(resumo.data) && <Novidades cid={cid} resumo={resumo.data} />}
+      </PageHeader>
 
       <p aria-live="polite" className="sr-only">
         {aviso}
@@ -307,7 +317,7 @@ function VisaoPredio({
         {mostrarMes && (
           <Section
             titulo={`${maiuscula(nomeDoMes(mesTela))} em números`}
-            descricao={comparacao?.parcial ? `Mês em curso, comparado com ${comparacao.rotulo}.` : undefined}
+            descricao={comparacao.parcial ? `Mês em curso, comparado com ${comparacao.rotulo}.` : undefined}
             className={cx('lg:col-start-2', escolhida ? 'lg:row-start-3' : 'lg:row-start-2')}
             acoes={<SeletorMes mes={mesTela} aoMudar={mudarMes} />}
           >
@@ -332,17 +342,16 @@ function VisaoPredio({
 // ───────────── Padrão ─────────────
 
 function taxa(acordos: number, semAcordo: number): number | null {
-  const encerrados = acordos + semAcordo
-  return encerrados > 0 ? acordos / encerrados : null
+  const encerradosNoMes = acordos + semAcordo
+  return encerradosNoMes > 0 ? acordos / encerradosNoMes : null
 }
 
 function fracao(parte: number, todo: number): number | null {
   return todo > 0 ? parte / todo : null
 }
 
-function descricaoDoMes(mes: string, comparacao: Comparacao | undefined): string {
+function descricaoDoMes(mes: string, comparacao: Comparacao): string {
   const nome = formatarMesExtenso(mes)
-  if (!comparacao) return `Os números de ${nome}.`
   return comparacao.parcial
     ? `Os números de ${nome} até agora (mês em curso), comparados com ${comparacao.rotulo}.`
     : `Os números de ${nome}, comparados com ${comparacao.rotulo}.`
@@ -350,12 +359,24 @@ function descricaoDoMes(mes: string, comparacao: Comparacao | undefined): string
 
 function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: PropsVisao) {
   const semDialogos = recentes.data?.total === 0
+  // Nada pula quando os dados chegam: a lista "Com você" vem logo abaixo dos indicadores (o que
+  // exige ação vem primeiro), mas só entra quando os cartões já têm a altura final (o rodapé da
+  // taxa pode ter uma linha a mais que o esqueleto); o resto da página espera a lista.
+  const mostrarComVoce = !resumo.isPending
+  const mostrarResto = mostrarComVoce && !comVoce.isPending
   return (
     <>
       <PageHeader
         titulo="Visão geral"
         descricao={descricaoDoMes(mesTela, comparacaoDoMes(resumo, mesTela))}
-        acoes={<SeletorMes mes={mesTela} aoMudar={mudarMes} />}
+        acoes={
+          // Visual e mês empilhados entre 1024 e 1280 px, para a frase do mês não virar uma coluna
+          // estreita ao lado deles; lado a lado a partir de 1280 px (e um embaixo do outro no celular).
+          <div className="flex flex-col items-start gap-2 lg:items-end xl:flex-row xl:items-center xl:gap-4">
+            <SeletorVisual area="sindico" />
+            <SeletorMes mes={mesTela} aoMudar={mudarMes} />
+          </div>
+        }
       >
         {temNovidades(resumo.data) && <Novidades cid={cid} resumo={resumo.data} />}
       </PageHeader>
@@ -363,107 +384,114 @@ function VisaoPadrao({ cid, resumo, comVoce, recentes, mesTela, mudarMes }: Prop
       <BlocoResumo
         resumo={resumo}
         esqueleto={
-          // Linhas do rodapé de cada cartão: a variação da taxa ("−23 p.p. vs. 1 a 13 de outubro ·
-          // piora") costuma ocupar duas; a grade fica com a altura de quando os números chegam.
+          // Linhas do rodapé de cada cartão, na ordem dos cartões: "Com você" tem o tempo de espera e
+          // o link; a taxa costuma ocupar duas (a variação contra o mês anterior, ou a contagem e
+          // "poucos casos para comparar").
           <GradeIndicadores>
-            {[1, 1, 2, 1].map((linhas, i) => (
+            {[2, 1, 1, 2].map((linhas, i) => (
               <IndicadorEsqueleto key={i} linhasRodape={linhas} />
             ))}
           </GradeIndicadores>
         }
       >
-        {(r) => <Indicadores r={r} />}
+        {(r) => <Indicadores cid={cid} r={r} />}
       </BlocoResumo>
 
-      <div className="mt-4 flex flex-col gap-4 md:mt-6 md:gap-6 xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-        <Section titulo="Diálogos por mês" descricao="Abertos no mês e encerrados no mês, com e sem acordo.">
-          <BlocoResumo resumo={resumo} esqueleto={<Skeleton className="h-56 w-full" />}>
-            {(r) =>
-              r.serie.every((p) => p.abertos + p.acordos + p.semAcordo === 0) ? (
-                <EmptyState
-                  compacto
-                  titulo="Nenhum diálogo nestes seis meses"
-                  descricao="Quando os moradores começarem a usar a SophIA, o gráfico mostra os abertos e os encerrados de cada mês."
-                />
-              ) : (
-                <SerieMensal serie={r.serie} titulo="Diálogos por mês" />
-              )
-            }
-          </BlocoResumo>
+      {mostrarComVoce && (
+        <Section
+          titulo="Com você"
+          acoes={<TextLink to={`/sindico/${cid}/com-voce`}>Abrir Com você</TextLink>}
+          className="mt-4 md:mt-6"
+        >
+          <TabelaComVoce cid={cid} consulta={comVoce} />
         </Section>
-        <Section titulo="Adesão" descricao="Quem já está cadastrado para falar com a SophIA.">
-          <BlocoResumo
-            resumo={resumo}
-            esqueleto={
-              <div className="flex flex-col divide-y">
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
-                    <Skeleton className="h-4 w-48" />
-                    <Skeleton className="h-8 w-20" />
+      )}
+
+      {mostrarResto && (
+        <>
+          <div className="mt-4 flex flex-col gap-4 md:mt-6 md:gap-6 xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+            <Section titulo="Diálogos por mês" descricao="Abertos no mês e encerrados no mês, com e sem acordo.">
+              <BlocoResumo resumo={resumo} esqueleto={<Skeleton className="h-56 w-full" />}>
+                {(r) =>
+                  r.serie.every((p) => p.abertos + p.acordos + p.semAcordo === 0) ? (
+                    <EmptyState
+                      compacto
+                      titulo="Nenhum diálogo nestes seis meses"
+                      descricao="Quando os moradores começarem a usar a SophIA, o gráfico mostra os abertos e os encerrados de cada mês."
+                    />
+                  ) : (
+                    <SerieMensal serie={r.serie} titulo="Diálogos por mês" />
+                  )
+                }
+              </BlocoResumo>
+            </Section>
+            <Section titulo="Adesão" descricao="Quem já está cadastrado para falar com a SophIA.">
+              <BlocoResumo
+                resumo={resumo}
+                esqueleto={
+                  <div className="flex flex-col divide-y">
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
+                        <Skeleton className="h-4 w-48" />
+                        <Skeleton className="h-8 w-20" />
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            }
+                }
+              >
+                {/* Dentro do cartão os indicadores ficam em bloco (nunca cartão dentro de cartão), separados por fios. */}
+                {(r) => (
+                  <div className="flex flex-col divide-y *:py-4 *:first:pt-0 *:last:pb-0">
+                    <Indicador
+                      rotulo="Unidades com morador cadastrado"
+                      formato="percentual"
+                      valor={fracao(r.adesao.unidadesComMorador, r.adesao.unidades)}
+                      detalhe={
+                        r.adesao.unidades > 0
+                          ? `${r.adesao.unidadesComMorador} de ${r.adesao.unidades} unidades`
+                          : 'Nenhuma unidade cadastrada'
+                      }
+                    />
+                    <Indicador
+                      rotulo="Moradores com WhatsApp"
+                      formato="percentual"
+                      valor={fracao(r.adesao.moradoresComWhatsapp, r.adesao.moradores)}
+                      detalhe={
+                        r.adesao.moradores > 0
+                          ? `${r.adesao.moradoresComWhatsapp} de ${r.adesao.moradores} moradores`
+                          : 'Nenhum morador cadastrado'
+                      }
+                    />
+                    <Indicador
+                      rotulo="Moradores que já usaram a SophIA"
+                      formato="percentual"
+                      valor={fracao(r.adesao.moradoresQueUsaram, r.adesao.moradores)}
+                      detalhe={
+                        r.adesao.moradores > 0
+                          ? `${r.adesao.moradoresQueUsaram} de ${r.adesao.moradores} moradores`
+                          : 'Nenhum morador cadastrado'
+                      }
+                    />
+                  </div>
+                )}
+              </BlocoResumo>
+            </Section>
+          </div>
+
+          <Section
+            titulo="Diálogos recentes"
+            acoes={!semDialogos && <TextLink to={`/sindico/${cid}/dialogos`}>Ver todos os diálogos</TextLink>}
+            className="mt-4 md:mt-6"
           >
-            {/* Dentro do cartão os indicadores ficam em bloco (nunca cartão dentro de cartão), separados por fios. */}
-            {(r) => (
-              <div className="flex flex-col divide-y *:py-4 *:first:pt-0 *:last:pb-0">
-                <Indicador
-                  rotulo="Unidades com morador cadastrado"
-                  formato="percentual"
-                  valor={fracao(r.adesao.unidadesComMorador, r.adesao.unidades)}
-                  detalhe={
-                    r.adesao.unidades > 0
-                      ? `${r.adesao.unidadesComMorador} de ${r.adesao.unidades} unidades`
-                      : 'Nenhuma unidade cadastrada'
-                  }
-                />
-                <Indicador
-                  rotulo="Moradores com WhatsApp"
-                  formato="percentual"
-                  valor={fracao(r.adesao.moradoresComWhatsapp, r.adesao.moradores)}
-                  detalhe={
-                    r.adesao.moradores > 0
-                      ? `${r.adesao.moradoresComWhatsapp} de ${r.adesao.moradores} moradores`
-                      : 'Nenhum morador cadastrado'
-                  }
-                />
-                <Indicador
-                  rotulo="Moradores que já usaram a SophIA"
-                  formato="percentual"
-                  valor={fracao(r.adesao.moradoresQueUsaram, r.adesao.moradores)}
-                  detalhe={
-                    r.adesao.moradores > 0
-                      ? `${r.adesao.moradoresQueUsaram} de ${r.adesao.moradores} moradores`
-                      : 'Nenhum morador cadastrado'
-                  }
-                />
-              </div>
-            )}
-          </BlocoResumo>
-        </Section>
-      </div>
-
-      <Section
-        titulo="Com você"
-        acoes={<TextLink to={`/sindico/${cid}/com-voce`}>Abrir Com você</TextLink>}
-        className="mt-4 md:mt-6"
-      >
-        <TabelaComVoce cid={cid} consulta={comVoce} />
-      </Section>
-
-      <Section
-        titulo="Diálogos recentes"
-        acoes={!semDialogos && <TextLink to={`/sindico/${cid}/dialogos`}>Ver todos os diálogos</TextLink>}
-        className="mt-4 md:mt-6"
-      >
-        <DialogosRecentes cid={cid} consulta={recentes} />
-      </Section>
+            <DialogosRecentes cid={cid} consulta={recentes} />
+          </Section>
+        </>
+      )}
     </>
   )
 }
 
-function Indicadores({ r }: { r: ResumoSindico }) {
+function Indicadores({ cid, r }: { cid: string; r: ResumoSindico }) {
   // No mês em curso, "vs. 1 a 6 de outubro": o anterior foi contado no mesmo trecho.
   const anterior = r.comparacao.rotulo
   const historicoAbertos: PontoHistorico[] = r.serie.map((p) => ({ rotulo: rotuloDoMes(p), valor: p.abertos }))
@@ -471,8 +499,12 @@ function Indicadores({ r }: { r: ResumoSindico }) {
     rotulo: rotuloDoMes(p),
     valor: taxa(p.acordos, p.semAcordo),
   }))
+  // Taxa com poucos encerrados (no mês ou no trecho comparado): nenhuma "melhora" ou "piora" (o
+  // Indicador esconde a variação abaixo da amostra mínima) e, com poucos no mês, a base por extenso.
+  const encerradosNoMes = encerrados(r.mesAtual)
   return (
     <GradeIndicadores>
+      <IndicadorComVoce cid={cid} r={r} />
       <Indicador
         rotulo="Diálogos no mês"
         valor={r.mesAtual.abertos}
@@ -490,18 +522,62 @@ function Indicadores({ r }: { r: ResumoSindico }) {
         rotuloAnterior={anterior}
         melhorQuando="maior"
         historico={historicoTaxa}
-        detalhe={r.mesAtual.taxaAcordo === null ? 'Nenhum diálogo encerrado no mês' : undefined}
-      />
-      <Indicador
-        rotulo="Com você"
-        valor={r.comVoce.total}
+        amostra={Math.min(encerradosNoMes, encerrados(r.mesAnterior))}
+        amostraMinima={AMOSTRA_MINIMA}
         detalhe={
-          r.comVoce.maisAntigoDesde
-            ? `O mais antigo espera ${formatarRelativo(r.comVoce.maisAntigoDesde)}`
-            : 'Nada esperando por você'
+          r.mesAtual.taxaAcordo === null
+            ? 'Nenhum diálogo encerrado no mês'
+            : encerradosNoMes < AMOSTRA_MINIMA
+              ? maiuscula(contagemDeAcordos(r.mesAtual))
+              : undefined
         }
       />
     </GradeIndicadores>
+  )
+}
+
+/**
+ * "Com você" é o primeiro indicador e o cartão inteiro leva à página Com você: o link do rodapé
+ * se estica sobre o cartão (e desenha o foco nele). Vazio aqui com caso em outro condomínio da
+ * conta, o rodapé diz "neste condomínio" (a lista logo abaixo mostra onde está o caso).
+ */
+function IndicadorComVoce({ cid, r }: { cid: string; r: ResumoSindico }) {
+  const agora = useAgora()
+  const temOutros = useTemComVoceEmOutros(cid)
+  const { total, maisAntigoDesde } = r.comVoce
+  const espera = maisAntigoDesde
+    ? total === 1
+      ? `Espera ${formatarRelativo(maisAntigoDesde, agora)}`
+      : `O mais antigo espera ${formatarRelativo(maisAntigoDesde, agora)}`
+    : temOutros
+      ? 'Nada esperando por você neste condomínio'
+      : 'Nada esperando por você'
+  return (
+    <Indicador
+      rotulo="Com você"
+      valor={total}
+      className="relative transition-shadow duration-150 hover:shadow-md"
+      detalhe={
+        <>
+          <span className="block">{espera}</span>
+          <span className="mt-1.5 block">
+            <TextLink
+              variante="linha"
+              to={`/sindico/${cid}/com-voce`}
+              aria-label={`Abrir Com você: ${total > 0 ? fraseComVoce({ total, maisAntigoDesde }, agora) : 'nada esperando por você'}`}
+              className="font-medium text-primary underline decoration-primary/60 hover:decoration-primary after:rounded-xl"
+            >
+              {/* A seta acompanha a última palavra quando a frase quebra (letra grande). */}
+              Abrir Com{' '}
+              <span className="whitespace-nowrap">
+                você
+                <ArrowRight className="ml-1 inline-block size-4 align-[-0.1875em]" aria-hidden />
+              </span>
+            </TextLink>
+          </span>
+        </>
+      }
+    />
   )
 }
 
@@ -518,7 +594,15 @@ function GradeIndicadores({ children }: { children: ReactNode }) {
   )
 }
 
+/** "esperando você há 10 dias" · "aguardando o morador há 2 dias" (para o nome do link da linha). */
+function esperaFalada(i: ItemComVoce, agora: number): string {
+  const ha = formatarRelativo(i.atualizadoEm, agora)
+  return i.vezDe === 'SINDICO' ? `esperando você ${ha}` : `aguardando o morador ${ha}`
+}
+
 function TabelaComVoce({ cid, consulta }: { cid: string; consulta: ReturnType<typeof useComVoce> }) {
+  const agora = useAgora()
+  const temOutros = useTemComVoceEmOutros(cid)
   if (consulta.isError && !consulta.data) {
     return <ErrorState erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} />
   }
@@ -540,7 +624,7 @@ function TabelaComVoce({ cid, consulta }: { cid: string; consulta: ReturnType<ty
     {
       id: 'vez',
       cabecalho: 'Vez de',
-      celula: (i) => (i.vezDe === 'SINDICO' ? <span className="font-medium text-tinta">Você</span> : 'Morador'),
+      celula: (i) => (i.vezDe === 'SINDICO' ? <span className="font-medium text-foreground">Você</span> : 'Morador'),
     },
     {
       id: 'idade',
@@ -554,16 +638,20 @@ function TabelaComVoce({ cid, consulta }: { cid: string; consulta: ReturnType<ty
       linhas={abertos}
       chave={(i) => i.id}
       legenda="Casos com você em andamento"
+      larguraMinima={44}
       linkLinha={(i) => `/sindico/${cid}/dialogos/${i.id}`}
       estadoLink={() => estadoVolta(`/sindico/${cid}`, 'Visão geral')}
-      rotuloLink={(i) => `${i.nomeRequerente}, ${nomeUnidade(i.unidadeRequerente)}, ${rotuloOrigem(i.origem)}`}
+      rotuloLink={(i) =>
+        `${i.nomeRequerente}, ${nomeUnidade(i.unidadeRequerente)}, ${rotuloOrigem(i.origem)}, ${ROTULO_ESTADO[i.estado]}, ${esperaFalada(i, agora)}`
+      }
       carregando={consulta.isPending}
       linhasEsqueleto={3}
       vazio={
         <EmptyState
           compacto
-          titulo="Nada esperando por você"
+          titulo={temOutros ? 'Nada esperando por você neste condomínio' : 'Nada esperando por você'}
           descricao="Quando um morador abrir um diálogo com você, ou levar a você um diálogo sem acordo, ele aparece aqui."
+          acao={temOutros && <ComVoceEmOutros cid={cid} centralizar />}
         />
       }
     />

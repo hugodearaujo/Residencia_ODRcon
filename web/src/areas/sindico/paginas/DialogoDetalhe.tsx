@@ -22,7 +22,6 @@ import {
   UserRound,
 } from 'lucide-react'
 import { useParams } from 'react-router'
-import { cn } from 'cn'
 import { eApiError } from '@/api/http'
 import { useDialogo } from '@/api/sindico'
 import type { AceiteRequerido, DialogoDetalhe as Dialogo, TipoEventoLinhaDoTempo } from '@/api/tipos'
@@ -46,7 +45,6 @@ import {
 import { cx } from '@/lib/cx'
 import { formatarData, formatarDataHora } from '@/lib/formato'
 import { estaAberto, ROTULO_EVENTO, ROTULO_TIPO_DIALOGO, TOM_EVENTO } from '@/lib/rotulos'
-import { CLASSE_CARTAO } from '../componentes/CartaoPainel'
 import { MarcaNovo, OrigemBadge } from '../componentes/marcas'
 import { Transcricao, type EntradaTranscricao } from '../componentes/Transcricao'
 import { nomeUnidade, ParDeUnidades, PlacaSindico, PlacaUnidade, textoPar } from '../componentes/Unidades'
@@ -238,7 +236,7 @@ function TermoDeAceite({ d }: { d: Dialogo }) {
           <ChevronRight className="size-4 transition-transform duration-150 group-open:rotate-90" aria-hidden />
           Ler os {d.termoAceite.texto.length} itens do termo
         </summary>
-        <ol className="mt-2 flex list-decimal flex-col gap-2 pl-10 text-base text-tinta marker:font-semibold marker:text-tinta-2">
+        <ol className="mt-2 flex list-decimal flex-col gap-2 pl-10 text-base text-foreground marker:font-semibold marker:text-muted-foreground">
           {d.termoAceite.texto.map((item, i) => (
             <li key={i} className="pl-1">
               {item}
@@ -273,7 +271,7 @@ function Ligados({ d, cid }: { d: Dialogo; cid: string }) {
       <ul className="flex flex-col gap-3 text-base">
         {d.casoOrigemId && (
           <li className="flex gap-3">
-            <MessagesSquare className="mt-0.5 size-5 shrink-0 text-tinta-2" aria-hidden />
+            <MessagesSquare className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
             <p>
               Este caso chegou a você depois de um diálogo entre vizinhos que terminou sem acordo.{' '}
               <TextLink to={`/sindico/${cid}/dialogos/${d.casoOrigemId}`} state={aqui}>
@@ -284,7 +282,7 @@ function Ligados({ d, cid }: { d: Dialogo; cid: string }) {
         )}
         {d.levadoAoSindicoId && (
           <li className="flex gap-3">
-            <ArrowUpRight className="mt-0.5 size-5 shrink-0 text-tinta-2" aria-hidden />
+            <ArrowUpRight className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
             <p>
               Sem acordo aqui, o morador levou o assunto a você.{' '}
               <TextLink to={`/sindico/${cid}/dialogos/${d.levadoAoSindicoId}`} state={aqui}>
@@ -398,7 +396,7 @@ function Carregando({ volta }: { volta: Volta }) {
       </PageHeader>
       {/* A forma da página que vem: o andamento num cartão ao lado e o termo num cartão maior. */}
       <div className="flex flex-col gap-4 md:gap-6 xl:grid xl:grid-cols-[minmax(0,72ch)_minmax(20rem,1fr)] xl:items-start">
-        <Card className={cn(CLASSE_CARTAO, 'max-w-[72ch] xl:col-start-2 xl:row-start-1 xl:max-w-[30rem]')}>
+        <Card className="max-w-[72ch] xl:col-start-2 xl:row-start-1 xl:max-w-[30rem]">
           <CardHeader>
             <Skeleton className="h-6 w-40" />
             <Skeleton className="h-4 w-64" />
@@ -407,12 +405,12 @@ function Carregando({ volta }: { volta: Volta }) {
             <SkeletonTexto linhas={4} />
           </CardContent>
         </Card>
-        <Card className={cn(CLASSE_CARTAO, 'max-w-[72ch] xl:col-start-1 xl:row-start-1')}>
+        <Card className="max-w-[72ch] xl:col-start-1 xl:row-start-1">
           <CardHeader>
             <Skeleton className="h-6 w-48" />
           </CardHeader>
           <CardContent className="flex-row items-center gap-3">
-            <BookOpenText className="size-6 shrink-0 text-tinta-3" aria-hidden />
+            <BookOpenText className="size-6 shrink-0 text-muted-foreground" aria-hidden />
             <SkeletonTexto linhas={6} className="flex-1" />
           </CardContent>
         </Card>

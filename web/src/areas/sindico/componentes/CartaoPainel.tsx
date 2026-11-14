@@ -9,10 +9,6 @@ import { cn } from 'cn'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/shadcn/card'
 import { DentroDeCartao, IconButton } from '@/components/ui'
 
-/** Acabamento comum dos cartões montados à mão no síndico (o mesmo da Section em cartão). */
-export const CLASSE_CARTAO =
-  'overflow-visible text-base [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)] forced-colors:border'
-
 export interface CartaoPainelProps {
   /** Para quem aponta para o painel (aria-controls). */
   id?: string
@@ -43,7 +39,7 @@ export function CartaoPainel({
   const idTitulo = useId()
   return (
     <section ref={refSecao} id={id} aria-labelledby={idTitulo} className={cn('min-w-0', className)}>
-      <Card className={CLASSE_CARTAO}>
+      <Card>
         <CardHeader className="block">
           {/* Título e descrição à esquerda e o X no canto. Sem lugar para os dois lado a lado (coluna
               estreita, letra grande), o X sobe para uma linha só dele, no canto, e o texto fica com a

@@ -1,6 +1,6 @@
 // Chamados de suporte com a ODRCon: lista, abertura em linha e o atalho do WhatsApp ao lado.
 import { BellDot, LifeBuoy, MessageSquareDot, Plus, Send } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { eApiError } from '@/api/http'
 import { useAbrirChamado, useChamados } from '@/api/sindico'
@@ -22,11 +22,13 @@ import {
   toast,
   type Coluna,
 } from '@/components/ui'
+import { useFormularioNoLugar } from '@/lib/foco'
 import { formatarNumero } from '@/lib/formato'
 import { ROTULO_CATEGORIA_CHAMADO } from '@/lib/rotulos'
 import { CartaoPainel } from '../componentes/CartaoPainel'
 import { FalarAgora } from '../componentes/FalarAgora'
 import { mostrarFaltas, useFocoNoErroDoServidor } from '../componentes/formulario'
+import { useAvisoAoSair } from '../componentes/saida'
 import { useCondominioAtual } from '../condominio'
 
 const CATEGORIAS = Object.keys(ROTULO_CATEGORIA_CHAMADO) as CategoriaChamado[]
@@ -36,7 +38,16 @@ export default function Suporte() {
   const { cid, condominio } = useCondominioAtual()
   const chamados = useChamados(cid)
   const [params, setParams] = useSearchParams()
-  const [novo, setNovo] = useState(() => params.get('novo') === '1')
+  // O chamado novo abre no lugar do botão: cancelar devolve o foco a ele (o do cabeçalho ou, com a
+  // lista vazia, o do vazio: um só existe de cada vez, por isso os dois usam a mesma chave).
+  const form = useFormularioNoLugar<'cabecalho'>('cabecalho')
+  const novo = form.aberto
+  const abrirNovo = form.abrir
+  // Veio de um link pedindo o formulário (?novo=1&assunto=…): já abre, antes de pintar a tela.
+  useLayoutEffect(() => {
+    if (params.get('novo') === '1') abrirNovo('cabecalho')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const lista = chamados.data ?? []
   const categoriaPedida = params.get('categoria')
   const prefill: { assunto: string; categoria: CategoriaChamado | '' } = {
@@ -80,9 +91,11 @@ export default function Suporte() {
         titulo="Suporte"
         descricao="Fale com a equipe ODRCon: abra um chamado e acompanhe as respostas por aqui."
         acoes={
+          // Enquanto a lista carrega o botão já fica no lugar (no celular ele empurraria a lista ao
+          // chegar); com a lista vazia, quem abre o chamado é o botão do vazio.
           !novo &&
-          lista.length > 0 && (
-            <Button variante="primario" icone={Plus} onClick={() => setNovo(true)}>
+          (chamados.isPending || lista.length > 0) && (
+            <Button ref={form.refBotao('cabecalho')} variante="primario" icone={Plus} onClick={() => form.abrir('cabecalho')}>
               Novo chamado
             </Button>
           )
@@ -96,7 +109,7 @@ export default function Suporte() {
               cid={cid}
               inicial={prefill}
               aoFechar={() => {
-                setNovo(false)
+                form.fechar()
                 // o pedido veio de um link (?novo=1&assunto=…): fechar limpa a URL
                 if (params.has('novo')) setParams(new URLSearchParams(), { replace: true })
               }}
@@ -106,10 +119,15 @@ export default function Suporte() {
             <ErrorState erro={chamados.error} aoTentarDeNovo={() => void chamados.refetch()} />
           ) : (
             <>
-              {lista.length > 0 && (
-                <p className="text-sm text-muted-foreground">
-                  {formatarNumero(lista.length)} {lista.length === 1 ? 'chamado' : 'chamados'}
-                  {lista.some((c) => c.naoLido) && `, ${lista.filter((c) => c.naoLido).length} com novidade`}.
+              {/* A linha da contagem já existe enquanto a lista carrega: nada pula quando ela chega. */}
+              {(chamados.isPending || lista.length > 0) && (
+                <p className="min-h-5 text-sm text-muted-foreground">
+                  {lista.length > 0 && (
+                    <>
+                      {formatarNumero(lista.length)} {lista.length === 1 ? 'chamado' : 'chamados'}
+                      {lista.some((c) => c.naoLido) && `, ${lista.filter((c) => c.naoLido).length} com novidade`}.
+                    </>
+                  )}
                 </p>
               )}
               {lista.length === 0 && !chamados.isPending ? (
@@ -119,7 +137,12 @@ export default function Suporte() {
                     titulo="Nenhum chamado ainda"
                     descricao="Dúvida sobre o painel, a SophIA ou o cadastro de moradores? Abra um chamado: a equipe ODRCon responde por aqui."
                     acao={
-                      <Button variante="primario" icone={Plus} onClick={() => setNovo(true)}>
+                      <Button
+                        ref={form.refBotao('cabecalho')}
+                        variante="primario"
+                        icone={Plus}
+                        onClick={() => form.abrir('cabecalho')}
+                      >
                         Novo chamado
                       </Button>
                     }
@@ -131,6 +154,7 @@ export default function Suporte() {
                   linhas={lista}
                   chave={(c) => c.id}
                   legenda="Chamados de suporte do condomínio"
+                  larguraMinima={30}
                   linkLinha={(c) => `/sindico/${cid}/suporte/${c.id}`}
                   rotuloLink={(c) => `${c.assunto}${c.naoLido ? (c.ultimaMensagemDe === 'odrcon' ? ', resposta nova' : ', atualizado') : ''}`}
                   destacar={(c) => c.naoLido}
@@ -141,7 +165,9 @@ export default function Suporte() {
             </>
           )}
         </div>
-        <FalarAgora condominio={condominio.nome} />
+        {/* Abaixo de 1280 px o atalho fica embaixo da lista: só entra quando ela já tem a altura final
+            (a lista que chega depois o empurraria para baixo). */}
+        {!chamados.isPending && <FalarAgora condominio={condominio.nome} />}
       </div>
     </>
   )
@@ -166,6 +192,18 @@ function NovoChamado({
   const [categoria, setCategoria] = useState<CategoriaChamado | ''>(inicial.categoria)
   const [mensagem, setMensagem] = useState('')
   const [local, setLocal] = useState<{ assunto?: string; categoria?: string; mensagem?: string }>({})
+  // Assunto ou mensagem escritos e não enviados: sair da página, cancelar ou fechar pede confirmação.
+  const aviso = useAvisoAoSair(
+    assunto !== inicial.assunto || mensagem.trim() !== '',
+    {
+      titulo: 'Descartar o chamado?',
+      descricao: 'O chamado ainda não foi enviado. Se sair agora, o que você escreveu se perde.',
+      descartar: 'Descartar o chamado',
+      ficar: 'Continuar escrevendo',
+    },
+    { campo: mensagemRef },
+  )
+  const fechar = () => aviso.confirmar(aoFechar)
 
   useEffect(() => {
     // Assunto já preenchido (veio de um link): o cursor vai direto para a mensagem.
@@ -188,6 +226,8 @@ function NovoChamado({
       {
         onSuccess: (chamado) => {
           toast({ titulo: 'Chamado aberto', descricao: 'A equipe ODRCon responde por aqui.' })
+          // Enviado: ir para o chamado novo não é perder o texto.
+          aviso.liberar()
           navegar(`/sindico/${cid}/suporte/${chamado.id}`)
         },
       },
@@ -202,7 +242,7 @@ function NovoChamado({
     <CartaoPainel
       titulo="Novo chamado"
       descricao="Conte o que aconteceu. Você recebe a resposta aqui no painel."
-      fechar={{ rotulo: 'Fechar', aoFechar }}
+      fechar={{ rotulo: 'Fechar', aoFechar: fechar }}
     >
       <form ref={formRef} noValidate onSubmit={enviar} className="flex flex-col gap-4">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_16rem]">
@@ -232,9 +272,10 @@ function NovoChamado({
           <Button type="submit" variante="primario" icone={Send} carregando={abrir.isPending}>
             Enviar chamado
           </Button>
-          <Button onClick={aoFechar}>Cancelar</Button>
+          <Button onClick={fechar}>Cancelar</Button>
         </div>
       </form>
+      {aviso.dialogo}
     </CartaoPainel>
   )
 }

@@ -198,7 +198,7 @@ export default function Dialogos() {
         <ErrorState erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} />
       ) : (
         <>
-          <p aria-live="polite" className="mb-3 min-h-5 text-sm text-tinta-2">
+          <p aria-live="polite" className="mb-3 min-h-5 text-sm text-muted-foreground">
             {pagina &&
               pagina.total > 0 &&
               (filtrando
@@ -214,6 +214,7 @@ export default function Dialogos() {
               linhas={pagina?.itens ?? []}
               chave={(d) => d.id}
               legenda="Diálogos do condomínio, do mais recente para o mais antigo"
+              larguraMinima={46}
               linkLinha={(d) => `/sindico/${cid}/dialogos/${d.id}`}
               estadoLink={() => volta}
               rotuloLink={rotuloLinkDialogo}
@@ -303,7 +304,7 @@ function SeletorSituacao({
       </PopoverTrigger>
       <PopoverContent aria-labelledby={idLegenda} className="w-[22rem] p-2">
         <fieldset>
-          <legend id={idLegenda} className="px-2 pt-1 pb-1 text-sm text-tinta-2">
+          <legend id={idLegenda} className="px-2 pt-1 pb-1 text-sm text-muted-foreground">
             Mostrar diálogos na situação
           </legend>
           {ESTADOS.map((estado) => {
@@ -313,7 +314,7 @@ function SeletorSituacao({
                 key={estado}
                 checked={valor.includes(estado)}
                 onChange={(e) => alternar(estado, e.target.checked)}
-                className="rounded-sm px-2 hover:bg-superficie-2"
+                className="rounded-sm px-2 hover:bg-accent"
                 rotulo={
                   <span className="inline-flex items-center gap-2 font-medium">
                     <Icone className={cx('size-4 shrink-0', TEXTO_TOM[TOM_ESTADO[estado]])} aria-hidden />
@@ -325,7 +326,7 @@ function SeletorSituacao({
             )
           })}
         </fieldset>
-        <div className="mt-1 flex flex-wrap gap-1 border-t border-fio pt-2">
+        <div className="mt-1 flex flex-wrap gap-1 border-t border-border pt-2">
           <Button tamanho="sm" variante="discreto" onClick={() => aoMudar(ESTADOS_ABERTOS)}>
             Só em andamento
           </Button>

@@ -3,7 +3,6 @@
 import { CircleCheck, Headset, SearchX, Send, UserRound } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
-import { cn } from 'cn'
 import { eApiError } from '@/api/http'
 import { useChamado, useResponderChamado } from '@/api/sindico'
 import type { ChamadoDetalhe as Chamado } from '@/api/tipos'
@@ -26,9 +25,9 @@ import {
 } from '@/components/ui'
 import { formatarDataHora, formatarNumero } from '@/lib/formato'
 import { ROTULO_CATEGORIA_CHAMADO } from '@/lib/rotulos'
-import { CLASSE_CARTAO } from '../componentes/CartaoPainel'
 import { FalarAgora } from '../componentes/FalarAgora'
 import { mostrarFaltas, useFocoNoErroDoServidor } from '../componentes/formulario'
+import { useAvisoAoSair } from '../componentes/saida'
 import { Transcricao, type EntradaTranscricao } from '../componentes/Transcricao'
 import { useCondominioAtual } from '../condominio'
 
@@ -45,7 +44,7 @@ export default function ChamadoDetalhe() {
       <div role="status">
         <span className="sr-only">Carregando o chamado…</span>
         <PageHeader voltar={voltar} titulo={<Skeleton className="h-9 w-80 max-w-full" />} tituloDocumento="Chamado" />
-        <Card className={cn(CLASSE_CARTAO, 'max-w-[72ch]')}>
+        <Card className="max-w-[72ch]">
           <CardContent>
             <SkeletonTexto linhas={5} />
           </CardContent>
@@ -94,7 +93,7 @@ export default function ChamadoDetalhe() {
       <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,72ch)_minmax(18rem,22rem)] xl:items-start">
         {/* A conversa e a resposta num cartão só, como um fio de mensagens com a caixa de resposta no pé.
             As mensagens vão de ponta a ponta: o cartão não tem folga em cima e corta os cantos delas. */}
-        <Card className={cn(CLASSE_CARTAO, 'max-w-[72ch] min-w-0 gap-0 overflow-hidden py-0')}>
+        <Card className="max-w-[72ch] min-w-0 gap-0 overflow-hidden py-0">
           <CardContent>
             <Conversa c={c} />
           </CardContent>
@@ -153,6 +152,17 @@ function Resposta({ cid, c }: { cid: string; c: Chamado }) {
   const formRef = useRef<HTMLFormElement>(null)
   const mensagemRef = useRef<HTMLTextAreaElement>(null)
   useFocoNoErroDoServidor(formRef, responder.error)
+  // Resposta escrita e não enviada: sair da página pede confirmação (e fechar a aba, o aviso do navegador).
+  const aviso = useAvisoAoSair(
+    mensagem.trim() !== '',
+    {
+      titulo: 'Descartar a sua resposta?',
+      descricao: 'A resposta ainda não foi enviada. Se sair agora, o que você escreveu se perde.',
+      descartar: 'Descartar a resposta',
+      ficar: 'Continuar escrevendo',
+    },
+    { campo: mensagemRef },
+  )
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()
@@ -174,28 +184,31 @@ function Resposta({ cid, c }: { cid: string; c: Chamado }) {
 
   const erro = responder.error
   return (
-    <form ref={formRef} noValidate onSubmit={enviar} className="flex flex-col gap-3">
-      <Field
-        rotulo={c.status === 'resolvido' ? 'Responder e reabrir' : 'Sua resposta'}
-        ajuda={`${formatarNumero(mensagem.length)} de ${formatarNumero(LIMITE_MENSAGEM)} caracteres`}
-        erro={falta ?? (eApiError(erro) ? erro.campo('mensagem') : undefined)}
-      >
-        <Textarea
-          ref={mensagemRef}
-          rows={5}
-          value={mensagem}
-          onChange={(e) => setMensagem(e.target.value)}
-          maxLength={LIMITE_MENSAGEM}
-        />
-      </Field>
-      {erro && !(eApiError(erro) && erro.campo('mensagem')) && (
-        <Callout tom="erro">{eApiError(erro) ? erro.erro : 'Algo deu errado. Tente de novo.'}</Callout>
-      )}
-      <div>
-        <Button type="submit" variante="primario" icone={Send} carregando={responder.isPending}>
-          Enviar resposta
-        </Button>
-      </div>
-    </form>
+    <>
+      <form ref={formRef} noValidate onSubmit={enviar} className="flex flex-col gap-3">
+        <Field
+          rotulo={c.status === 'resolvido' ? 'Responder e reabrir' : 'Sua resposta'}
+          ajuda={`${formatarNumero(mensagem.length)} de ${formatarNumero(LIMITE_MENSAGEM)} caracteres`}
+          erro={falta ?? (eApiError(erro) ? erro.campo('mensagem') : undefined)}
+        >
+          <Textarea
+            ref={mensagemRef}
+            rows={5}
+            value={mensagem}
+            onChange={(e) => setMensagem(e.target.value)}
+            maxLength={LIMITE_MENSAGEM}
+          />
+        </Field>
+        {erro && !(eApiError(erro) && erro.campo('mensagem')) && (
+          <Callout tom="erro">{eApiError(erro) ? erro.erro : 'Algo deu errado. Tente de novo.'}</Callout>
+        )}
+        <div>
+          <Button type="submit" variante="primario" icone={Send} carregando={responder.isPending}>
+            Enviar resposta
+          </Button>
+        </div>
+      </form>
+      {aviso.dialogo}
+    </>
   )
 }

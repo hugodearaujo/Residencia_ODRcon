@@ -156,10 +156,14 @@ export function PainelEdicao({
   cid,
   morador: inicial,
   aoFechar,
+  aoSalvar,
 }: {
   cid: string
   morador: MoradorLinha
+  /** Cancelou (X ou "Cancelar"): quem abriu decide para onde vai o foco (o "Editar" da linha). */
   aoFechar: () => void
+  /** Salvou, ou o morador saiu da última unidade (some da lista): o painel fecha de outro jeito. */
+  aoSalvar: () => void
 }) {
   const tituloRef = useRef<HTMLHeadingElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
@@ -204,7 +208,7 @@ export function PainelEdicao({
         onSuccess: (atualizado) => {
           setMorador(atualizado)
           toast({ titulo: 'Alterações salvas', descricao: atualizado.nome })
-          aoFechar()
+          aoSalvar()
         },
       },
     )
@@ -234,7 +238,7 @@ export function PainelEdicao({
           const restantes = morador.unidades.filter((u) => u !== unidade)
           setRemovendo(null)
           toast({ titulo: `${morador.nome} saiu da unidade ${unidade}` })
-          if (restantes.length === 0) aoFechar()
+          if (restantes.length === 0) aoSalvar()
           else setMorador({ ...morador, unidades: restantes })
         },
       },

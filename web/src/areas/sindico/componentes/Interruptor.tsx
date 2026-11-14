@@ -42,20 +42,20 @@ export function Interruptor({
         aria-hidden
         className={cx(
           'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border transition-colors duration-150',
-          ligado ? 'border-marca bg-marca' : 'border-fio-controle bg-superficie-2 group-hover:border-tinta-2',
+          ligado ? 'border-primary bg-primary' : 'border-input bg-muted group-hover:border-muted-foreground',
         )}
       >
         {/* O botão desliza por translate (composto na GPU), não por left. */}
         <span
           className={cx(
             'absolute top-1/2 left-0.5 flex size-[1.125rem] -translate-y-1/2 items-center justify-center rounded-full transition-[translate,background-color] duration-150 ease-out',
-            ligado ? 'translate-x-[0.9375rem] bg-superficie' : 'translate-x-0 bg-fio-controle',
+            ligado ? 'translate-x-[0.9375rem] bg-card' : 'translate-x-0 bg-input',
           )}
         >
-          {carregando && <LoaderCircle className={cx('size-3 animate-spin', ligado ? 'text-marca' : 'text-superficie')} />}
+          {carregando && <LoaderCircle className={cx('size-3 animate-spin', ligado ? 'text-primary' : 'text-card')} />}
         </span>
       </span>
-      <span className={cx('min-w-[5.5rem] text-left', ligado ? 'text-tinta' : 'text-tinta-2')}>
+      <span className={cx('min-w-[5.5rem] text-left', ligado ? 'text-foreground' : 'text-muted-foreground')}>
         {ligado ? textoLigado : textoDesligado}
       </span>
     </button>

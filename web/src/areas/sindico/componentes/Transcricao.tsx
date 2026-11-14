@@ -19,8 +19,8 @@ export interface EntradaTranscricao {
 }
 
 const COR_AUTOR: Record<EntradaTranscricao['papel'], string> = {
-  voce: 'text-marca',
-  outro: 'text-tinta',
+  voce: 'text-primary',
+  outro: 'text-foreground',
   apoio: 'text-info',
 }
 
@@ -41,7 +41,7 @@ export function Transcricao({
       {entradas.map((e) => {
         const Icone = e.icone
         return (
-          <li key={e.id} className={cx('px-(--card-spacing) py-4', e.papel === 'voce' && 'bg-marca-fundo/35')}>
+          <li key={e.id} className={cx('px-(--card-spacing) py-4', e.papel === 'voce' && 'bg-primary/5')}>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
               <span className={cx('inline-flex items-center gap-1.5 font-semibold', COR_AUTOR[e.papel])}>
                 {Icone && <Icone className="size-4 shrink-0" aria-hidden />}

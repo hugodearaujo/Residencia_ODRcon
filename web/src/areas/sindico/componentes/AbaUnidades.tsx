@@ -20,6 +20,7 @@ import {
   toast,
   type Coluna,
 } from '@/components/ui'
+import type { useFormularioNoLugar } from '@/lib/foco'
 import { pluralizar } from '@/lib/formato'
 import { CartaoPainel } from './CartaoPainel'
 import { mostrarFaltas } from './formulario'
@@ -45,13 +46,16 @@ function listaCurta(nomes: string[], maximo = 8): string {
 
 export function AbaUnidades({
   cid,
-  adicionando,
-  setAdicionando,
+  form,
 }: {
   cid: string
-  adicionando: boolean
-  setAdicionando: (v: boolean) => void
+  /**
+   * "Adicionar unidades" abre no lugar (o botão do cabeçalho mora na página): cancelar devolve o
+   * foco a quem abriu (o cabeçalho ou o vazio), salvar devolve ao botão do cabeçalho.
+   */
+  form: ReturnType<typeof useFormularioNoLugar<'cabecalho' | 'vazio'>>
 }) {
+  const adicionando = form.aberto
   const consulta = useUnidades(cid)
   const alterar = useAlterarUnidade(cid)
   const [mostrar, setMostrar] = useState<Mostrar>('todas')
@@ -103,7 +107,7 @@ export function AbaUnidades({
             {pluralizar(u.moradores, 'morador', 'moradores')}
           </TextLink>
         ) : (
-          <span className="text-tinta-2">Nenhum</span>
+          <span className="text-muted-foreground">Nenhum</span>
         ),
     },
     {
@@ -128,9 +132,12 @@ export function AbaUnidades({
 
   return (
     <div className="flex flex-col gap-4 md:gap-6">
-      {adicionando && <PainelNovasUnidades cid={cid} existentes={todas} aoFechar={() => setAdicionando(false)} />}
+      {adicionando && (
+        <PainelNovasUnidades cid={cid} existentes={todas} aoFechar={form.fechar} aoSalvar={form.salvou} />
+      )}
 
-      {todas.length > 0 && (
+      {/* Os filtros já nascem no lugar enquanto a lista carrega (nada pula quando ela chega). */}
+      {(consulta.isPending || todas.length > 0) && (
         <div className="flex flex-wrap items-end gap-3">
           <Field rotulo="Buscar unidade" className="w-full sm:w-56">
             <Input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: 304" />
@@ -154,12 +161,17 @@ export function AbaUnidades({
         </div>
       )}
 
-      {/* A contagem fica colada à tabela, como na aba Moradores. */}
+      {/* A contagem fica colada à tabela, como na aba Moradores; a linha dela já existe enquanto carrega. */}
       <div className="flex flex-col gap-3">
-        {consulta.data && todas.length > 0 && (
-          <p aria-live="polite" className="text-sm text-muted-foreground">
-            {pluralizar(visiveis.length, 'unidade', 'unidades')}
-            {visiveis.length !== todas.length && ` de ${todas.length}`}. Unidade desativada não recebe moradores novos.
+        {(consulta.isPending || todas.length > 0) && (
+          // A frase ocupa duas linhas no celular e uma a partir de 640 px: o lugar dela já fica guardado.
+          <p aria-live="polite" className="min-h-10 text-sm text-muted-foreground sm:min-h-5">
+            {consulta.data && (
+              <>
+                {pluralizar(visiveis.length, 'unidade', 'unidades')}
+                {visiveis.length !== todas.length && ` de ${todas.length}`}. Unidade desativada não recebe moradores novos.
+              </>
+            )}
           </p>
         )}
 
@@ -168,6 +180,7 @@ export function AbaUnidades({
           linhas={visiveis}
           chave={(u) => u.nome}
           legenda="Unidades do condomínio"
+          larguraMinima={31}
           carregando={consulta.isPending}
           vazio={
             todas.length === 0 ? (
@@ -177,7 +190,12 @@ export function AbaUnidades({
                 descricao="Cadastre as unidades do condomínio para poder ligar cada morador à sua unidade."
                 acao={
                   !adicionando && (
-                    <Button variante="primario" icone={Plus} onClick={() => setAdicionando(true)}>
+                    <Button
+                      ref={form.refBotao('vazio')}
+                      variante="primario"
+                      icone={Plus}
+                      onClick={() => form.abrir('vazio')}
+                    >
                       Adicionar unidades
                     </Button>
                   )
@@ -213,10 +231,12 @@ function PainelNovasUnidades({
   cid,
   existentes,
   aoFechar,
+  aoSalvar,
 }: {
   cid: string
   existentes: UnidadeLinha[]
   aoFechar: () => void
+  aoSalvar: () => void
 }) {
   const textoRef = useRef<HTMLTextAreaElement>(null)
   const criar = useCriarUnidades(cid)
@@ -251,7 +271,7 @@ function PainelNovasUnidades({
             reativar.length ? pluralizar(reativar.length, 'reativada', 'reativadas') : null,
           ].filter(Boolean)
           toast({ titulo: partes.length ? `Unidades salvas: ${partes.join(', ')}` : 'Nada mudou: as unidades já existiam' })
-          aoFechar()
+          aoSalvar()
         },
       },
     )
@@ -286,9 +306,9 @@ function PainelNovasUnidades({
         <div className="flex flex-col gap-4 border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
           <h3 className="text-base font-semibold text-foreground">O que vai acontecer</h3>
           {nomes.length === 0 ? (
-            <p className="text-base text-tinta-2">Escreva os nomes ao lado para ver o resumo antes de salvar.</p>
+            <p className="text-base text-muted-foreground">Escreva os nomes ao lado para ver o resumo antes de salvar.</p>
           ) : (
-            <ul className="flex flex-col gap-2 text-base text-tinta">
+            <ul className="flex flex-col gap-2 text-base text-foreground">
               {novas.length > 0 && (
                 <li>
                   <strong>{pluralizar(novas.length, 'unidade nova', 'unidades novas')}:</strong> {listaCurta(novas)}
@@ -301,7 +321,7 @@ function PainelNovasUnidades({
                 </li>
               )}
               {jaAtivas.length > 0 && (
-                <li className="text-tinta-2">
+                <li className="text-muted-foreground">
                   {pluralizar(jaAtivas.length, 'já existe e fica como está', 'já existem e ficam como estão')}:{' '}
                   {listaCurta(jaAtivas)}
                 </li>

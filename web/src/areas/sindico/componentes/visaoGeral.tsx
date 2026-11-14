@@ -3,9 +3,8 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { ArrowDownRight, ArrowUpRight, CircleCheck, Equal, MessagesSquare, Sparkle } from 'lucide-react'
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
-import { Link } from 'react-router'
 import { useDialogos } from '@/api/sindico'
-import type { DialogoLinha, ItemComVoce, Pagina, ResumoSindico, UnidadePredio } from '@/api/tipos'
+import type { Comparacao, Contagens, DialogoLinha, ItemComVoce, Pagina, ResumoSindico, UnidadePredio } from '@/api/tipos'
 import {
   Badge,
   DescriptionList,
@@ -17,13 +16,14 @@ import {
   StatusBadge,
   Table,
   TextLink,
+  useAgora,
   type ItemDescricao,
 } from '@/components/ui'
 import { calcularVariacao } from '@/components/viz'
 import { cx } from '@/lib/cx'
 import {
   deslocarMes,
-  formatarHoras,
+  diaNoFuso,
   formatarMesExtenso,
   formatarNumero,
   formatarPercentual,
@@ -35,8 +35,9 @@ import { ESTADOS_ABERTOS, rotuloOrigem } from '@/lib/rotulos'
 import { CartaoPainel } from './CartaoPainel'
 import { colunasDialogos, rotuloLinkDialogo } from './colunasDialogos'
 import type { FormaPredio } from './lembranca'
-import { Idade } from './marcas'
-import { ParDeUnidades, PlacaUnidade } from './Unidades'
+import { CLASSE_LINHA_COM_SETA, Idade, SetaDaLinha } from './marcas'
+import { ComVoceEmOutros, useTemComVoceEmOutros } from './outrosCondominios'
+import { nomeUnidade, ParDeUnidades, PlacaUnidade } from './Unidades'
 import { estadoVolta } from './voltar'
 
 /** "outubro" (sem o ano) */
@@ -50,6 +51,24 @@ function maiuscula(texto: string): string {
 
 // ───────────── Mês ─────────────
 
+/**
+ * Com que trecho o servidor vai comparar o mês, antes de o resumo chegar (a mesma regra do
+ * TrechoAnterior da API): no mês em curso, do dia 1 ao dia de hoje no mês anterior ("1 a 13 de
+ * outubro", "1º de outubro"), sem passar do fim dele; num mês fechado, o anterior inteiro. Serve
+ * para a frase que descreve os números já nascer com o tamanho certo; quando o resumo chega, vale
+ * o que ele diz.
+ */
+export function comparacaoPrevista(mes: string, agora: Date = new Date()): Comparacao {
+  const anterior = deslocarMes(mes, -1)
+  const nome = nomeDoMes(anterior)
+  const hoje = diaNoFuso(agora) ?? ''
+  if (hoje.slice(0, 7) !== mes) return { parcial: false, rotulo: nome }
+  const [ano, m] = anterior.split('-').map(Number)
+  const diasNoAnterior = new Date(Date.UTC(ano, m, 0)).getUTCDate()
+  const ultimo = Math.min(Number(hoje.slice(8, 10)) || 1, diasNoAnterior)
+  return { parcial: true, rotulo: ultimo === 1 ? `1º de ${nome}` : `1 a ${ultimo} de ${nome}` }
+}
+
 export function SeletorMes({ mes, aoMudar, className }: { mes: string; aoMudar: (mes: string) => void; className?: string }) {
   const atual = mesAtual()
   const meses = Array.from({ length: 12 }, (_, i) => deslocarMes(atual, -i))
@@ -57,7 +76,7 @@ export function SeletorMes({ mes, aoMudar, className }: { mes: string; aoMudar: 
   // No celular o seletor fica com a largura do texto (com letra grande, desce para baixo de
   // "Mês" em vez de passar da tela); a partir de 640 px, a largura fixa de sempre.
   return (
-    <label className={cx('flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-tinta-2', className)}>
+    <label className={cx('flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground', className)}>
       <span>Mês</span>
       <Select value={mes} onChange={(e) => aoMudar(e.target.value)} className="w-auto sm:w-52">
         {meses.map((m) => (
@@ -100,8 +119,8 @@ export function Novidades({ cid, resumo }: { cid: string; resumo: ResumoSindico 
     )
   }
   return (
-    <p className="flex items-start gap-2 text-base text-tinta">
-      <Sparkle className="mt-1 size-4 shrink-0 text-marca" aria-hidden />
+    <p className="flex items-start gap-2 text-base text-foreground">
+      <Sparkle className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
       <span>
         Desde a sua última visita ({formatarRelativo(n.desde ?? '')}):{' '}
         {partes.map((p, i) => (
@@ -184,7 +203,12 @@ export function ComVoceAgora({
     )
   }
   if (consulta.isError) return <ErrorState erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} />
-  const itens = consulta.data
+  return <ListaComVoceAgora cid={cid} itens={consulta.data} limite={limite} />
+}
+
+function ListaComVoceAgora({ cid, itens, limite }: { cid: string; itens: ItemComVoce[]; limite: number }) {
+  const agora = useAgora()
+  const temOutros = useTemComVoceEmOutros(cid)
   const suaVez = itens.filter((i) => i.vezDe === 'SINDICO')
   const doMorador = itens.filter((i) => i.vezDe === 'MORADOR').length
   const volta = estadoVolta(`/sindico/${cid}`, 'Visão geral')
@@ -192,39 +216,47 @@ export function ComVoceAgora({
   return (
     <div className="flex flex-col gap-3">
       {suaVez.length === 0 ? (
-        <p className="flex items-center gap-2 text-base text-foreground">
-          <CircleCheck className="size-5 shrink-0 text-acordo" aria-hidden />
-          Nada esperando por você agora.
-        </p>
+        // Vazio aqui não é "tudo certo" quando há caso parado em outro condomínio da conta: ele vem
+        // logo abaixo, com o caminho para lá.
+        <div className="flex flex-col gap-2">
+          <p className="flex items-center gap-2 text-base text-foreground">
+            <CircleCheck className="size-5 shrink-0 text-acordo" aria-hidden />
+            {temOutros ? 'Nada esperando por você neste condomínio.' : 'Nada esperando por você agora.'}
+          </p>
+          <ComVoceEmOutros cid={cid} />
+        </div>
       ) : (
         // Com lugar no cartão (16rem), as placas formam uma coluna só (subgrade) e os nomes começam
         // todos no mesmo ponto; sem lugar (coluna estreita, letra grande), o nome desce para baixo
         // da placa em vez de se espremer ao lado dela. A lista sobe 8 px para perto do título: a
-        // folga da primeira linha já separa os dois.
+        // folga da primeira linha já separa os dois. A linha inteira abre o diálogo (o link do nome
+        // se estica sobre ela), e a seta à direita mostra isso no toque.
         <div className="-my-2 @container">
           <ul className={cx(LISTA_NO_CARTAO, 'grid @3xs:grid-cols-[auto_minmax(0,1fr)] @3xs:gap-x-3')}>
             {suaVez.slice(0, limite).map((item) => (
               <li
                 key={item.id}
                 className={cx(
-                  'relative flex flex-wrap items-start gap-x-3 gap-y-1 py-3 transition-colors duration-150 hover:bg-muted/50',
+                  'group/linha relative flex flex-wrap items-start gap-x-3 gap-y-1 py-3 transition-colors duration-150 hover:bg-muted/50 active:bg-muted',
                   '@3xs:col-span-2 @3xs:grid @3xs:grid-cols-subgrid',
-                  LINHA_NO_CARTAO,
+                  CLASSE_LINHA_COM_SETA,
                 )}
               >
                 <PlacaUnidade nome={item.unidadeRequerente} className="justify-self-start" />
                 <div className="min-w-0 flex-[1_1_12rem]">
-                  <Link
+                  <TextLink
+                    variante="linha"
                     to={`/sindico/${cid}/dialogos/${item.id}`}
                     state={volta}
-                    className="font-semibold text-foreground decoration-primary/50 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
+                    aria-label={`${item.nomeRequerente}, ${nomeUnidade(item.unidadeRequerente)}, ${rotuloOrigem(item.origem)}, esperando ${formatarRelativo(item.atualizadoEm, agora)}`}
                   >
                     {item.nomeRequerente}
-                  </Link>
+                  </TextLink>
                   <p className="text-sm text-muted-foreground">
                     {rotuloOrigem(item.origem)} · <Idade desde={item.atualizadoEm} prefixo="esperando" />
                   </p>
                 </div>
+                <SetaDaLinha />
               </li>
             ))}
           </ul>
@@ -241,30 +273,69 @@ export function ComVoceAgora({
 
 // ───────────── O mês em números ─────────────
 
-const CLASSE_VARIACAO_SEM_DADO = 'text-sm font-normal text-pretty text-tinta-2 hyphens-auto [overflow-wrap:anywhere]'
+const CLASSE_VARIACAO_SEM_DADO =
+  'block max-w-full text-sm font-normal text-pretty text-muted-foreground hyphens-auto [overflow-wrap:anywhere]'
+
+/**
+ * Abaixo de tantos encerrados (no mês ou no trecho comparado) a taxa não vira "melhora" nem
+ * "piora": com 2 casos, 100% contra 87% é sorte, não tendência. O mesmo mínimo do Indicador.
+ */
+export const AMOSTRA_MINIMA = 5
+
+/** Diálogos encerrados (com e sem acordo): a base da taxa de acordo. */
+export function encerrados(c: Contagens): number {
+  return c.acordos + c.semAcordo
+}
+
+/** A base da taxa por extenso: "2 de 2 encerrados com acordo" · "1 de 3 encerrados com acordo". */
+export function contagemDeAcordos(c: Contagens): string {
+  return `${formatarNumero(c.acordos)} de ${pluralizar(encerrados(c), 'encerrado', 'encerrados')} com acordo`
+}
+
+/** Poucos casos de um lado ou do outro para comparar as taxas. */
+export function poucosParaComparar(atual: Contagens, anterior: Contagens): boolean {
+  return encerrados(atual) < AMOSTRA_MINIMA || encerrados(anterior) < AMOSTRA_MINIMA
+}
+
+/** Variação de taxa na língua do síndico: "+13 p.p." vira "+13 pontos" ("+1 ponto"). */
+export function emPontos(texto: string): string {
+  return texto.replace(/(\d+) p\.p\./g, (_, n: string) => `${n} ${n === '1' ? 'ponto' : 'pontos'}`)
+}
 
 /**
  * Variação da taxa contra o trecho comparado (`comparacao.rotulo`): "1 a 6 de outubro" no mês em
- * curso, em que o anterior foi contado só até o mesmo dia e hora; "outubro" num mês fechado.
+ * curso, em que o anterior foi contado só até o mesmo dia e hora; "outubro" num mês fechado. Com
+ * poucos encerrados (de um lado ou do outro), a base da taxa e "poucos casos para comparar" no
+ * lugar da variação.
  */
-function VariacaoTaxa({ atual, anterior, contra }: { atual: number | null; anterior: number | null; contra: string }) {
-  if (atual === null) {
+function VariacaoTaxa({ atual, anterior, contra }: { atual: Contagens; anterior: Contagens; contra: string }) {
+  if (atual.taxaAcordo === null || encerrados(atual) === 0) {
     return <span className={CLASSE_VARIACAO_SEM_DADO}>nenhum encerrado no mês</span>
   }
-  if (anterior === null) {
+  const poucos = encerrados(atual) < AMOSTRA_MINIMA
+  if (anterior.taxaAcordo === null) {
     return (
       <span className={CLASSE_VARIACAO_SEM_DADO}>
+        {poucos && <span className="block">{contagemDeAcordos(atual)}</span>}
         <span aria-hidden>sem encerrados em {contra}</span>
         <span className="sr-only">sem diálogos encerrados em {contra} para comparar</span>
       </span>
     )
   }
-  // Mesmo cálculo e mesmas palavras do Indicador ("igual aos dias 1 a 6 de outubro").
-  const variacao = calcularVariacao(atual, anterior, { formato: 'percentual', rotuloAnterior: contra })
+  if (poucosParaComparar(atual, anterior)) {
+    return (
+      <span className={CLASSE_VARIACAO_SEM_DADO}>
+        {poucos && <span className="block">{contagemDeAcordos(atual)}</span>}
+        <span className="block">poucos casos para comparar</span>
+      </span>
+    )
+  }
+  // Mesmo cálculo do Indicador ("igual aos dias 1 a 6 de outubro"), com "pontos" no lugar de "p.p.".
+  const variacao = calcularVariacao(atual.taxaAcordo, anterior.taxaAcordo, { formato: 'percentual', rotuloAnterior: contra })
   if (!variacao) return null
   const Icone = variacao.sentido === 'subiu' ? ArrowUpRight : variacao.sentido === 'caiu' ? ArrowDownRight : Equal
   const cor =
-    variacao.avaliacao === 'bom' ? 'text-acordo' : variacao.avaliacao === 'ruim' ? 'text-sem-acordo' : 'text-tinta-2'
+    variacao.avaliacao === 'bom' ? 'text-acordo' : variacao.avaliacao === 'ruim' ? 'text-sem-acordo' : 'text-muted-foreground'
   // A seta diz o sentido e a palavra diz se é bom ou ruim ("· melhora"), não só a cor. Em
   // coluna estreita a frase quebra em linhas alinhadas à direita; a seta vai dentro do texto,
   // junto da primeira palavra (só se separa dela se nem as duas couberem numa linha). Com letra
@@ -273,15 +344,26 @@ function VariacaoTaxa({ atual, anterior, contra }: { atual: number | null; anter
     <span className={cx('block max-w-full text-sm font-normal text-pretty hyphens-auto [overflow-wrap:anywhere]', cor)}>
       <span aria-hidden>
         <Icone className="mr-1 inline-block size-4 align-[-0.1875em]" strokeWidth={2.25} />
-        {variacao.texto}
+        {emPontos(variacao.texto)}
         {/* o ponto fica preso à palavra (espaço sem quebra); a linha pode quebrar antes dele */}
-        {variacao.julgamento && ` · ${variacao.julgamento}`}
+        {variacao.julgamento && `\u00a0· ${variacao.julgamento}`}
       </span>
       <span className="sr-only">
         {variacao.julgamento ? `${variacao.falado}, ${variacao.julgamento}` : variacao.falado}
       </span>
     </span>
   )
+}
+
+/** Duração por extenso, para o síndico: "45 minutos" · "18 horas" · "1 dia" · "5 dias e 15 horas". */
+export function duracaoPorExtenso(horas: number): string {
+  if (!Number.isFinite(horas) || horas < 0) return '—'
+  if (horas < 1) return pluralizar(Math.max(1, Math.round(horas * 60)), 'minuto', 'minutos')
+  const total = Math.round(horas)
+  if (total < 24) return pluralizar(total, 'hora', 'horas')
+  const dias = pluralizar(Math.floor(total / 24), 'dia', 'dias')
+  const resto = total % 24
+  return resto ? `${dias} e ${pluralizar(resto, 'hora', 'horas')}` : dias
 }
 
 export function MesEmNumeros({ resumo }: { resumo: ResumoSindico }) {
@@ -298,13 +380,18 @@ export function MesEmNumeros({ resumo }: { resumo: ResumoSindico }) {
       valor: (
         <span className="flex min-w-0 flex-col items-end">
           <span>{formatarPercentual(m.taxaAcordo)}</span>
-          <VariacaoTaxa atual={m.taxaAcordo} anterior={resumo.mesAnterior.taxaAcordo} contra={resumo.comparacao.rotulo} />
+          <VariacaoTaxa atual={m} anterior={resumo.mesAnterior} contra={resumo.comparacao.rotulo} />
         </span>
       ),
     },
   ]
   if (m.tempoMedianoAcordoHoras !== null) {
-    itens.push({ id: 'tempo', termo: 'Tempo até o acordo (mediana)', valor: formatarHoras(m.tempoMedianoAcordoHoras) })
+    // A mediana dita como o síndico a usaria: metade dos acordos saiu em até esse tempo.
+    itens.push({
+      id: 'tempo',
+      termo: m.acordos > 1 ? 'Metade dos acordos saiu em até' : 'Tempo até o acordo',
+      valor: duracaoPorExtenso(m.tempoMedianoAcordoHoras),
+    })
   }
   if (resumo.criticos.mes > 0) {
     itens.push({ id: 'criticos', termo: 'Situações graves, fora da mediação', valor: formatarNumero(resumo.criticos.mes) })
@@ -312,7 +399,7 @@ export function MesEmNumeros({ resumo }: { resumo: ResumoSindico }) {
   return (
     <div className="flex flex-col gap-2">
       <DescriptionList variante="pontilhada" itens={itens} />
-      <p className="text-sm text-tinta-2">A taxa de acordo conta os diálogos encerrados no mês.</p>
+      <p className="text-sm text-muted-foreground">A taxa de acordo conta os diálogos encerrados no mês.</p>
     </div>
   )
 }
@@ -434,14 +521,9 @@ export function UnidadeNaFachada({
                   LINHA_NO_CARTAO,
                 )}
               >
-                <Link
-                  to={`/sindico/${cid}/dialogos/${d.id}`}
-                  state={volta}
-                  aria-label={rotuloLinkDialogo(d)}
-                  className="rounded-xs after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-anel"
-                >
+                <TextLink variante="linha" to={`/sindico/${cid}/dialogos/${d.id}`} state={volta} aria-label={rotuloLinkDialogo(d)}>
                   <ParDeUnidades dialogo={d} tamanho="sm" />
-                </Link>
+                </TextLink>
                 <StatusBadge estado={d.estado} />
               </li>
             ))}
@@ -497,6 +579,7 @@ export function DialogosRecentes({
       linhas={consulta.data?.itens ?? []}
       chave={(d) => d.id}
       legenda="Diálogos mais recentes do condomínio"
+      larguraMinima={35}
       linkLinha={(d) => `/sindico/${cid}/dialogos/${d.id}`}
       estadoLink={() => estadoVolta(`/sindico/${cid}`, 'Visão geral')}
       rotuloLink={rotuloLinkDialogo}

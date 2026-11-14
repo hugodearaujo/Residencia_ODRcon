@@ -1,6 +1,7 @@
 // Marcas pequenas usadas nas listas do síndico.
 
-import { Check, Minus, Sparkle } from 'lucide-react'
+import { Check, ChevronRight, Minus, Sparkle } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { OrigemSindico } from '@/api/tipos'
 import { Badge, useAgora } from '@/components/ui'
 import { cx } from '@/lib/cx'
@@ -25,16 +26,19 @@ export function OrigemBadge({ origem, className }: { origem: OrigemSindico; clas
   )
 }
 
-/** Sim/Não com ícone e texto (nunca só cor). */
-export function SimNao({ valor, sim = 'Sim', nao = 'Não' }: { valor: boolean; sim?: string; nao?: string }) {
+/**
+ * Sim/Não com ícone e texto (nunca só cor). O ícone vai dentro do texto, na linha de base: fica
+ * alinhado com o resto da linha da tabela e, se o texto quebrar, a frase segue embaixo dele.
+ */
+export function SimNao({ valor, sim = 'Sim', nao = 'Não' }: { valor: boolean; sim?: ReactNode; nao?: ReactNode }) {
   return valor ? (
-    <span className="inline-flex items-center gap-1.5 text-tinta">
-      <Check className="size-4 shrink-0 text-acordo" strokeWidth={2.5} aria-hidden />
+    <span className="text-foreground">
+      <Check className="mr-1.5 inline-block size-4 align-[-0.1875em] text-acordo" strokeWidth={2.5} aria-hidden />
       {sim}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 text-tinta-2">
-      <Minus className="size-4 shrink-0 text-tinta-3" aria-hidden />
+    <span className="text-muted-foreground">
+      <Minus className="mr-1.5 inline-block size-4 align-[-0.1875em]" aria-hidden />
       {nao}
     </span>
   )
@@ -62,10 +66,32 @@ export function Idade({
     <time
       dateTime={desde}
       title={formatarDataHora(desde)}
-      className={cx('tabular-nums', alerta ? 'font-semibold text-pendente' : 'text-tinta-2', className)}
+      className={cx('tabular-nums', alerta ? 'font-semibold text-pendente' : 'text-muted-foreground', className)}
     >
       {prefixo ? `${prefixo} ` : ''}
-      {formatarRelativo(desde, agora)}
+      {/* "há 12 dias" não se parte; a linha quebra antes dele, depois do prefixo. */}
+      {formatarRelativo(desde, agora).replace(/ /g, '\u00a0')}
     </time>
+  )
+}
+
+/**
+ * Linha que abre um detalhe: a folga da direita guarda o lugar da seta. Precisa de um ancestral
+ * `@container`: abaixo de 16rem de lista (letra muito grande numa tela estreita) a seta sai e o
+ * texto fica com o lugar dela.
+ */
+export const CLASSE_LINHA_COM_SETA = 'px-(--card-spacing) @3xs:pr-[calc(var(--card-spacing)+1.75rem)]'
+
+/**
+ * Seta no fim de uma linha que abre um detalhe (a linha precisa de `relative` e `group/linha`):
+ * diz, também no toque, que a linha inteira leva a algum lugar. Não recebe clique; quem abre é o
+ * link esticado da linha.
+ */
+export function SetaDaLinha() {
+  return (
+    <ChevronRight
+      aria-hidden
+      className="pointer-events-none absolute top-1/2 right-[calc(var(--card-spacing)-0.25rem)] hidden size-5 -translate-y-1/2 text-muted-foreground transition-transform duration-150 ease-saida group-hover/linha:translate-x-0.5 motion-reduce:transition-none @3xs:block"
+    />
   )
 }

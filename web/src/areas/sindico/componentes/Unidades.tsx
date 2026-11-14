@@ -43,7 +43,7 @@ export function PlacaUnidade({
   return (
     <span
       className={cx(
-        'placa-numero inline-flex shrink-0 items-center rounded-xs border border-fio-controle/60 bg-superficie text-tinta',
+        'placa-numero inline-flex shrink-0 items-center rounded-xs border border-input/60 bg-muted/50 text-foreground',
         TAMANHO_PLACA[tamanho],
         className,
       )}
@@ -94,7 +94,7 @@ export function ParDeUnidades({
       )}
     >
       <PlacaUnidade nome={dialogo.unidadeRequerente} tamanho={tamanho} />
-      <ArrowRight className={cx('shrink-0 text-tinta-3', TAMANHO_SETA[tamanho])} aria-hidden />
+      <ArrowRight className={cx('shrink-0 text-muted-foreground', TAMANHO_SETA[tamanho])} aria-hidden />
       <span className="sr-only">com</span>
       {dialogo.unidadeRequerida ? (
         <PlacaUnidade nome={dialogo.unidadeRequerida} tamanho={tamanho} />

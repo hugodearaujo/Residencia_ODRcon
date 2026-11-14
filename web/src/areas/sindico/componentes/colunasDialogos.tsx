@@ -4,6 +4,7 @@ import { FileCheck2 } from 'lucide-react'
 import type { DialogoLinha } from '@/api/tipos'
 import { AceiteBadge, StatusBadge, type Coluna } from '@/components/ui'
 import { formatarData } from '@/lib/formato'
+import { ROTULO_ESTADO } from '@/lib/rotulos'
 import { MarcaNovo } from './marcas'
 import { ParDeUnidades, PlacaUnidade, textoPar } from './Unidades'
 
@@ -37,18 +38,19 @@ export function colunasDialogos({ comAceite = true }: { comAceite?: boolean } = 
       id: 'aceite',
       cabecalho: 'Termo de aceite',
       // Cada parte numa linha; sem lugar (celular estreito, texto grande), a etiqueta desce para
-      // baixo da placa em vez de empurrar a página para o lado.
+      // baixo da placa em vez de empurrar a página para o lado. Em blocos (tabela sem espaço, veja
+      // a Table), o valor encosta à direita, como os outros.
       celula: (d) => (
-        <span className="inline-flex max-w-full min-w-0 flex-col gap-1 max-lg:items-end">
-          <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 max-lg:justify-end">
+        <span className="inline-flex max-w-full min-w-0 flex-col gap-1 @max-[80rem]/tabela:items-end">
+          <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 @max-[80rem]/tabela:justify-end">
             <PlacaUnidade nome={d.unidadeRequerente} tamanho="sm" />
             <AceiteBadge aceite={d.aceite.requerente} />
           </span>
-          <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 max-lg:justify-end">
+          <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 @max-[80rem]/tabela:justify-end">
             {d.unidadeRequerida ? (
               <PlacaUnidade nome={d.unidadeRequerida} tamanho="sm" />
             ) : (
-              <span className="text-sm font-medium text-tinta-2">Você</span>
+              <span className="text-sm font-medium text-muted-foreground">Você</span>
             )}
             <AceiteBadge aceite={d.aceite.requerido} />
           </span>
@@ -66,7 +68,7 @@ export function colunasDialogos({ comAceite = true }: { comAceite?: boolean } = 
           Disponível
         </span>
       ) : (
-        <span className="text-tinta-2">
+        <span className="text-muted-foreground">
           <span aria-hidden>—</span>
           <span className="sr-only">Não há</span>
         </span>
@@ -75,7 +77,11 @@ export function colunasDialogos({ comAceite = true }: { comAceite?: boolean } = 
   return colunas
 }
 
-/** Rótulo acessível do link da linha: "Diálogo Apto 304 com Apto 204, aberto em 02/11/2026, novo". */
+/**
+ * Rótulo acessível do link da linha, com a situação (quem navega pelos links ouve o que importa
+ * sem ler a linha inteira): "Diálogo Apto 304 com Apto 204, Aguardando resposta, aberto em
+ * 02/11/2026, novo".
+ */
 export function rotuloLinkDialogo(d: DialogoLinha): string {
-  return `Diálogo ${textoPar(d)}, aberto em ${formatarData(d.abertoEm)}${d.novo ? ', novo' : ''}`
+  return `Diálogo ${textoPar(d)}, ${ROTULO_ESTADO[d.estado]}, aberto em ${formatarData(d.abertoEm)}${d.novo ? ', novo' : ''}`
 }

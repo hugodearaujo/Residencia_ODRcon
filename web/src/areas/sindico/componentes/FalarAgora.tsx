@@ -7,7 +7,6 @@ import { useConfigPublica } from '@/api/auth'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/shadcn/card'
 import { ButtonLink } from '@/components/ui'
 import { linkWhatsapp } from '@/lib/formato'
-import { CLASSE_CARTAO } from './CartaoPainel'
 
 export function FalarAgora({ condominio, className }: { condominio: string; className?: string }) {
   const config = useConfigPublica()
@@ -15,7 +14,7 @@ export function FalarAgora({ condominio, className }: { condominio: string; clas
   const mensagem = `Olá, sou síndico do ${condominio} e preciso de ajuda com o painel.`
   return (
     <aside aria-labelledby={id} className={cn('min-w-0', className)}>
-      <Card className={CLASSE_CARTAO}>
+      <Card>
         <CardHeader>
           <CardTitle className="text-lg font-semibold wrap-anywhere text-foreground">
             <h2 id={id}>Prefere falar agora?</h2>

@@ -21,7 +21,6 @@ import {
   toast,
 } from '@/components/ui'
 import { formatarData, formatarTelefone, mascararCep, mascararTelefone } from '@/lib/formato'
-import { CLASSE_CARTAO } from '../componentes/CartaoPainel'
 import { useCondominioAtual } from '../condominio'
 
 const UFS = [
@@ -123,7 +122,7 @@ function Formulario({ cid, dados }: { cid: string; dados: CondominioDados }) {
               // letra grande, a palavra inteira não cabe ao lado do nome.
               valor: <NomeComDemo nome={dados.nome} demo={dados.demo} compacta="celular" />,
             },
-            { id: 'cnpj', termo: 'CNPJ', valor: dados.cnpj ?? <span className="text-tinta-2">Não informado</span> },
+            { id: 'cnpj', termo: 'CNPJ', valor: dados.cnpj ?? <span className="text-muted-foreground">Não informado</span> },
             { id: 'desde', termo: 'Na ODRCon desde', valor: formatarData(dados.criadoEm) },
           ]}
         />
@@ -231,7 +230,7 @@ function Carregando() {
   return (
     <div role="status" className="flex max-w-3xl flex-col gap-4 md:gap-6">
       <span className="sr-only">Carregando os dados do condomínio…</span>
-      <Card aria-hidden className={CLASSE_CARTAO}>
+      <Card aria-hidden>
         <CardHeader>
           <Skeleton className="h-6 w-40" />
         </CardHeader>
@@ -239,7 +238,7 @@ function Carregando() {
           <Skeleton className="h-28 w-full" />
         </CardContent>
       </Card>
-      <Card aria-hidden className={CLASSE_CARTAO}>
+      <Card aria-hidden>
         <CardHeader>
           <Skeleton className="h-6 w-32" />
         </CardHeader>

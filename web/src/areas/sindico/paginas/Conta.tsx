@@ -27,11 +27,7 @@ export default function Conta() {
       <div className="flex max-w-2xl flex-col gap-4 md:gap-6">
         <Section titulo="Seus dados">
           {conta.isPending ? (
-            <div role="status" className="flex flex-col gap-4">
-              <span className="sr-only">Carregando seus dados…</span>
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-            </div>
+            <EsqueletoDados />
           ) : conta.isError ? (
             <ErrorState erro={conta.error} aoTentarDeNovo={() => void conta.refetch()} />
           ) : (
@@ -43,6 +39,32 @@ export default function Conta() {
         </Section>
       </div>
     </>
+  )
+}
+
+/**
+ * O formulário "Seus dados" enquanto a conta carrega, com as mesmas medidas (rótulos, dicas, campos
+ * de 36 px ou 44 px no toque e o botão): a seção "Senha", embaixo, não pula quando os dados chegam.
+ */
+function EsqueletoDados() {
+  return (
+    <div role="status">
+      <span className="sr-only">Carregando seus dados…</span>
+      <div aria-hidden className="flex flex-col gap-4">
+        <Field rotulo="Nome">
+          <Skeleton className="h-9 w-full pointer-coarse:h-11" />
+        </Field>
+        <Field rotulo="E-mail" ajuda="É o seu login. Para trocar, fale com a ODRCon pelo Suporte.">
+          <Skeleton className="h-9 w-full pointer-coarse:h-11" />
+        </Field>
+        <Field rotulo="Telefone" opcional ajuda="Com DDD.">
+          <Skeleton className="h-9 w-full pointer-coarse:h-11" />
+        </Field>
+        <div>
+          <Skeleton className="h-9 w-36 pointer-coarse:h-11" />
+        </div>
+      </div>
+    </div>
   )
 }
 

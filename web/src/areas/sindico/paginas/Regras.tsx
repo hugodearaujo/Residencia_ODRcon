@@ -1,7 +1,7 @@
 // Regimento interno e estatuto: versão em vigor, histórico e publicação de versão nova.
 // Publicar cria a versão seguinte e desativa a anterior (no servidor, numa transação).
 import { BookText, Eye, FilePlus2, History, Sparkles, X } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { eApiError } from '@/api/http'
 import { usePublicarRegra, useRegras, useVersoesRegras } from '@/api/sindico'
 import type { Documento, TipoDocumento } from '@/api/tipos'
@@ -33,9 +33,15 @@ import { ROTULO_TIPO_DOCUMENTO } from '@/lib/rotulos'
 import { useFiltrosUrl } from '@/lib/url'
 import { CartaoPainel } from '../componentes/CartaoPainel'
 import { mostrarFaltas, useFocoNoErroDoServidor } from '../componentes/formulario'
+import { useAvisoAoSair } from '../componentes/saida'
 import { useCondominioAtual } from '../condominio'
 
 const TIPOS: TipoDocumento[] = ['regimento', 'estatuto']
+
+/** O documento da aba, como a página lê do endereço (?tipo=). */
+function tipoDaBusca(busca: string): TipoDocumento {
+  return new URLSearchParams(busca).get('tipo') === 'estatuto' ? 'estatuto' : 'regimento'
+}
 
 function subtitulo(doc: Documento): string {
   const partes = [`Versão ${doc.versao}`]
@@ -55,6 +61,20 @@ export default function Regras() {
   const editando = editor.aberto
   const descartarEditor = editor.descartar
   const [vendoId, setVendoId] = useState<string | null>(null)
+  // Texto alterado no editor: sair da página, trocar de aba ou cancelar pede confirmação antes de
+  // descartar (e fechar a aba ganha o aviso do navegador).
+  const [sujo, setSujo] = useState(false)
+  const textoRef = useRef<HTMLTextAreaElement>(null)
+  const aviso = useAvisoAoSair(
+    editando && sujo,
+    {
+      titulo: 'Descartar o texto que você escreveu?',
+      descricao: 'A nova versão ainda não foi publicada. Se sair agora, o que você escreveu se perde.',
+      descartar: 'Descartar o texto',
+      ficar: 'Continuar editando',
+    },
+    { campo: textoRef, tambemBloquear: (atual, proximo) => tipoDaBusca(atual.search) !== tipoDaBusca(proximo.search) },
+  )
 
   useEffect(() => {
     // Só ao trocar de condomínio ou de documento: fecha o editor sem mexer no foco.
@@ -72,12 +92,15 @@ export default function Regras() {
         titulo="Regras do condomínio"
         descricao="Regimento interno e estatuto. É o texto que a SophIA consulta para propor caminhos nas mediações."
         acoes={
+          // Enquanto as regras carregam o botão já fica no lugar, desligado (no celular ele empurraria
+          // o documento ao chegar); sem documento publicado, quem publica é o botão do vazio.
           !editando &&
-          ativo && (
+          (regras.isPending || ativo) && (
             <Button
               ref={editor.refBotao('cabecalho')}
               variante="primario"
               icone={FilePlus2}
+              disabled={regras.isPending}
               onClick={() => editor.abrir('cabecalho')}
             >
               Publicar nova versão
@@ -86,7 +109,7 @@ export default function Regras() {
         }
       />
 
-      <Tabs value={tipo} onValueChange={(v) => mudar({ tipo: v })}>
+      <Tabs value={tipo} onValueChange={(v) => aviso.confirmar(() => mudar({ tipo: v }))}>
         <TabsList aria-label="Documento">
           {TIPOS.map((t) => (
             <TabsTrigger key={t} value={t}>
@@ -104,7 +127,9 @@ export default function Regras() {
             cid={cid}
             tipo={tipo}
             atual={ativo}
-            aoFechar={editor.fechar}
+            refTexto={textoRef}
+            aoMudarSujo={setSujo}
+            aoFechar={() => aviso.confirmar(editor.fechar)}
             aoPublicar={() => {
               // O foco vai ao "Publicar nova versão" do cabeçalho, que leva a página ao topo.
               editor.salvou()
@@ -175,6 +200,7 @@ export default function Regras() {
         )}
         </TabsContent>
       </Tabs>
+      {aviso.dialogo}
     </>
   )
 }
@@ -218,7 +244,7 @@ function Historico({
                 className={cx(
                   // Sem lugar (coluna estreita, letra grande), "Ver" e "Na tela" descem para baixo do texto.
                   'flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-(--card-spacing) py-3',
-                  atual && 'bg-marca-fundo/45',
+                  atual && 'bg-primary/5',
                 )}
               >
                 <div className="min-w-0 flex-[1_1_12rem]">
@@ -254,25 +280,36 @@ function Editor({
   cid,
   tipo,
   atual,
+  refTexto,
+  aoMudarSujo,
   aoFechar,
   aoPublicar,
 }: {
   cid: string
   tipo: TipoDocumento
   atual: Documento | null
+  /** O campo do texto (a página leva o foco de volta a ele quando a pessoa decide continuar). */
+  refTexto: RefObject<HTMLTextAreaElement | null>
+  /** Título ou texto diferente do que abriu (algo a perder se sair). */
+  aoMudarSujo: (sujo: boolean) => void
   aoFechar: () => void
   aoPublicar: () => void
 }) {
   const publicar = usePublicarRegra(cid)
-  const [titulo, setTitulo] = useState(atual?.titulo ?? `${ROTULO_TIPO_DOCUMENTO[tipo]} do condomínio`)
+  const tituloInicial = atual?.titulo ?? `${ROTULO_TIPO_DOCUMENTO[tipo]} do condomínio`
+  const conteudoInicial = atual?.conteudo ?? ''
+  const [titulo, setTitulo] = useState(tituloInicial)
   const [vigencia, setVigencia] = useState(diaNoFuso() ?? '')
-  const [conteudo, setConteudo] = useState(atual?.conteudo ?? '')
+  const [conteudo, setConteudo] = useState(conteudoInicial)
   const [local, setLocal] = useState<{ titulo?: string; conteudo?: string }>({})
   const formRef = useRef<HTMLFormElement>(null)
   const tituloRef = useRef<HTMLInputElement>(null)
-  const conteudoRef = useRef<HTMLTextAreaElement>(null)
+  const conteudoRef = refTexto
   // O editor abriu no lugar do botão: o foco vai ao primeiro campo (o leitor de tela anuncia o formulário).
   useEffect(() => focarPrimeiroCampo(formRef.current), [])
+  const sujo = titulo !== tituloInicial || conteudo !== conteudoInicial
+  useEffect(() => aoMudarSujo(sujo), [sujo, aoMudarSujo])
+  useEffect(() => () => aoMudarSujo(false), [aoMudarSujo])
   const proxima = (atual?.versao ?? 0) + 1
   const igual = atual !== null && conteudo.trim() === atual.conteudo.trim() && titulo.trim() === atual.titulo.trim()
 
