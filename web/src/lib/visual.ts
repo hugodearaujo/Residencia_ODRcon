@@ -50,7 +50,7 @@ export function useVisual(area?: Area): Visual {
   )
 }
 
-/** [visual, definir] para o seletor da barra superior. */
+/** [visual, definir] para o seletor "Visual" (shell/SeletorVisual), no cabeçalho das páginas que ele muda. */
 export function useVisualControle(area?: Area): [Visual, (visual: Visual) => void] {
   const atual = useAreaAtual()
   const alvo = area ?? atual

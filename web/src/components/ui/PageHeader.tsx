@@ -7,6 +7,8 @@ import { cn } from 'cn'
 // o título de verdade quando ele chega (detalhes só o têm depois dos dados), nunca o genérico.
 export interface TituloDaPagina {
   texto: string
+  /** O contexto do título na hora (o condomínio), ou null. */
+  contexto: string | null
   /** Conta as definições: o mesmo texto definido de novo também é uma mudança. */
   vez: number
 }
@@ -30,18 +32,51 @@ export function useTituloDaPagina(): TituloDaPagina | null {
   )
 }
 
-/** Define o título da aba do navegador: "Diálogos · Painel ODRCon". */
+// Contexto de todos os títulos enquanto alguém o define: o nome curto do condomínio, para o síndico
+// de mais de um saber, pela aba e pelo anúncio da página, em qual deles está.
+let contextoAtual: string | null = null
+const ouvintesContexto = new Set<() => void>()
+
+function assinarContexto(ouvinte: () => void) {
+  ouvintesContexto.add(ouvinte)
+  return () => {
+    ouvintesContexto.delete(ouvinte)
+  }
+}
+
+function avisarContexto(contexto: string | null) {
+  contextoAtual = contexto
+  for (const ouvinte of ouvintesContexto) ouvinte()
+}
+
+/** Põe `contexto` nos títulos ("Diálogos · Mirante do Atlântico · Painel ODRCon") enquanto montado. */
+export function useContextoDoTitulo(contexto: string | null) {
+  useEffect(() => {
+    avisarContexto(contexto)
+    return () => avisarContexto(null)
+  }, [contexto])
+}
+
+/**
+ * Define o título da aba do navegador: "Diálogos · Painel ODRCon", com o contexto no meio quando
+ * houver ("Diálogos · Mirante do Atlântico · Painel ODRCon").
+ */
 export function useTituloDocumento(titulo: string | undefined) {
+  const contexto = useSyncExternalStore(
+    assinarContexto,
+    () => contextoAtual,
+    () => null,
+  )
   useEffect(() => {
     if (!titulo) return
     const anterior = document.title
-    document.title = `${titulo} · Painel ODRCon`
-    tituloAtual = { texto: titulo, vez: (tituloAtual?.vez ?? 0) + 1 }
+    document.title = [titulo, contexto, 'Painel ODRCon'].filter(Boolean).join(' · ')
+    tituloAtual = { texto: titulo, contexto, vez: (tituloAtual?.vez ?? 0) + 1 }
     for (const ouvinte of ouvintesTitulo) ouvinte()
     return () => {
       document.title = anterior
     }
-  }, [titulo])
+  }, [titulo, contexto])
 }
 
 export interface PageHeaderProps {

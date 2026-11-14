@@ -14,7 +14,7 @@ export type TomCallout = 'info' | 'aviso' | 'erro' | 'sucesso'
 const ESTILO: Record<TomCallout, { caixa: string; icone: string; Icone: LucideIcon }> = {
   info: { caixa: SUPERFICIE_TOM.info, icone: '*:[svg]:text-info', Icone: Info },
   aviso: { caixa: SUPERFICIE_TOM.pendente, icone: '*:[svg]:text-pendente', Icone: TriangleAlert },
-  erro: { caixa: SUPERFICIE_TOM.critico, icone: '*:[svg]:text-critico', Icone: CircleAlert },
+  erro: { caixa: SUPERFICIE_TOM.critico, icone: '*:[svg]:text-destructive', Icone: CircleAlert },
   sucesso: { caixa: SUPERFICIE_TOM.acordo, icone: '*:[svg]:text-acordo', Icone: CircleCheck },
 }
 

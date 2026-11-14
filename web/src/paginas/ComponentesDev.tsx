@@ -103,7 +103,7 @@ export default function ComponentesDev() {
   const erroExemplo = new ApiError(409, 'Esta unidade já tem um morador com esse telefone.', { telefone: 'Telefone já cadastrado na unidade 101' })
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
+    <main className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
       <PageHeader
         titulo="Componentes"
         descricao="Referência dos componentes compartilhados (só no dev server)."
@@ -170,7 +170,7 @@ export default function ComponentesDev() {
           </div>
         </Section>
 
-        <Section titulo="Formulário" variante="painel">
+        <Section titulo="Formulário">
           <form className="grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
             <Field rotulo="Nome do morador">
               <Input defaultValue="Maria José da Silva" />
@@ -191,7 +191,7 @@ export default function ComponentesDev() {
               <Textarea placeholder="Descreva o que aconteceu" />
             </Field>
             <Checkbox rotulo="Morador usa WhatsApp" descricao="A SophIA conversa com ele pelo número acima." defaultChecked />
-            <div className="flex items-end justify-end gap-2 sm:col-span-2">
+            <div className="flex flex-wrap items-end justify-end gap-2 sm:col-span-2">
               <Button>Cancelar</Button>
               <Button type="submit" variante="primario">
                 Cadastrar morador
@@ -343,7 +343,7 @@ export default function ComponentesDev() {
           </DialogFechar>
         }
       >
-        <p className="placa-numero rounded-sm bg-superficie-2 px-4 py-3 text-center text-2xl tracking-wider text-tinta">K7m-PQ4x-Rw9h</p>
+        <p className="placa-numero rounded-sm bg-muted px-4 py-3 text-center text-2xl tracking-wider text-foreground">K7m-PQ4x-Rw9h</p>
       </Dialog>
       <ConfirmDialog
         aberto={confirmar}
@@ -354,6 +354,6 @@ export default function ComponentesDev() {
         perigo
         aoConfirmar={() => setConfirmar(false)}
       />
-    </div>
+    </main>
   )
 }

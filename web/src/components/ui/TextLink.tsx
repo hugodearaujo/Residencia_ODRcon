@@ -34,16 +34,26 @@ export function TextLink(props: TextLinkProps) {
   const { className, children, variante = 'texto', ...resto } = props
   if ('href' in resto && resto.href !== undefined) {
     const { href, ...anchor } = resto
+    const icone = <ExternalLink className="ml-1 inline-block size-3.5 align-[-0.125em]" role="img" aria-label="(abre em nova aba)" />
+    // Em linha com o texto (quebra como o texto em volta), com o ícone colado à última palavra: ele
+    // nunca desce sozinho para a linha de baixo.
+    const corte = typeof children === 'string' ? children.trimEnd().lastIndexOf(' ') + 1 : -1
     return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={cn(CLASSE_LINK, 'inline-flex items-center gap-1', className)}
-        {...anchor}
-      >
-        {children}
-        <ExternalLink className="size-3.5 shrink-0" role="img" aria-label="(abre em nova aba)" />
+      <a href={href} target="_blank" rel="noopener noreferrer" className={cn(CLASSE_LINK, className)} {...anchor}>
+        {typeof children === 'string' ? (
+          <>
+            {children.slice(0, corte)}
+            <span className="whitespace-nowrap">
+              {children.slice(corte).trimEnd()}
+              {icone}
+            </span>
+          </>
+        ) : (
+          <>
+            {children}
+            {icone}
+          </>
+        )}
       </a>
     )
   }

@@ -62,8 +62,8 @@ export function MenuConta({ area, sessao }: { area: Area; sessao: Sessao }) {
             <MenuLabel className="flex items-center gap-2.5 py-2">
               <AvatarIniciais nome={nome} />
               <span className="grid min-w-0 flex-1 leading-tight">
-                <span className="truncate text-base font-semibold text-tinta">{nome}</span>
-                <span className="truncate text-sm text-tinta-2">{email}</span>
+                <span className="truncate text-base font-semibold text-foreground">{nome}</span>
+                <span className="truncate text-sm text-muted-foreground">{email}</span>
               </span>
             </MenuLabel>
             <MenuSeparator />

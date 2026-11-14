@@ -3,8 +3,8 @@ import { cn } from 'cn'
 /**
  * Bloco no lugar do conteúdo enquanto carrega (o Skeleton do shadcn). Dê altura e largura por
  * className. É um <span> em bloco, e não o <div> do shadcn, porque também aparece dentro de
- * títulos e parágrafos. O cinza é a tinta a 8%: aparece tanto no papel dos cartões quanto no chão.
- * No alto contraste (sem fundos), o bloco vira um contorno. A largura fixa que as páginas dão
+ * títulos e parágrafos. O cinza é o do trilho das abas: aparece tanto no papel dos cartões quanto no
+ * chão. No alto contraste (sem fundos), o bloco vira um contorno. A largura fixa que as páginas dão
  * (w-48, w-72) nunca passa do espaço que há: com a letra do navegador grande, a 320 px, o bloco encolhe.
  */
 export function Skeleton({ className }: { className?: string }) {
@@ -12,7 +12,7 @@ export function Skeleton({ className }: { className?: string }) {
     <span
       aria-hidden
       data-slot="skeleton"
-      className={cn('block max-w-full animate-pulse rounded-md bg-foreground/8 forced-colors:outline', className)}
+      className={cn('block max-w-full animate-pulse rounded-md bg-trilho forced-colors:outline', className)}
     />
   )
 }

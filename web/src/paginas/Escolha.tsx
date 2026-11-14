@@ -26,6 +26,9 @@ const OPCOES: { para: string; titulo: string; texto: string; icone: LucideIcon }
 /**
  * "/" — escolha da área antes do login, no mesmo cartão do login: a placa com a rua de prédios de
  * um lado e as duas entradas do outro. No celular, a marca acima do cartão.
+ * Com a letra do navegador grande num celular, tudo cabe no cartão: a coluna é `minmax(0, 1fr)` (o
+ * conteúdo quebra em vez de alargá-la), a folga cai para 16 px num cartão estreito e, numa lista
+ * estreita, cada entrada põe o texto embaixo do ícone e da seta, na largura toda.
  */
 export function Escolha() {
   useTituloDocumento('Entrar')
@@ -36,9 +39,10 @@ export function Escolha() {
           <MarcaNoClaro subtitulo="Painel de gestão" />
         </header>
 
-        <Card className="gap-0 p-0">
-          <CardContent className="grid gap-0 p-0 md:grid-cols-2">
-            <header className="sobre-placa hidden min-h-[34rem] flex-col overflow-hidden md:flex">
+        <Card className="@container/cartao gap-0 p-0">
+          <CardContent className="grid grid-cols-1 gap-0 p-0 md:grid-cols-2">
+            {/* Os cantos da esquerda acompanham os do cartão (que não corta o que passa da borda). */}
+            <header className="sobre-placa hidden min-h-[34rem] flex-col overflow-hidden rounded-l-xl md:flex">
               <div className="flex flex-col gap-10 px-8 pt-8 lg:px-10 lg:pt-10">
                 <Marca />
                 <p className="text-2xl font-semibold tracking-[-0.01em] text-gravado lg:text-3xl">Painel de gestão</p>
@@ -46,26 +50,32 @@ export function Escolha() {
               <ArteLogin area="odrcon" chao className="mt-auto h-72 shrink-0 px-8 pt-4 pb-8 lg:px-10" />
             </header>
 
-            <main className="flex flex-col justify-center p-6 sm:p-8 lg:p-10">
+            <main className="flex min-w-0 flex-col justify-center p-6 wrap-break-word @max-[22rem]/cartao:p-4 sm:p-8 lg:p-10">
               <h1 className="text-2xl font-semibold tracking-[-0.01em] text-foreground">Como você vai entrar?</h1>
               <p className="mt-1.5 text-base text-pretty text-muted-foreground">
                 O painel tem uma entrada para cada lado da mediação. Use o mesmo e-mail e senha do portal da ODRCon.
               </p>
-              <ul className="mt-7 flex flex-col gap-3">
+              <ul className="@container/opcoes mt-7 flex flex-col gap-3">
                 {OPCOES.map(({ para, titulo, texto, icone: Icone }) => (
                   <li key={para}>
-                    <Item asChild variant="outline" className="flex-nowrap gap-4 rounded-lg p-4 shadow-xs hover:bg-muted">
+                    <Item
+                      asChild
+                      variant="outline"
+                      className="gap-4 rounded-lg p-4 shadow-xs hover:bg-muted @max-[16rem]/opcoes:gap-x-2 @max-[16rem]/opcoes:gap-y-2.5 @max-[16rem]/opcoes:p-3"
+                    >
                       <Link to={para}>
                         <ItemMedia>
                           <span className="flex size-10 items-center justify-center rounded-lg bg-placa text-gravado">
                             <Icone className="size-5" aria-hidden />
                           </span>
                         </ItemMedia>
-                        <ItemContent className="min-w-0 gap-0.5">
-                          <ItemTitle className="line-clamp-none text-lg font-semibold text-foreground">{titulo}</ItemTitle>
-                          <ItemDescription className="line-clamp-none text-base text-pretty">{texto}</ItemDescription>
+                        <ItemContent className="min-w-0 gap-0.5 @max-[16rem]/opcoes:order-last @max-[16rem]/opcoes:basis-full">
+                          <ItemTitle className="line-clamp-none w-auto text-lg font-semibold text-foreground">{titulo}</ItemTitle>
+                          <ItemDescription className="line-clamp-none text-base text-pretty @max-[16rem]/opcoes:hyphens-auto">
+                            {texto}
+                          </ItemDescription>
                         </ItemContent>
-                        <ItemActions>
+                        <ItemActions className="@max-[16rem]/opcoes:ml-auto">
                           <ChevronRight
                             className="size-5 text-muted-foreground transition-transform duration-150 group-hover/item:translate-x-0.5"
                             aria-hidden

@@ -12,11 +12,12 @@ import { SimboloPredio } from './Marca'
 
 /**
  * A marca no topo da barra lateral (sobre a placa): símbolo, "ODRCon" e o nome da área. O texto
- * alinha com os rótulos da navegação; recolhida a barra, some e fica o símbolo no centro.
+ * alinha com os rótulos da navegação; recolhida a barra, some e fica o símbolo no centro. As medidas
+ * são em rem, como as da barra: com a letra do navegador maior, o símbolo cresce junto e continua no centro.
  */
 export function MarcaNaBarra({ nomeArea }: { nomeArea?: string }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-[8px] overflow-hidden py-1 pl-[6px] [&>svg]:h-[32px] [&>svg]:w-[28px]">
+    <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden py-1 pl-1.5 [&>svg]:h-8 [&>svg]:w-7">
       <SimboloPredio />
       <div className="flex min-w-0 flex-col leading-tight transition-opacity duration-200 ease-saida group-data-[collapsible=icon]:opacity-0">
         <span className="text-lg font-bold tracking-[-0.01em] text-gravado">ODRCon</span>
@@ -37,8 +38,8 @@ export function MarcaNoClaro({ subtitulo, className }: { subtitulo?: string; cla
         <SimboloPredio />
       </span>
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className="text-lg font-bold tracking-[-0.01em] text-tinta">ODRCon</span>
-        {subtitulo && <span className="text-sm text-tinta-2">{subtitulo}</span>}
+        <span className="text-lg font-bold tracking-[-0.01em] text-foreground">ODRCon</span>
+        {subtitulo && <span className="text-sm text-muted-foreground">{subtitulo}</span>}
       </span>
     </div>
   )
@@ -46,7 +47,7 @@ export function MarcaNoClaro({ subtitulo, className }: { subtitulo?: string; cla
 
 /** "ODRCon · versão …", embaixo das telas de entrada. */
 export function RodapeVersao({ className }: { className?: string }) {
-  return <p className={cx('text-xs text-tinta-2', className)}>ODRCon · versão {VERSAO}</p>
+  return <p className={cx('text-xs text-muted-foreground', className)}>ODRCon · versão {VERSAO}</p>
 }
 
 function areaDoEndereco(): 'sindico' | 'odrcon' | null {
@@ -126,7 +127,7 @@ export function TelaCarregando() {
         </div>
       </div>
 
-      {/* Painel claro, com o cabeçalho: botão do menu, fio, título e o seletor "Visual" */}
+      {/* Painel claro, com o cabeçalho: botão do menu, fio e título */}
       <div
         aria-hidden
         className={cx(
@@ -140,7 +141,6 @@ export function TelaCarregando() {
           </span>
           <span className="mr-1.5 h-5 w-px shrink-0 bg-border" />
           <Skeleton className="h-4 w-[min(16rem,45%)] rounded-sm" />
-          <Skeleton className="ml-auto hidden h-8 w-48 rounded-md md:block" />
         </div>
       </div>
     </div>
@@ -150,19 +150,20 @@ export function TelaCarregando() {
 /** Falha que impede abrir o painel (servidor fora do ar, sem conexão). */
 export function TelaFalha({ erro, aoTentarDeNovo }: { erro: unknown; aoTentarDeNovo?: () => void }) {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
+    <div className="flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-8 sm:p-6 md:p-10">
       <header className="w-full max-w-md">
         <MarcaNoClaro />
       </header>
       <main className="w-full max-w-md">
-        <Card className="gap-0 p-0">
-          <CardContent className="flex flex-col items-start gap-4 p-6 sm:p-8">
-            <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-tinta-2">
+        {/* Cartão estreito (celular com a letra grande): a folga cai para 16 px e a palavra longa quebra */}
+        <Card className="@container/cartao gap-0 p-0">
+          <CardContent className="flex flex-col items-start gap-4 p-6 wrap-break-word @max-[22rem]/cartao:p-4 sm:p-8">
+            <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
               <CloudOff className="size-5" aria-hidden />
             </span>
-            <div className="flex flex-col gap-1.5">
-              <h1 className="text-xl font-semibold text-tinta">Não foi possível abrir o painel</h1>
-              <p className="text-base text-tinta-2">{mensagemDeErro(erro)}</p>
+            <div className="flex max-w-full flex-col gap-1.5">
+              <h1 className="text-xl font-semibold text-foreground">Não foi possível abrir o painel</h1>
+              <p className="text-base text-muted-foreground">{mensagemDeErro(erro)}</p>
             </div>
             {aoTentarDeNovo && (
               <Button variante="primario" icone={RotateCw} onClick={aoTentarDeNovo}>

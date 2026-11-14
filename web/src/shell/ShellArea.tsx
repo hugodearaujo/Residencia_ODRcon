@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import type { Area, Sessao } from '@/api/tipos'
+import { useCondominioAtual } from '@/areas/sindico/condominio'
 import { Button } from '@/components/shadcn/button'
 import { Separator } from '@/components/shadcn/separator'
 import {
@@ -16,13 +17,13 @@ import {
   useSidebar,
 } from '@/components/shadcn/sidebar'
 import { MarcaNaBarra } from '@/components/TelaInteira'
-import { useTituloDaPagina } from '@/components/ui/PageHeader'
+import { useContextoDoTitulo, useTituloDaPagina } from '@/components/ui/PageHeader'
 import { lembrarSessao } from '@/lib/armazenamento'
+import { nomeCurto } from '@/lib/formato'
 import { CondominioNoCabecalho, TrocaCondominio } from './Condominio'
 import { MenuConta } from './MenuConta'
 import { DentroDaMoldura, gravarBarraAberta, lerBarraAberta } from './moldura'
 import { NavLista, type ItemNav } from './NavLista'
-import { SeletorVisual } from './SeletorVisual'
 
 export interface ShellAreaProps {
   area: Area
@@ -50,7 +51,7 @@ function BarraLateral({ area, sessao, nomeArea, itens }: Pick<ShellAreaProps, 'a
   }, [pathname, setOpenMobile])
 
   return (
-    <Sidebar variant="inset" collapsible="icon">
+    <Sidebar variant="inset" collapsible="icon" aria-label="Menu do painel">
       <SidebarHeader className="gap-1 pt-0">
         {/* 56 px, na altura do cabeçalho do painel ao lado: os dois fios se continuam */}
         <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-sidebar-border">
@@ -77,12 +78,6 @@ function BarraLateral({ area, sessao, nomeArea, itens }: Pick<ShellAreaProps, 'a
         <NavLista itens={itens} />
       </SidebarContent>
       <SidebarFooter>
-        {/* No celular o seletor "Visual" mora aqui; a partir de 768 px ele cabe no cabeçalho */}
-        {isMobile && (
-          <div className="flex flex-col gap-1.5 border-b border-sidebar-border px-1 pb-4 md:hidden">
-            <SeletorVisual area={area} sobrePlaca larguraTotal />
-          </div>
-        )}
         <MenuConta area={area} sessao={sessao} />
       </SidebarFooter>
       <SidebarRail />
@@ -105,12 +100,12 @@ function TituloArea({ nome, descricao }: { nome: string; descricao?: string }) {
 }
 
 /**
- * Cabeçalho do painel claro: botão do menu, fio, condomínio (ou área) e o seletor "Visual" (a partir
- * de 768 px; abaixo disso ele fica no painel do menu).
+ * Cabeçalho do painel claro: botão do menu, fio e o condomínio (ou a área). O seletor "Visual" não
+ * mora aqui: ele fica no cabeçalho das páginas que ele muda (SeletorVisual).
  * Fica preso no topo. No computador leva junto a faixa de 8 px da placa acima dele, com os cantos
  * arredondados: rolando a página, o painel continua com cara de painel.
  */
-function Cabecalho({ area, titulo }: { area: Area; titulo: ReactNode }) {
+function Cabecalho({ titulo }: { titulo: ReactNode }) {
   return (
     <header className="sticky top-0 z-20 print:hidden lg:-mt-2 lg:bg-sidebar lg:pt-2">
       <div className="@container flex h-14 items-center gap-2 border-b bg-background px-4 sm:px-6 lg:rounded-t-xl lg:px-8">
@@ -118,19 +113,27 @@ function Cabecalho({ area, titulo }: { area: Area; titulo: ReactNode }) {
         {/* Com a letra grande num celular estreito, o fio sai e o nome ganha o lugar */}
         <Separator orientation="vertical" className="mr-1.5 data-vertical:h-5 data-vertical:self-auto @max-2xs:hidden" />
         <div className="flex min-w-0 flex-1 items-center">{titulo}</div>
-        <div className="hidden shrink-0 md:block">
-          <SeletorVisual area={area} />
-        </div>
       </div>
     </header>
   )
 }
 
 /**
+ * Para o síndico de mais de um condomínio, o nome curto do condomínio aberto entra no título da aba
+ * ("Diálogos · Mirante do Atlântico · Painel ODRCon") e no anúncio da página ("Mirante do Atlântico:
+ * Diálogos"), também quando ele troca de condomínio e fica na mesma seção.
+ */
+function CondominioNoTitulo({ varios }: { varios: boolean }) {
+  const { condominio } = useCondominioAtual()
+  useContextoDoTitulo(varios ? nomeCurto(condominio.nome) : null)
+  return null
+}
+
+/**
  * Moldura das duas áreas (Sidebar do shadcn, variante "inset"). Computador (≥ 1024 px): a barra
  * na placa, que recolhe aos ícones (botão, atalho Ctrl+B ou ⌘B, ou clique na borda; a escolha fica
  * guardada), e o conteúdo num painel claro arredondado dentro da moldura azul. Celular: o mesmo
- * cabeçalho, e a navegação num painel lateral na placa, com o seletor "Visual".
+ * cabeçalho, e a navegação num painel lateral na placa.
  */
 export function ShellArea({ area, sessao, nomeArea, itens, titulo, descricao, children }: ShellAreaProps) {
   // Aberta ou recolhida, guardada no navegador (o esqueleto lê a mesma escolha).
@@ -145,15 +148,16 @@ export function ShellArea({ area, sessao, nomeArea, itens, titulo, descricao, ch
     lembrarSessao(area)
   }, [area])
 
-  // Leitores de tela ouvem o nome da página nova quando a página o define (o foco fica onde estava).
-  // Detalhes definem o título quando os dados chegam: o anúncio espera por ele, e o título genérico
-  // ("Painel ODRCon") nunca é anunciado.
+  // Leitores de tela ouvem o nome da página nova quando a página o define (o foco fica onde estava),
+  // com o condomínio antes, quando ele está no título. Detalhes definem o título quando os dados
+  // chegam: o anúncio espera por ele, e o título genérico ("Painel ODRCon") nunca é anunciado.
   const tituloPagina = useTituloDaPagina()
   const [vezInicial] = useState(() => tituloPagina?.vez ?? 0)
   const [anuncio, setAnuncio] = useState('')
   useEffect(() => {
     if (!tituloPagina || tituloPagina.vez <= vezInicial) return
-    const t = window.setTimeout(() => setAnuncio(tituloPagina.texto), 400)
+    const { texto, contexto } = tituloPagina
+    const t = window.setTimeout(() => setAnuncio(contexto ? `${contexto}: ${texto}` : texto), 400)
     return () => window.clearTimeout(t)
   }, [tituloPagina, vezInicial])
 
@@ -162,6 +166,7 @@ export function ShellArea({ area, sessao, nomeArea, itens, titulo, descricao, ch
 
   return (
     <DentroDaMoldura.Provider value>
+      {area === 'sindico' && <CondominioNoTitulo varios={sessao.condominios.length > 1} />}
       <a
         href="#conteudo"
         className="sobre-placa sr-only z-[70] rounded-md px-4 py-2 font-medium shadow-md focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -174,7 +179,7 @@ export function ShellArea({ area, sessao, nomeArea, itens, titulo, descricao, ch
       <SidebarProvider open={aberta} onOpenChange={mudarAberta} className="print:block print:bg-transparent">
         <BarraLateral area={area} sessao={sessao} nomeArea={nomeArea} itens={itens} />
         <SidebarInset>
-          <Cabecalho area={area} titulo={tituloCabecalho} />
+          <Cabecalho titulo={tituloCabecalho} />
           <main
             id="conteudo"
             tabIndex={-1}

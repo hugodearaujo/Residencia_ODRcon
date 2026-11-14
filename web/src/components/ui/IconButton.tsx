@@ -8,10 +8,10 @@ export type VarianteIconButton = 'discreto' | 'secundario' | 'placa'
 
 /** Cada variante parte de uma do shadcn (ghost ou outline), com os ajustes do painel. */
 const VARIANTES: Record<VarianteIconButton, { shadcn: 'ghost' | 'outline'; ajuste: string }> = {
-  // Ícone em tinta secundária que escurece no hover; o véu da tinta aparece no chão e no papel.
+  // Ícone em tinta secundária que escurece no hover; o realce (véu da tinta) aparece no chão e no papel.
   discreto: {
     shadcn: 'ghost',
-    ajuste: 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground aria-expanded:bg-foreground/5 aria-expanded:text-foreground',
+    ajuste: 'text-muted-foreground hover:bg-realce hover:text-foreground aria-expanded:bg-realce aria-expanded:text-foreground',
   },
   // Fio de controle (3:1) e fundo papel.
   secundario: { shadcn: 'outline', ajuste: 'border-input bg-card text-foreground' },

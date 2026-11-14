@@ -86,7 +86,7 @@ export function Pagination({ pagina, tamanho, total, aoMudar, className }: Pagin
                 onClick={() => ir(casa)}
                 className={cn(
                   'h-9 min-w-9 px-2 text-sm tabular-nums pointer-coarse:h-11 pointer-coarse:min-w-11 focus-visible:outline-hidden',
-                  casa === pagina ? 'border-input bg-card' : 'hover:bg-foreground/5',
+                  casa === pagina ? 'border-input bg-card' : 'hover:bg-realce',
                 )}
               >
                 {formatarNumero(casa)}

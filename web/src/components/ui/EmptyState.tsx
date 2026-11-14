@@ -22,13 +22,13 @@ export function EmptyState({ icone: Icone = Inbox, titulo, descricao, acao, comp
   return (
     <Empty
       className={cn(
-        'border border-dashed border-fio-controle/45 wrap-anywhere',
+        'border border-dashed wrap-anywhere',
         compacto ? 'gap-3 px-4 py-6' : 'px-4 py-10 sm:px-8 lg:py-14',
         className,
       )}
     >
       <EmptyHeader className={cn('max-w-[52ch]', compacto && 'gap-1.5')}>
-        <EmptyMedia variant="icon" className={cn('bg-accent text-muted-foreground', compacto ? 'mb-1 size-9' : 'size-11')}>
+        <EmptyMedia variant="icon" className={cn('bg-trilho text-muted-foreground', compacto ? 'mb-1 size-9' : 'size-11')}>
           <Icone className={compacto ? 'size-5' : 'size-6'} strokeWidth={1.75} aria-hidden />
         </EmptyMedia>
         <EmptyTitle className={cn('font-semibold text-foreground', compacto && 'text-base')}>{titulo}</EmptyTitle>

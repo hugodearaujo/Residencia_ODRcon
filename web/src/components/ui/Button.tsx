@@ -24,9 +24,8 @@ const AJUSTES: Record<VarianteBotao, string> = {
   primario: '',
   // Fio de controle (3:1) no lugar do fio claro, e fundo papel: o botão aparece também sobre o chão.
   secundario: 'border-input bg-card text-foreground',
-  // Texto na cor da marca (é uma ação). O hover é um véu da tinta, visível no chão e no papel.
-  discreto:
-    'text-primary hover:bg-foreground/5 hover:text-primary aria-expanded:bg-foreground/5 aria-expanded:text-primary',
+  // Texto na cor da marca (é uma ação). O hover é o realce (um véu da tinta), visível no chão e no papel.
+  discreto: 'text-primary hover:bg-realce hover:text-primary aria-expanded:bg-realce aria-expanded:text-primary',
   // Sólida, não a suave do Vega: a confirmação de uma remoção não pode parecer secundária, e o fundo
   // crítico dá ao botão um limite de 7:1 (texto branco sobre crítico também 7:1; no hover, 6,3:1).
   perigo: 'bg-destructive text-primary-foreground hover:bg-destructive/90 focus-visible:border-ring focus-visible:ring-ring/70',
@@ -36,7 +35,8 @@ const AJUSTES: Record<VarianteBotao, string> = {
 }
 
 /**
- * Alturas do shadcn com mouse (36 px e 32 px) e 44 px com ponteiro de toque. A altura é mínima:
+ * Alturas do shadcn com mouse (36 px e 32 px) e 44 px com ponteiro de toque (também de largura: um
+ * botão só com o ícone, com o rótulo escondido no celular, fica com 44 × 44). A altura é mínima:
  * abaixo de 1024 px (celular, zoom, letra grande) o rótulo quebra a linha em vez de vazar; no
  * computador fica numa linha. O lado do ícone tem a folga menor, como no shadcn (data-icon).
  */
@@ -46,7 +46,7 @@ const TAMANHOS: Record<TamanhoBotao, string> = {
 }
 
 const COMUM =
-  'max-w-full text-center whitespace-normal lg:whitespace-nowrap pointer-coarse:min-h-11 focus-visible:outline-hidden'
+  'max-w-full text-center whitespace-normal lg:whitespace-nowrap pointer-coarse:min-h-11 pointer-coarse:min-w-11 focus-visible:outline-hidden'
 
 export interface OpcoesClassesBotao {
   variante?: VarianteBotao

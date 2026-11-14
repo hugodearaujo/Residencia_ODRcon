@@ -19,8 +19,6 @@ export interface SegmentedControlProps<V extends string> {
   rotulo: string
   /** md: 36 px de altura com mouse; sm: 32 px. As opções têm 44 px com ponteiro de toque. */
   tamanho?: 'md' | 'sm'
-  /** Sobre a placa azul (menu do celular). */
-  sobrePlaca?: boolean
   larguraTotal?: boolean
   /** Erro de formulário (ex.: nada escolhido): contorno `destructive` e aria-invalid. */
   invalido?: boolean
@@ -41,7 +39,6 @@ export function SegmentedControl<V extends string>({
   aoMudar,
   rotulo,
   tamanho = 'md',
-  sobrePlaca,
   larguraTotal,
   invalido,
   descritoPor,
@@ -76,8 +73,8 @@ export function SegmentedControl<V extends string>({
         // O trilho do TabsList (p-[3px] = 1 px de fio transparente + 2 px). Com letra grande, as
         // opções descem para a linha de baixo em vez de vazar.
         'flex-wrap items-stretch gap-0.5 rounded-lg border border-transparent p-0.5',
-        // Trilho translúcido: rebaixado tanto no chão quanto no papel (o `muted` sumiria no chão).
-        sobrePlaca ? 'bg-placa-2' : 'bg-foreground/6',
+        // O trilho das abas: rebaixado tanto no chão quanto no papel (o `muted` sumiria no chão).
+        'bg-trilho',
         invalido && 'border-destructive',
         larguraTotal ? 'flex w-full' : 'inline-flex w-fit max-w-full',
         className,
@@ -107,21 +104,16 @@ export function SegmentedControl<V extends string>({
               tamanho === 'md' ? 'min-h-7.5 min-w-7.5 px-2.5' : 'min-h-6.5 min-w-6.5 px-2',
               'pointer-coarse:min-h-11 pointer-coarse:min-w-11',
               larguraTotal && 'grow basis-auto',
-              'focus-visible:ring-3 focus-visible:outline-hidden',
-              sobrePlaca
-                ? 'focus-visible:border-luz focus-visible:ring-luz/70'
-                : 'focus-visible:border-ring focus-visible:ring-ring/70',
+              'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/70 focus-visible:outline-hidden',
               selecionada
                 ? cn(
                     // Só o papel e a sombra não marcariam o estado: a escolhida tem fio `tinta-3`, com 3,9:1
                     // contra o trilho no chão e 4,4:1 no papel (o `input` ficaria em 2,9:1 sobre o trilho).
-                    sobrePlaca ? 'bg-gravado text-placa shadow-sm' : 'border-tinta-3 bg-card text-foreground shadow-sm',
+                    'border-tinta-3 bg-card text-foreground shadow-sm',
                     // No alto contraste do Windows o fundo some: a opção escolhida vira o realce do sistema.
                     'forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none',
                   )
-                : sobrePlaca
-                  ? 'text-gravado-2 hover:bg-placa-fio/60 hover:text-gravado'
-                  : 'text-muted-foreground hover:text-foreground',
+                : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {Icone && <Icone className="size-4 shrink-0" aria-hidden />}

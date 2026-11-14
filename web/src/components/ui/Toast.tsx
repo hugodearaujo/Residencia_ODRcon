@@ -51,14 +51,9 @@ function fechar(id: number) {
   }, 300)
 }
 
-/** Para quem prefere hook: const avisar = useToast(); avisar({ titulo: 'Salvo' }) */
-export function useToast() {
-  return toast
-}
-
 const ICONE: Record<TomToast, { Icone: LucideIcon; cor: string }> = {
   sucesso: { Icone: CircleCheck, cor: 'text-acordo' },
-  erro: { Icone: CircleAlert, cor: 'text-critico' },
+  erro: { Icone: CircleAlert, cor: 'text-destructive' },
   info: { Icone: Info, cor: 'text-info' },
 }
 

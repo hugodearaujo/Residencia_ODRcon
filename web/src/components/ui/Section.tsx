@@ -38,10 +38,9 @@ export interface SectionProps {
    * cartao (padrão): Card do shadcn sobre o chão, com o título, a descrição e as ações no cabeçalho.
    * plana: sem cartão, título e conteúdo direto no fundo (subseção, ou conteúdo que já é a
    * moldura da página).
-   * painel: nome antigo do cartão, aceito por compatibilidade.
    * Dentro de outro cartão (ou de outra seção em cartão) a seção é sempre plana.
    */
-  variante?: 'cartao' | 'plana' | 'painel'
+  variante?: 'cartao' | 'plana'
   /** Nível do título: 2, ou 3 para subseções (padrão: 3 dentro de outra seção, 2 fora). */
   nivel?: 2 | 3
   id?: string
@@ -86,16 +85,13 @@ export function Section({ titulo, descricao, acoes, variante = 'cartao', nivel, 
 
   return (
     <section id={id} aria-labelledby={idTitulo} data-slot="secao" data-variante="cartao" className={cn('min-w-0', className)}>
+      {/* O acabamento (folgas, corpo em text-base, overflow visível, fio no alto contraste) é o do Card. */}
       <Card
         className={cn(
-          // 16 px de folga no celular, 24 px a partir de 640 px; o corpo em text-base, como o resto da página.
-          // Sem o overflow-hidden do Card: o anel de foco perto da borda não é cortado e um conteúdo
-          // largo demais continua alcançável (em vez de sumir dentro do cartão).
-          'h-full overflow-visible text-base [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]',
-          // Alto contraste apaga sombras (e o anel do cartão é uma sombra): lá ele ganha um fio de verdade.
-          'forced-colors:border',
-          // Se mesmo assim cair dentro de um Card montado à mão, perde a cara de cartão.
-          'in-data-[slot=card]:rounded-none in-data-[slot=card]:bg-transparent in-data-[slot=card]:py-0 in-data-[slot=card]:shadow-none in-data-[slot=card]:ring-0 in-data-[slot=card]:[--card-spacing:0px] in-data-[slot=card]:gap-4',
+          'h-full',
+          // Se mesmo assim cair dentro de um Card montado à mão, perde a cara de cartão (o `!` vence as
+          // folgas do Card, que mudam a partir de 640 px).
+          'in-data-[slot=card]:rounded-none in-data-[slot=card]:bg-transparent in-data-[slot=card]:py-0 in-data-[slot=card]:shadow-none in-data-[slot=card]:ring-0 in-data-[slot=card]:[--card-spacing:0px]! in-data-[slot=card]:gap-4',
         )}
       >
         <CardHeader className={classeCabecalho}>

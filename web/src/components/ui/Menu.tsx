@@ -1,7 +1,6 @@
 import { cn } from 'cn'
 import type { LucideIcon } from 'lucide-react'
 import { Check } from 'lucide-react'
-import { Popover as PopoverPrimitive } from 'radix-ui'
 import type { ComponentProps, ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
@@ -120,7 +119,6 @@ export function MenuLabel({ className, ...props }: ComponentProps<typeof Dropdow
  */
 export const Popover = PopoverRaiz
 export const PopoverTrigger = PopoverTriggerShadcn
-export const PopoverClose = PopoverPrimitive.Close
 
 export function PopoverContent({
   className,

@@ -365,6 +365,3 @@ export function Sheet({
     </SheetRaiz>
   )
 }
-
-/** Fecha o sheet ao clicar (links de navegação dentro dele). */
-export const SheetFechar = DialogFechar

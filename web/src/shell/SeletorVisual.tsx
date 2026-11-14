@@ -9,26 +9,21 @@ const OPCOES = [
   { valor: 'padrao' as const, rotulo: 'Padrão', icone: LayoutGrid },
 ]
 
-/** "Visual: Prédio | Padrão" — muda a visão geral (e o topo do detalhe do condomínio na ODRCon). */
-export function SeletorVisual({ area, sobrePlaca, larguraTotal }: { area: Area; sobrePlaca?: boolean; larguraTotal?: boolean }) {
+/**
+ * "Visual: Prédio | Padrão", nas ações do cabeçalho das páginas que ele muda (a visão geral das duas
+ * áreas e o detalhe do condomínio na ODRCon), e só nelas:
+ *   <PageHeader titulo="Visão geral" acoes={<SeletorVisual area="sindico" />} />
+ * Na altura dos botões ao lado (36 px; 44 px no toque). Sem lugar ao lado do rótulo (letra grande,
+ * celular estreito), as opções descem para a linha de baixo.
+ */
+export function SeletorVisual({ area, className }: { area?: Area; className?: string }) {
   const [visual, definir] = useVisualControle(area)
   return (
-    <div className={cx('flex items-center gap-2.5', larguraTotal && 'flex-col items-stretch gap-1.5')}>
-      <span aria-hidden className={cx('text-sm', sobrePlaca ? 'text-gravado-2' : 'text-tinta-2')}>
+    <div className={cx('flex flex-wrap items-center gap-x-2.5 gap-y-1.5', className)}>
+      <span aria-hidden className="text-sm text-muted-foreground">
         Visual
       </span>
-      <SegmentedControl<Visual>
-        rotulo="Visual da visão geral"
-        opcoes={OPCOES}
-        valor={visual}
-        aoMudar={definir}
-        tamanho="sm"
-        sobrePlaca={sobrePlaca}
-        larguraTotal={larguraTotal}
-        // Na largura toda, as opções partem do tamanho do conteúdo (e não de zero): com a letra grande
-        // num painel estreito, a segunda desce para a linha de baixo em vez de passar por cima da primeira.
-        className={larguraTotal ? '[&>[role=radio]]:basis-auto' : undefined}
-      />
+      <SegmentedControl<Visual> rotulo="Visual da página" opcoes={OPCOES} valor={visual} aoMudar={definir} />
     </div>
   )
 }

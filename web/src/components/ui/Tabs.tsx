@@ -24,12 +24,12 @@ export interface TabsListProps extends Omit<ComponentProps<typeof TabsListShadcn
 }
 
 const LISTA = {
-  // Fio claro embaixo (sombra interna: o indicador da aba ativa cobre o fio sem ser cortado pela
-  // rolagem) e rolagem lateral com letra grande, sem barra.
+  // Fio claro embaixo (sombra interna: o indicador da aba ativa cobre o fio). Com letra grande ou
+  // tela estreita, as abas que não cabem descem para a linha de baixo: nenhuma fica fora da vista.
   linha:
-    'w-full justify-start gap-1 rounded-none p-0 group-data-horizontal/tabs:h-auto overflow-x-auto no-scrollbar shadow-[inset_0_-1px_0_var(--color-border)]',
-  // Trilho translúcido, rebaixado no chão e no papel (o `muted` sumiria no chão).
-  pilula: 'max-w-full flex-wrap bg-foreground/6 group-data-horizontal/tabs:h-auto',
+    'w-full flex-wrap justify-start gap-x-1 rounded-none p-0 group-data-horizontal/tabs:h-auto shadow-[inset_0_-1px_0_var(--color-border)]',
+  // Trilho rebaixado, igual no chão e no papel.
+  pilula: 'max-w-full flex-wrap bg-trilho group-data-horizontal/tabs:h-auto',
 } as const
 
 export function TabsList({ variante = 'linha', className, ...props }: TabsListProps) {
@@ -49,8 +49,9 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsT
         // Texto secundário em tinta-2 (7:1): o foreground/60 do shadcn fica abaixo de 4,5:1.
         'h-auto text-muted-foreground focus-visible:outline-hidden',
         // Linha: 36 px com mouse e 44 px no toque, largura do rótulo, indicador de 2 px na cor da
-        // marca, e o anel por dentro (a lista rola e cortaria o anel de fora).
-        'group-data-[variant=line]/tabs-list:min-h-9 group-data-[variant=line]/tabs-list:flex-none group-data-[variant=line]/tabs-list:px-3 group-data-[variant=line]/tabs-list:text-base',
+        // marca, e o anel por dentro (por fora ele passaria por cima do fio e da aba vizinha). Um
+        // rótulo mais largo que a lista inteira (letra grande num celular estreito) quebra a linha.
+        'group-data-[variant=line]/tabs-list:min-h-9 group-data-[variant=line]/tabs-list:max-w-full group-data-[variant=line]/tabs-list:flex-none group-data-[variant=line]/tabs-list:px-3 group-data-[variant=line]/tabs-list:text-base group-data-[variant=line]/tabs-list:whitespace-normal',
         'group-data-[variant=line]/tabs-list:pointer-coarse:min-h-11 group-data-[variant=line]/tabs-list:focus-visible:ring-inset',
         'after:bg-primary group-data-horizontal/tabs:after:bottom-0',
         // Pílula: a aba ativa em papel, com fio `tinta-3` (3,9:1 contra o trilho) além da sombra.
