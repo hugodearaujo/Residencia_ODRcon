@@ -48,7 +48,7 @@ export default function EsqueciSenhaPagina() {
   const local = useLocation()
   const area = areaDaUrl(local.pathname)
   const textos = TEXTOS[area]
-  useTituloDocumento(`Criar uma senha nova · ${textos.nome}`)
+  useTituloDocumento(`Solicitar uma nova senha · ${textos.nome}`)
 
   const pedir = useEsqueciSenha()
   const posicao = useTopoFixo()
@@ -170,7 +170,7 @@ export default function EsqueciSenhaPagina() {
 
   return (
     <MolduraLogin area={area} posicao={posicao}>
-      <CabecalhoLogin titulo="Criar uma senha nova">
+      <CabecalhoLogin titulo="Solicitar uma nova senha">
         Informe o e-mail da sua conta. Vamos mandar um link para você criar a senha nova.
       </CabecalhoLogin>
 

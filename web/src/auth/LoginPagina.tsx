@@ -172,7 +172,7 @@ export function LoginPagina({ area }: { area: Area }) {
         <p>
           Esqueceu a senha?{' '}
           <TextLink to={`/${area}/esqueci-senha`} state={{ email: email.trim() }}>
-            Criar uma senha nova
+            Solicitar uma nova senha
           </TextLink>
         </p>
         <p>
