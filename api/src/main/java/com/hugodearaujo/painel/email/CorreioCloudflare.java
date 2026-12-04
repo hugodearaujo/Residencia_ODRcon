@@ -27,7 +27,7 @@ final class CorreioCloudflare implements Correio {
 
     private final RestClient http;
     private final JsonMapper json;
-    private final Object remetente;
+    private final String remetente;
 
     CorreioCloudflare(String conta, String token, String remetente, String nomeRemetente, JsonMapper json) {
         var fabrica = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
@@ -38,10 +38,17 @@ final class CorreioCloudflare implements Correio {
                 .defaultHeader("Authorization", "Bearer " + token)
                 .build();
         this.json = json;
-        // Com nome: "ODRCon <nao-responda@...>" na caixa de entrada; sem nome, só o endereço.
-        this.remetente = nomeRemetente == null || nomeRemetente.isBlank()
-                ? remetente
-                : Map.of("email", remetente, "name", nomeRemetente);
+        this.remetente = remetente(remetente, nomeRemetente);
+    }
+
+    /**
+     * Com nome: "ODRCon <nao-responda@...>" (aparece "ODRCon" na caixa de entrada); sem nome, só o
+     * endereço. A API REST recusa o remetente como objeto {email, name} (10001 invalid_request_schema,
+     * conferido num envio de verdade); a string "Nome <endereço>" ela aceita.
+     */
+    static String remetente(String endereco, String nome) {
+        String limpo = nome == null ? "" : nome.replaceAll("[\"<>\\r\\n]", "").strip();
+        return limpo.isEmpty() ? endereco : limpo + " <" + endereco + ">";
     }
 
     @Override
