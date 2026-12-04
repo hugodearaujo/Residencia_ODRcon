@@ -65,7 +65,8 @@ public class SegurancaConfig {
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
                         .deleteCookies("JSESSIONID"))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/login", "/api/auth/csrf", "/api/publico/**").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/csrf", "/api/auth/esqueci-senha",
+                                "/api/auth/redefinir-senha", "/api/auth/redefinir-senha/conferir", "/api/publico/**").permitAll()
                         .requestMatchers("/api/sindico/**").hasRole("SINDICO")
                         .requestMatchers("/api/odrcon/**").hasRole("ODRCON")
                         .requestMatchers("/api/**").authenticated()

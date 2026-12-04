@@ -40,3 +40,17 @@ create table if not exists painel.visitas (
   ultima_em    timestamptz not null default now(),
   primary key (user_id, area)
 );
+
+-- "Esqueci a senha": um link por pedido, de uso único. Guarda só o hash (SHA-256) do token: quem lê
+-- o banco não consegue abrir o link. Usar um link invalida os outros da mesma pessoa.
+create table if not exists painel.redefinicoes_senha (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null,                         -- auth.users.id
+  area        text not null check (area in ('sindico', 'odrcon')),
+  token_hash  text not null unique,
+  criado_em   timestamptz not null default now(),
+  expira_em   timestamptz not null,
+  usado_em    timestamptz,
+  ip          text
+);
+create index if not exists redefinicoes_senha_user_idx on painel.redefinicoes_senha (user_id, criado_em desc);

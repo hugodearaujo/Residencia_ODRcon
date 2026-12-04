@@ -92,6 +92,9 @@ POST /api/auth/login   { email, senha, area }        → 200 Sessao | 401 | 403 
 POST /api/auth/logout                    → 204
 GET  /api/auth/sessao                    → 200 Sessao | 401
 POST /api/auth/senha   { senhaAtual, novaSenha }     → 204 | 400 | 401   (mín. 8 caracteres)
+POST /api/auth/esqueci-senha             { email, area }       → 202 sempre | 429 (IP pediu demais)
+POST /api/auth/redefinir-senha/conferir  { token }             → 200 { email, area } | 410
+POST /api/auth/redefinir-senha           { token, novaSenha }  → 200 Sessao (já entra) | 204 | 400 | 410
 GET  /api/conta                          → Conta
 PUT  /api/conta        { nome, telefone }            → Conta
 GET  /api/publico/config                 → { suporteWhatsapp: "5579998150492", suporteWhatsappExibicao: "(79) 99815-0492" }
@@ -108,6 +111,16 @@ interface Conta { id: string; nome: string; email: string; telefone: string | nu
 ```
 
 - Senhas: as mesmas do portal da ODRCon (`auth.users.encrypted_password`, bcrypt). Troca de senha grava com `extensions.crypt(nova, extensions.gen_salt('bf'))`.
+- Esqueci a senha (`painel.redefinicoes_senha`, `RedefinicaoDeSenha`):
+  - O pedido responde 202 exista a conta ou não. A busca da conta e o envio acontecem depois da resposta, para nem o texto nem o tempo revelarem quem tem login.
+  - O link vai para contas ativas com acesso à área pedida. Se a pessoa só tem acesso à outra área, vai o link dessa outra.
+  - Limites: o mesmo e-mail recebe até 3 links por hora (do 4º em diante, nada é enviado, sem aviso), o mesmo IP faz até 10 pedidos por hora (depois, 429) e até 20 links inválidos em 15 minutos (depois, 429).
+  - O link: `<PAINEL_URL_PUBLICA>/<area>/redefinir-senha#<token>`.
+    - O endereço vem da configuração, nunca do Host do pedido.
+    - O token tem 256 bits aleatórios e vai no fragmento (#): não chega ao servidor nem aos logs do túnel ao abrir a página, e a tela o tira da barra de endereço.
+    - O banco guarda só o SHA-256 do token.
+  - O link vale 1 hora e funciona uma vez só. Criar a senha invalida todos os links da pessoa, zera o bloqueio de login daquele e-mail no IP e abre a sessão. A resposta é 204, sem entrar, se a conta perdeu o acesso à área nesse meio-tempo. 410 quer dizer link expirado, usado ou inexistente.
+  - O e-mail sai pela API de Email Sending da Cloudflare (`CorreioCloudflare`). Sem `CLOUDFLARE_CONTA_ID`, `CLOUDFLARE_EMAIL_TOKEN` e `EMAIL_REMETENTE`, o texto do e-mail, com o link, vai só para o log (`CorreioNoLog`).
 - Área `sindico`: papel `sindico` em `user_roles` e pelo menos um condomínio (`condominios.sindico_id` ou `condominio_sindicos`). Área `odrcon`: papel `gerente_plataforma`.
 - Login registra a visita em `painel.visitas` (anterior_em = ultima_em antiga, ultima_em = agora).
 - 5 falhas por e-mail+IP em 15 min → 429.

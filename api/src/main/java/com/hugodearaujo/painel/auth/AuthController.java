@@ -43,15 +43,33 @@ public class AuthController {
             @Size(min = 8, max = 72, message = "A nova senha precisa ter de 8 a 72 caracteres.") String novaSenha) {
     }
 
+    public record EsqueciPedido(
+            @NotBlank(message = "Informe seu e-mail.") @Size(max = 255, message = "E-mail longo demais.") String email,
+            @NotBlank(message = "Informe a área.")
+            @Pattern(regexp = "sindico|odrcon", message = "Área inválida.") String area) {
+    }
+
+    public record LinkPedido(
+            @NotBlank(message = "Link incompleto.") @Size(max = 200, message = "Link inválido.") String token) {
+    }
+
+    public record RedefinirPedido(
+            @NotBlank(message = "Link incompleto.") @Size(max = 200, message = "Link inválido.") String token,
+            @NotBlank(message = "Informe a nova senha.")
+            @Size(min = 8, max = 72, message = "A nova senha precisa ter de 8 a 72 caracteres.") String novaSenha) {
+    }
+
     private final LoginService login;
+    private final RedefinicaoDeSenha redefinicao;
     private final Contas contas;
     private final HttpSessionSecurityContextRepository contextos;
     private final CookieCsrfTokenRepository csrf;
     private final SecurityContextHolderStrategy holder = SecurityContextHolder.getContextHolderStrategy();
 
-    public AuthController(LoginService login, Contas contas, HttpSessionSecurityContextRepository contextos,
-                          CookieCsrfTokenRepository csrf) {
+    public AuthController(LoginService login, RedefinicaoDeSenha redefinicao, Contas contas,
+                          HttpSessionSecurityContextRepository contextos, CookieCsrfTokenRepository csrf) {
         this.login = login;
+        this.redefinicao = redefinicao;
         this.contas = contas;
         this.contextos = contextos;
         this.csrf = csrf;
@@ -67,8 +85,11 @@ public class AuthController {
     @PostMapping("/login")
     public Sessao login(@Valid @RequestBody LoginPedido pedido, HttpServletRequest req, HttpServletResponse res) {
         UsuarioLogado eu = login.autenticar(pedido.email(), pedido.senha(), pedido.area(), req.getRemoteAddr());
+        return abrirSessao(eu, req, res);
+    }
 
-        // sessão nova a cada login (contra fixação de sessão), só com este usuário e esta área
+    /** Sessão nova a cada login (contra fixação de sessão), só com este usuário e esta área. */
+    private Sessao abrirSessao(UsuarioLogado eu, HttpServletRequest req, HttpServletResponse res) {
         HttpSession antiga = req.getSession(false);
         if (antiga != null) {
             antiga.invalidate();
@@ -98,5 +119,29 @@ public class AuthController {
                                       HttpServletRequest req) {
         login.trocarSenha(eu, pedido.senhaAtual(), pedido.novaSenha(), req.getRemoteAddr());
         return ResponseEntity.noContent().build();
+    }
+
+    /** "Esqueci a senha": 202 sempre (exista a conta ou não); o link chega por e-mail. 429 se o IP pediu demais. */
+    @PostMapping("/esqueci-senha")
+    public ResponseEntity<Void> esqueciSenha(@Valid @RequestBody EsqueciPedido pedido, HttpServletRequest req) {
+        redefinicao.pedir(pedido.email(), pedido.area(), req.getRemoteAddr());
+        return ResponseEntity.accepted().build();
+    }
+
+    /** O link do e-mail ainda vale? { email, area } ou 410. */
+    @PostMapping("/redefinir-senha/conferir")
+    public RedefinicaoDeSenha.LinkValido conferirLink(@Valid @RequestBody LinkPedido pedido, HttpServletRequest req) {
+        return redefinicao.conferir(pedido.token(), req.getRemoteAddr());
+    }
+
+    /** Cria a senha nova e já entra (Sessao); 204 se a conta perdeu o acesso à área; 410 se o link não vale. */
+    @PostMapping("/redefinir-senha")
+    public ResponseEntity<Sessao> redefinirSenha(@Valid @RequestBody RedefinirPedido pedido, HttpServletRequest req,
+                                                 HttpServletResponse res) {
+        UsuarioLogado eu = redefinicao.redefinir(pedido.token(), pedido.novaSenha(), req.getRemoteAddr());
+        if (eu == null) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(abrirSessao(eu, req, res));
     }
 }

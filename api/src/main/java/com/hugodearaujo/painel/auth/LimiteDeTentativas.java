@@ -10,7 +10,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Component;
 
-/** 5 falhas de login por e-mail + IP em 15 minutos bloqueiam novas tentativas até a mais antiga expirar. */
+/**
+ * 5 falhas de login por e-mail + IP em 15 minutos bloqueiam novas tentativas até a mais antiga expirar.
+ * Outras contagens (pedidos de "esqueci a senha") criam a sua com outro máximo e outra janela.
+ */
 @Component
 public class LimiteDeTentativas {
 
@@ -19,13 +22,26 @@ public class LimiteDeTentativas {
 
     private final Map<String, Deque<Instant>> falhas = new ConcurrentHashMap<>();
     private final Clock relogio;
+    private final int maximo;
+    private final Duration janela;
 
     public LimiteDeTentativas() {
         this(Clock.systemUTC());
     }
 
     LimiteDeTentativas(Clock relogio) {
+        this(relogio, MAXIMO, JANELA);
+    }
+
+    LimiteDeTentativas(Clock relogio, int maximo, Duration janela) {
         this.relogio = relogio;
+        this.maximo = maximo;
+        this.janela = janela;
+    }
+
+    /** Uma contagem à parte: até `maximo` registros em `janela`. */
+    public static LimiteDeTentativas de(int maximo, Duration janela) {
+        return new LimiteDeTentativas(Clock.systemUTC(), maximo, janela);
     }
 
     /** Segundos até poder tentar de novo, ou 0 se não está bloqueado. */
@@ -37,10 +53,10 @@ public class LimiteDeTentativas {
         synchronized (lista) {
             Instant agora = relogio.instant();
             limpar(lista, agora);
-            if (lista.size() < MAXIMO) {
+            if (lista.size() < maximo) {
                 return 0;
             }
-            return Math.max(1, Duration.between(agora, lista.peekFirst().plus(JANELA)).toSeconds());
+            return Math.max(1, Duration.between(agora, lista.peekFirst().plus(janela)).toSeconds());
         }
     }
 
@@ -65,8 +81,8 @@ public class LimiteDeTentativas {
         falhas.remove(chave(email, ip));
     }
 
-    private static void limpar(Deque<Instant> lista, Instant agora) {
-        Instant limite = agora.minus(JANELA);
+    private void limpar(Deque<Instant> lista, Instant agora) {
+        Instant limite = agora.minus(janela);
         while (!lista.isEmpty() && !lista.peekFirst().isAfter(limite)) {
             lista.removeFirst();
         }
