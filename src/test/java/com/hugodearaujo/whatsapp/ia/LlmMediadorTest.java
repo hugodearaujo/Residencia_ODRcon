@@ -23,7 +23,7 @@ class LlmMediadorTest {
     void reescreverLimpaRotuloEAspas() {
         llm.resposta = "  Reescrita sugerida: \"O morador pede que o vizinho reduza o volume.\"  ";
 
-        String texto = mediador.reescrever("o vizinho é um babaca e faz barulho", List.of());
+        String texto = mediador.reescrever("o vizinho é um babaca e faz barulho", false, List.of());
 
         assertThat(texto).isEqualTo("O morador pede que o vizinho reduza o volume.");
         assertThat(llm.usuario).contains("o vizinho é um babaca e faz barulho");
@@ -33,13 +33,13 @@ class LlmMediadorTest {
     @DisplayName("reescrever entende rótulos alternativos e aspas curvas")
     void reescreverLimpaOutrosRotulos() {
         llm.resposta = "Mensagem reescrita: “texto limpo”";
-        assertThat(mediador.reescrever("x", List.of())).isEqualTo("texto limpo");
+        assertThat(mediador.reescrever("x", false, List.of())).isEqualTo("texto limpo");
 
         llm.resposta = "Texto reescrito: texto sem aspas";
-        assertThat(mediador.reescrever("x", List.of())).isEqualTo("texto sem aspas");
+        assertThat(mediador.reescrever("x", false, List.of())).isEqualTo("texto sem aspas");
 
         llm.resposta = "Versão reescrita: outro texto";
-        assertThat(mediador.reescrever("x", List.of())).isEqualTo("outro texto");
+        assertThat(mediador.reescrever("x", false, List.of())).isEqualTo("outro texto");
     }
 
     @Test
@@ -47,7 +47,7 @@ class LlmMediadorTest {
     void reescreverTextoLimpo() {
         llm.resposta = "O morador relata barulho após as 22h.";
 
-        assertThat(mediador.reescrever("barulho", List.of()))
+        assertThat(mediador.reescrever("barulho", false, List.of()))
                 .isEqualTo("O morador relata barulho após as 22h.");
     }
 
@@ -56,15 +56,51 @@ class LlmMediadorTest {
     void reescreverComDocumentos() {
         llm.resposta = "ok";
 
-        mediador.reescrever("barulho", List.of(
+        mediador.reescrever("barulho", false, List.of(
                 new Documento("Regimento Interno", "Art. 10: silêncio após 22h.", "regimento"),
                 new Documento("Estatuto", "Art. 1: destinação residencial.", null)));
 
-        assertThat(llm.sistema).contains("Considere as seguintes normas do condomínio");
+        assertThat(llm.sistema).contains("Normas do condomínio (use apenas como diz a regra 5)");
         assertThat(llm.sistema).contains("REGIMENTO: Regimento Interno\nArt. 10: silêncio após 22h.");
         assertThat(llm.sistema).contains(": Estatuto\nArt. 1: destinação residencial.");
         assertThat(llm.temperatura).isEqualTo(0.3);
         assertThat(llm.maxTokens).isEqualTo(800);
+    }
+
+    @Test
+    @DisplayName("reescrever diz ao modelo se a reclamação vai para o vizinho ou para o síndico")
+    void reescreverIndicaODestinatario() {
+        llm.resposta = "ok";
+
+        mediador.reescrever("barulho", false, List.of());
+        assertThat(llm.usuario).contains("Destinatário: o vizinho").contains("Reclamação: \"barulho\"");
+        assertThat(llm.sistema).contains("Escreva na primeira pessoa");
+
+        mediador.reescrever("barulho", true, List.of());
+        assertThat(llm.usuario).contains("Destinatário: o síndico");
+    }
+
+    @Test
+    @DisplayName("redigirTermo entrega só o documento, sem o que o modelo escreve antes ou depois")
+    void redigirTermoCortaComentarios() {
+        llm.resposta = """
+                Segue o termo:
+
+                TERMO DE ACORDO E COMPROMISSO
+                Cláusula 1.
+                ---
+                Documento gerado automaticamente pela plataforma ODRCon
+                Sistema de mediação SofIA em 01/02/2026 10:00
+
+                Pendências para conferência antes da assinatura: CPF das partes.""";
+        Mediador.DadosTermo dados = new Mediador.DadosTermo("Barulho", "mediacao", "01/02/2026",
+                "Música alta", "Ana", "João", "Jardim", "Rua 1", "N/I", true, "resumo");
+
+        String termo = mediador.redigirTermo(dados, List.of());
+
+        assertThat(termo).startsWith("TERMO DE ACORDO E COMPROMISSO")
+                .endsWith("Sistema de mediação SofIA em 01/02/2026 10:00")
+                .doesNotContain("Segue o termo", "Pendências");
     }
 
     @Test
