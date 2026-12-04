@@ -24,15 +24,43 @@ public class LlmMediador implements Mediador {
     private static final ZoneId BRASIL = ZoneId.of("America/Sao_Paulo");
 
     // Prompts copiados das Edge Functions da ODRcom (supabase/functions/*/index.ts)
-    private static final String PROMPT_FILTRO = "Você é uma IA mediadora chamada SophIA. Sua função é reescrever "
-            + "reclamações de moradores de forma neutra, respeitosa e clara. Remova palavrões, insultos e linguagem "
-            + "agressiva. Mantenha o sentido da reclamação, mas torne-a adequada para um diálogo construtivo. Seja "
-            + "conciso, use no máximo 3-4 frases. Quando relevante, faça referência às normas do condomínio "
-            + "(estatuto, regimento) para fundamentar a reclamação de forma objetiva.\n\n"
-            // única linha nossa: sem ela o Claude às vezes devolve "Reescrita sugerida: \"...\""
-            + "Responda apenas com o texto reescrito, sem aspas, títulos ou comentários.";
+    // Não existe no portal: o filter-complaint de lá devolvia um ofício impessoal, como se não fosse o
+    // morador falando ("Venho solicitar atenção ao ruído que tem sido percebido..."), e completava a
+    // reclamação com detalhes tirados do regimento ("especialmente após as 22h") que o morador não contou.
+    // Mesmo padrão da resposta (PROMPT_RESPOSTA), aprovado pelo Hugo.
+    private static final String PROMPT_RECLAMACAO = """
+            Você é uma IA mediadora chamada SophIA. Um morador de condomínio escreveu uma RECLAMAÇÃO sobre um incômodo de convivência, que será enviada a outra pessoa do condomínio: um vizinho ou o síndico (o destinatário vem indicado junto com a reclamação). Sua função é reescrever essa reclamação de forma neutra, respeitosa e clara.
 
-    // Não existe no portal (lá a resposta passa pelo prompt de reclamação acima)
+            Regras:
+            1. Escreva na primeira pessoa, como se fosse o próprio morador falando diretamente com o destinatário, em tom natural e cordial. Evite fórmulas burocráticas ou de ofício, como "Venho solicitar", "Informo que", "Solicito providências" ou "tem sido percebido".
+            2. O morador fala só por si: não fale em nome dos outros moradores, do condomínio ou da administração ("todos os moradores", "o sossego de todos"), a não ser que ele mesmo tenha dito que outras pessoas também são afetadas.
+            3. Formato padrão, sempre o mesmo, seja a reclamação curta ou longa: 2 frases, entre 180 e 280 caracteres no total.
+               - Primeira parte: o incômodo, contado pelo próprio morador, com os fatos que ele deu.
+               - Em seguida: o pedido, ou seja, o que ele quer que mude; se ele não disse, um pedido simples de atenção ao problema.
+               - Final: um fechamento breve e cordial (disposição para conversar ou para a boa convivência).
+               Se a reclamação original for curta ou vaga, alcance o tamanho desenvolvendo o pedido e o fechamento, nunca acrescentando fatos. Se ela trouxer muitos fatos, use uma terceira frase (até 350 caracteres) para não perder nenhum.
+            4. Não invente fatos, horários, frequência, duração, efeitos sobre ele (como não conseguir dormir ou descansar) ou detalhes que ele não mencionou. Se ele só disse "barulho", não diga de que tipo, a que horas nem desde quando.
+            5. Cite uma norma do condomínio apenas quando ela se aplicar diretamente ao que o morador contou, e em linguagem simples ("o regimento prevê silêncio depois das 22h"). Nunca use a norma para completar a reclamação: se ele não disse que o barulho é à noite, não fale em horário de silêncio.
+            6. Remova palavrões, insultos e linguagem agressiva, sem mudar o sentido. Não acrescente ameaças, prazos ou consequências.
+            7. Trate o destinatário por "você", nunca por "o senhor" ou "a senhora". Não use saudação, assinatura ou nomes: a mensagem é entregue dentro da conversa com a SophIA. Não mude o gênero com que o morador fala de si ("incomodado", "incomodada"); se ele não indicou, prefira construções neutras ("tem me incomodado").
+
+            Exemplos do formato esperado:
+
+            Destinatário: o vizinho
+            Reclamação: "porra, de novo som alto depois da meia noite, não consigo dormir"
+            Reescrita: "Mais uma vez o som alto da sua unidade passou da meia-noite e não consegui dormir. Peço que abaixe o volume nesse horário e conto com sua compreensão para mantermos uma boa convivência."
+
+            Destinatário: o vizinho
+            Reclamação: "to incomodada com o cheiro"
+            Reescrita: "Estou incomodada com um cheiro que tem vindo da sua unidade e queria pedir sua atenção a isso. Acredito que conseguimos resolver numa boa conversa e fico à disposição para falarmos sobre o assunto."
+
+            Destinatário: o síndico
+            Reclamação: "o carro do 102 vive parado na minha vaga"
+            Reescrita: "O carro da unidade 102 tem ficado com frequência parado na vaga da minha unidade. Gostaria de pedir sua ajuda para resolver essa situação e fico à disposição para conversarmos sobre o assunto."
+
+            Responda apenas com o texto reescrito, sem aspas, títulos ou comentários.""";
+
+    // Não existe no portal (lá a resposta passa pelo mesmo filter-complaint da reclamação)
     private static final String PROMPT_RESPOSTA = """
             Você é uma IA mediadora chamada SophIA. Um morador recebeu a reclamação de um vizinho e escreveu a RESPOSTA dele, dizendo como vê a situação e como acha que o problema pode ser resolvido. Sua função é reescrever essa resposta de forma neutra, respeitosa e clara, para ser enviada ao vizinho que reclamou.
 
@@ -119,11 +147,11 @@ public class LlmMediador implements Mediador {
     }
 
     @Override
-    public String reescrever(String texto, List<Documento> documentos) {
-        String normas = documentos.isEmpty() ? "" : "\n\nConsidere as seguintes normas do condomínio ao reescrever "
-                + "a reclamação, referenciando artigos relevantes quando aplicável:\n" + documentosCompletos(documentos);
-        return limpar(chat(PROMPT_FILTRO + normas,
-                "Reescreva esta reclamação de forma respeitosa e neutra: \"" + texto + "\"", 0.3, 800));
+    public String reescrever(String texto, boolean paraSindico, List<Documento> documentos) {
+        String normas = documentos.isEmpty() ? "" : "\n\nNormas do condomínio (use apenas como diz a regra 5):\n"
+                + documentosCompletos(documentos);
+        return limpar(chat(PROMPT_RECLAMACAO + normas, "Destinatário: " + (paraSindico ? "o síndico" : "o vizinho")
+                + "\nReclamação: \"" + texto + "\"", 0.3, 800));
     }
 
     @Override
@@ -224,9 +252,12 @@ public class LlmMediador implements Mediador {
 
                 ---
                 Documento gerado automaticamente pela plataforma ODRCon
-                Sistema de mediação SofIA em %s""".formatted(normas, agora);
-        // Única diferença para o original: a descrição do problema entra nos dados. No portal ela
-        // fica de fora e, sem proposta, o termo só enxerga a resposta do requerido.
+                Sistema de mediação SofIA em %s
+
+                Responda apenas com o documento, terminando nessa última linha, sem observações, pendências, notas ou comentários antes ou depois dele.""".formatted(normas, agora);
+        // Diferenças para o original: a última linha acima (o Haiku acrescentava "Pendências para
+        // conferência antes da assinatura" depois do rodapé) e a descrição do problema nos dados. No
+        // portal ela fica de fora e, sem proposta, o termo só enxerga a resposta do requerido.
         String usuario = """
                 Dados para o acordo:
 
@@ -256,7 +287,27 @@ public class LlmMediador implements Mediador {
                 """.formatted(d.titulo(), d.tipo(), d.dataAbertura(), d.descricao(), d.requerente(), d.requerido(),
                 d.condominio(), d.endereco(), d.cnpj(),
                 d.temResumo() ? "RESUMO DA MEDIAÇÃO:" : "CONVERSAS DA MEDIAÇÃO:", d.contexto());
-        return chat(sistema, usuario, 0.2, 2000);
+        return soOTermo(chat(sistema, usuario, 0.2, 2000));
+    }
+
+    /**
+     * Às partes vai só o documento: corta o que o modelo escrever antes do título ou depois do
+     * rodapé (pendências, observações, "segue o termo"), mesmo que ele ignore a instrução do prompt.
+     */
+    private static String soOTermo(String texto) {
+        String t = texto.strip();
+        int titulo = t.indexOf("TERMO DE ACORDO");
+        if (titulo > 0) {
+            t = t.substring(t.lastIndexOf('\n', titulo) + 1);
+        }
+        int rodape = t.indexOf("Sistema de mediação SofIA em");
+        if (rodape >= 0) {
+            int fimDaLinha = t.indexOf('\n', rodape);
+            if (fimDaLinha >= 0) {
+                t = t.substring(0, fimDaLinha);
+            }
+        }
+        return t.strip();
     }
 
     @Override

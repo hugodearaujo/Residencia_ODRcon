@@ -172,7 +172,7 @@ public class NovoDialogoHandler implements MessageHandler {
         String moderado;
         try {
             var moderacao = mediacao.moderar(texto,
-                    () -> ia.reescrever(texto, odr.documentos(ctx.ativo().condominioId())));
+                    () -> ia.reescrever(texto, s.paraSindico(), odr.documentos(ctx.ativo().condominioId())));
             if (moderacao.critico()) {
                 s.limpar();
                 mediacao.criticoNaReclamacao(ctx, ctx.ativo(), moderacao.gravidade());

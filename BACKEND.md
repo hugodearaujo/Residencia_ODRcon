@@ -31,7 +31,8 @@ bot/       MessageRouter (dedupe, fila por número em virtual threads, identific
            Contexto, Sessao/SessaoStore (rascunho em memória), Menu, handlers/ (um por etapa)
 mediacao/  MediacaoService (cada tela do portal: escrita no banco + aviso à outra parte), Textos
 odr/       OdrRepository (JdbcClient nas tabelas da ODRcom, escrevendo "como o usuário"), records
-ia/        Mediador + LlmMediador (prompts das Edge Functions da ODRcom, endpoint OpenAI-compatível)
+ia/        Mediador + LlmMediador (proposta, termo e resumo com os prompts do portal da ODRcom;
+           reclamação, resposta e detector com prompts nossos), ChatLlm (Claude ou OpenAI-compatível)
 client/    WhatsappClient: texto(), botoes(), lista(), marcarLidaEDigitando()
 ```
 

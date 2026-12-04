@@ -20,8 +20,12 @@ public interface Mediador {
         public static final Avaliacao COMUM = new Avaliacao(false, "nenhuma", "");
     }
 
-    /** filter-complaint: reescreve a reclamação de forma neutra e respeitosa. */
-    String reescrever(String texto, List<Documento> documentos);
+    /**
+     * Reescreve a reclamação de forma neutra e respeitosa, na voz de quem reclama, falando com o
+     * vizinho ou com o síndico. O portal usa o prompt do filter-complaint, que devolve um ofício
+     * impessoal e completa a reclamação com detalhes das normas; por isso tem prompt próprio.
+     */
+    String reescrever(String texto, boolean paraSindico, List<Documento> documentos);
 
     /**
      * Reescreve a resposta de quem recebeu a reclamação. O portal usa o mesmo prompt da reclamação
