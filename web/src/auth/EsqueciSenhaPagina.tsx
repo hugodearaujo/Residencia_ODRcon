@@ -11,6 +11,8 @@ import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { useTituloDocumento } from '@/components/ui/PageHeader'
 import { TextLink } from '@/components/ui/TextLink'
+import { toast } from '@/components/ui/Toast'
+import { cx } from '@/lib/cx'
 import {
   AjudaWhatsapp,
   CabecalhoLogin,
@@ -23,6 +25,25 @@ import {
   VALIDADE_LINK,
 } from './MolduraLogin'
 
+/** Espera entre um pedido e outro (RedefinicaoDeSenha.ESPACO_ENTRE_LINKS na API: antes disso, nada é enviado). */
+const ESPERA_REENVIO_MS = 60_000
+
+/** Segundos que faltam até `alvo` (Date.now()), contando de 1 em 1. */
+function useSegundosAte(alvo: number): number {
+  const [agora, setAgora] = useState(() => Date.now())
+  useEffect(() => {
+    if (alvo <= Date.now()) return
+    setAgora(Date.now())
+    const id = window.setInterval(() => {
+      const t = Date.now()
+      setAgora(t)
+      if (t >= alvo) window.clearInterval(id)
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [alvo])
+  return Math.max(0, Math.ceil((alvo - agora) / 1000))
+}
+
 export default function EsqueciSenhaPagina() {
   const local = useLocation()
   const area = areaDaUrl(local.pathname)
@@ -34,6 +55,9 @@ export default function EsqueciSenhaPagina() {
   const [email, setEmail] = useState(() => emailDoEstado(local.state))
   const [erroLocal, setErroLocal] = useState<string>()
   const [enviadoPara, setEnviadoPara] = useState<string | null>(null)
+  const [liberaEm, setLiberaEm] = useState(0)
+  const restante = useSegundosAte(liberaEm)
+  const esperando = restante > 0
   const campo = useRef<HTMLInputElement>(null)
   const titulo = useRef<HTMLHeadingElement>(null)
 
@@ -59,7 +83,17 @@ export default function EsqueciSenhaPagina() {
       campo.current?.focus()
       return
     }
-    pedir.mutate({ email: limpo, area }, { onSuccess: () => setEnviadoPara(limpo) })
+    const deNovo = enviadoPara !== null
+    pedir.mutate(
+      { email: limpo, area },
+      {
+        onSuccess: () => {
+          setEnviadoPara(limpo)
+          setLiberaEm(Date.now() + ESPERA_REENVIO_MS)
+          if (deNovo) toast({ titulo: 'Pedido enviado de novo', descricao: 'Confira a caixa de entrada daqui a pouco.' })
+        },
+      },
+    )
   }
 
   const erro = pedir.error
@@ -89,9 +123,26 @@ export default function EsqueciSenhaPagina() {
               {mensagemDeErro(erro)}
             </Callout>
           )}
-          <Button variante="secundario" larguraTotal icone={Send} carregando={pedir.isPending} onClick={() => enviar()}>
+          {/* Um pedido por minuto: o botão fica parado (mas continua no Tab, com o motivo ao lado) até liberar. */}
+          <Button
+            variante="secundario"
+            larguraTotal
+            icone={Send}
+            carregando={pedir.isPending}
+            aria-disabled={esperando || pedir.isPending || undefined}
+            aria-describedby={esperando ? 'reenvio-espera' : undefined}
+            className={cx(esperando && 'cursor-not-allowed opacity-60 hover:bg-card')}
+            onClick={() => {
+              if (!esperando) enviar()
+            }}
+          >
             Enviar de novo
           </Button>
+          {esperando && (
+            <p id="reenvio-espera" className="-mt-1 text-center text-sm tabular-nums">
+              Você pode pedir de novo em {restante} {restante === 1 ? 'segundo' : 'segundos'}.
+            </p>
+          )}
           <Button
             variante="discreto"
             larguraTotal

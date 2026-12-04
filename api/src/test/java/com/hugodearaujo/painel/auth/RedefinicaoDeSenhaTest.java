@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Duration;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.AfterAll;
@@ -47,8 +48,13 @@ class RedefinicaoDeSenhaTest {
     MockMvc mvc;
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    RedefinicaoDeSenha servico;
     @MockitoBean
     Correio correio;
+
+    /** Relógio dos limites: cada teste começa com os limites zerados e avança o tempo quando precisa. */
+    LimiteDeTentativasTest.Relogio relogio;
 
     @BeforeAll
     void preparar() {
@@ -64,6 +70,12 @@ class RedefinicaoDeSenhaTest {
     @BeforeEach
     void zerar() {
         clearInvocations(correio);
+        relogio = new LimiteDeTentativasTest.Relogio();
+        servico.usarRelogio(relogio);
+    }
+
+    private void avancar(Duration tempo) {
+        relogio.agora = relogio.agora.plus(tempo);
     }
 
     private static RequestPostProcessor ip(String ip) {
@@ -151,6 +163,7 @@ class RedefinicaoDeSenhaTest {
         pedir(Fixtures.EMAIL_EQUIPE, "odrcon", "10.9.1.1");
         String primeiro = linkEnviado()[1];
         clearInvocations(correio);
+        avancar(Duration.ofSeconds(61));
         pedir(Fixtures.EMAIL_EQUIPE, "odrcon", "10.9.1.1");
         String segundo = linkEnviado()[1];
         assertThat(segundo).isNotEqualTo(primeiro);
@@ -178,11 +191,27 @@ class RedefinicaoDeSenhaTest {
     }
 
     @Test
-    void noQuartoPedidoDaHoraOMesmoEmailNaoRecebeMais() throws Exception {
-        for (int i = 0; i < 4; i++) {
-            pedir(Fixtures.EMAIL_S2, "sindico", "10.9.4." + i);
-        }
-        verify(correio, after(1500).times(3)).enviar(any());
+    void oMesmoEmailRecebeUmLinkPorMinutoEAte3PorHora() throws Exception {
+        pedir(Fixtures.EMAIL_S2, "sindico", "10.9.4.1");
+        verify(correio, timeout(3000).times(1)).enviar(any());
+        // "Enviar de novo" antes do minuto: responde igual, mas não manda
+        pedir(Fixtures.EMAIL_S2, "sindico", "10.9.4.1");
+        verify(correio, after(800).times(1)).enviar(any());
+
+        avancar(Duration.ofSeconds(61));
+        pedir(Fixtures.EMAIL_S2, "sindico", "10.9.4.1");
+        verify(correio, timeout(3000).times(2)).enviar(any());
+        avancar(Duration.ofSeconds(61));
+        pedir(Fixtures.EMAIL_S2, "sindico", "10.9.4.2");
+        verify(correio, timeout(3000).times(3)).enviar(any());
+        // O 4º da hora, mesmo depois do minuto e de outro IP: não manda
+        avancar(Duration.ofSeconds(61));
+        pedir(Fixtures.EMAIL_S2, "sindico", "10.9.4.3");
+        verify(correio, after(800).times(3)).enviar(any());
+        // Passada a hora do primeiro, volta a mandar
+        avancar(Duration.ofMinutes(57));
+        pedir(Fixtures.EMAIL_S2, "sindico", "10.9.4.3");
+        verify(correio, timeout(3000).times(4)).enviar(any());
     }
 
     @Test

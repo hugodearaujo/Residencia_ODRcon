@@ -114,7 +114,7 @@ interface Conta { id: string; nome: string; email: string; telefone: string | nu
 - Esqueci a senha (`painel.redefinicoes_senha`, `RedefinicaoDeSenha`):
   - O pedido responde 202 exista a conta ou não. A busca da conta e o envio acontecem depois da resposta, para nem o texto nem o tempo revelarem quem tem login.
   - O link vai para contas ativas com acesso à área pedida. Se a pessoa só tem acesso à outra área, vai o link dessa outra.
-  - Limites: o mesmo e-mail recebe até 3 links por hora (do 4º em diante, nada é enviado, sem aviso), o mesmo IP faz até 10 pedidos por hora (depois, 429) e até 20 links inválidos em 15 minutos (depois, 429).
+  - Limites: o mesmo e-mail recebe 1 link por minuto e até 3 por hora (fora disso, nada é enviado, sem aviso; a tela espera o mesmo minuto para liberar "Enviar de novo"), o mesmo IP faz até 10 pedidos por hora (depois, 429) e até 20 links inválidos em 15 minutos (depois, 429).
   - O link: `<PAINEL_URL_PUBLICA>/<area>/redefinir-senha#<token>`.
     - O endereço vem da configuração, nunca do Host do pedido.
     - O token tem 256 bits aleatórios e vai no fragmento (#): não chega ao servidor nem aos logs do túnel ao abrir a página, e a tela o tira da barra de endereço.

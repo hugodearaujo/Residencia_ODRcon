@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -39,6 +40,7 @@ import jakarta.annotation.PreDestroy;
 public class RedefinicaoDeSenha {
 
     static final Duration VALIDADE = Duration.ofHours(1);
+    static final Duration ESPACO_ENTRE_LINKS = Duration.ofMinutes(1);
 
     private static final Logger log = LoggerFactory.getLogger(RedefinicaoDeSenha.class);
     private static final SecureRandom ALEATORIO = new SecureRandom();
@@ -60,12 +62,14 @@ public class RedefinicaoDeSenha {
     private final String urlPublica;
     private final ExecutorService envios = Executors.newVirtualThreadPerTaskExecutor();
 
-    /** Por e-mail: no 4º pedido em 1 hora, não manda mais (e responde igual, sem dizer nada). */
-    private final LimiteDeTentativas pedidosPorEmail = LimiteDeTentativas.de(3, Duration.ofHours(1));
+    /** Por e-mail: um link por minuto (a tela espera o mesmo minuto para "Enviar de novo"). */
+    private LimiteDeTentativas pedidosPorEmailMinuto;
+    /** Por e-mail: no 4º pedido em 1 hora, não manda mais. Nos dois casos responde igual, sem dizer nada. */
+    private LimiteDeTentativas pedidosPorEmail;
     /** Por IP: 10 pedidos em 1 hora, depois 429. */
-    private final LimiteDeTentativas pedidosPorIp = LimiteDeTentativas.de(10, Duration.ofHours(1));
+    private LimiteDeTentativas pedidosPorIp;
     /** Por IP: 20 links inválidos em 15 minutos, depois 429. */
-    private final LimiteDeTentativas linksInvalidos = LimiteDeTentativas.de(20, Duration.ofMinutes(15));
+    private LimiteDeTentativas linksInvalidos;
 
     public RedefinicaoDeSenha(Contas contas, LoginService login, LimiteDeTentativas limiteLogin, JdbcClient jdbc,
                               Auditoria auditoria, Correio correio, @Value("${painel.url-publica}") String urlPublica) {
@@ -76,6 +80,15 @@ public class RedefinicaoDeSenha {
         this.auditoria = auditoria;
         this.correio = correio;
         this.urlPublica = urlPublica.replaceAll("/+$", "");
+        usarRelogio(Clock.systemUTC());
+    }
+
+    /** Limites zerados, contando por este relógio (os testes passam um relógio que eles avançam). */
+    void usarRelogio(Clock relogio) {
+        pedidosPorEmailMinuto = new LimiteDeTentativas(relogio, 1, ESPACO_ENTRE_LINKS);
+        pedidosPorEmail = new LimiteDeTentativas(relogio, 3, Duration.ofHours(1));
+        pedidosPorIp = new LimiteDeTentativas(relogio, 10, Duration.ofHours(1));
+        linksInvalidos = new LimiteDeTentativas(relogio, 20, Duration.ofMinutes(15));
     }
 
     @PreDestroy
@@ -94,10 +107,11 @@ public class RedefinicaoDeSenha {
         }
         pedidosPorIp.falhou("", ip);
         String chave = email.trim().toLowerCase();
-        if (pedidosPorEmail.bloqueadoPor(chave, "") > 0) {
+        if (pedidosPorEmailMinuto.bloqueadoPor(chave, "") > 0 || pedidosPorEmail.bloqueadoPor(chave, "") > 0) {
             log.info("Esqueci a senha: limite de pedidos para {}", Correio.mascarar(chave));
             return;
         }
+        pedidosPorEmailMinuto.falhou(chave, "");
         pedidosPorEmail.falhou(chave, "");
 
         // Daqui em diante, depois da resposta: o tempo dela não muda com a conta existir ou não.
