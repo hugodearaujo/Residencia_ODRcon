@@ -16,7 +16,8 @@ import { pagina } from '@/lib/rotas'
 import { Escolha } from '@/paginas/Escolha'
 import { ErroRota, NaoEncontrada } from '@/paginas/Erros'
 
-const LOGIN = /^\/(sindico|odrcon)\/entrar\/?$/
+// As telas de fora do painel que levam para dentro dele: o login e a senha nova (que já entra).
+const LOGIN = /^\/(sindico|odrcon)\/(entrar|redefinir-senha)\/?$/
 const AREA = /^\/(sindico|odrcon)(\/|$)/
 
 /**
@@ -78,6 +79,11 @@ export const roteador = createBrowserRouter([
       { index: true, element: <Escolha /> },
       { path: 'sindico/entrar', element: <LoginPagina area="sindico" /> },
       { path: 'odrcon/entrar', element: <LoginPagina area="odrcon" /> },
+      // Esqueci a senha: raras, então sob demanda (não pesam na partida do login).
+      { path: 'sindico/esqueci-senha', lazy: pagina(() => import('./auth/EsqueciSenhaPagina')) },
+      { path: 'odrcon/esqueci-senha', lazy: pagina(() => import('./auth/EsqueciSenhaPagina')) },
+      { path: 'sindico/redefinir-senha', lazy: pagina(() => import('./auth/RedefinirSenhaPagina')) },
+      { path: 'odrcon/redefinir-senha', lazy: pagina(() => import('./auth/RedefinirSenhaPagina')) },
       rotasSindico,
       rotasOdrcon,
       ...rotasDev,

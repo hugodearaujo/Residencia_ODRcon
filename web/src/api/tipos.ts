@@ -69,6 +69,24 @@ export interface LoginEntrada {
   area: Area
 }
 
+/** POST /api/auth/esqueci-senha → 202 (sempre, exista a conta ou não) */
+export interface EsqueciSenhaEntrada {
+  email: string
+  area: Area
+}
+
+/** POST /api/auth/redefinir-senha/conferir → 200 | 410 (link expirado, usado ou inexistente) */
+export interface LinkRedefinicao {
+  email: string
+  area: Area
+}
+
+/** POST /api/auth/redefinir-senha → Sessao (já entra) | 204 (sem acesso à área) | 400 | 410 */
+export interface RedefinirSenhaEntrada {
+  token: string
+  novaSenha: string // 8 a 72 caracteres
+}
+
 export interface TrocaSenhaEntrada {
   senhaAtual: string
   novaSenha: string // mín. 8 caracteres

@@ -3,7 +3,17 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { chaves } from './chaves'
 import { ApiError, http, prepararCsrf } from './http'
-import type { ConfigPublica, Conta, ContaEntrada, LoginEntrada, Sessao, TrocaSenhaEntrada } from './tipos'
+import type {
+  ConfigPublica,
+  Conta,
+  ContaEntrada,
+  EsqueciSenhaEntrada,
+  LinkRedefinicao,
+  LoginEntrada,
+  RedefinirSenhaEntrada,
+  Sessao,
+  TrocaSenhaEntrada,
+} from './tipos'
 
 // ───────────── Funções ─────────────
 
@@ -36,6 +46,22 @@ export const apiAuth = {
   /** POST /api/auth/senha → 204 | 400 | 401 (mín. 8 caracteres) */
   trocarSenha: (entrada: TrocaSenhaEntrada) =>
     http.post<void>('/api/auth/senha', entrada, { semRedirecionar401: true }),
+
+  /** POST /api/auth/esqueci-senha → 202 sempre | 429 (pedidos demais deste IP) */
+  esqueciSenha: async (entrada: EsqueciSenhaEntrada) => {
+    await prepararCsrf()
+    return http.post<void>('/api/auth/esqueci-senha', entrada, { semRedirecionar401: true })
+  },
+
+  /** POST /api/auth/redefinir-senha/conferir → { email, area } | 410 */
+  conferirLink: async (token: string) => {
+    await prepararCsrf()
+    return http.post<LinkRedefinicao>('/api/auth/redefinir-senha/conferir', { token }, { semRedirecionar401: true })
+  },
+
+  /** POST /api/auth/redefinir-senha → Sessao (já entra) | undefined (204: sem acesso à área) | 400 | 410 */
+  redefinirSenha: (entrada: RedefinirSenhaEntrada) =>
+    http.post<Sessao | undefined>('/api/auth/redefinir-senha', entrada, { semRedirecionar401: true, semRepetir: true }),
 
   /** GET /api/conta */
   conta: () => http.get<Conta>('/api/conta'),
@@ -89,6 +115,35 @@ export function useSair() {
     onSettled: () => {
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'publico' })
       qc.setQueryData(chaves.sessao, null)
+    },
+  })
+}
+
+export function useEsqueciSenha() {
+  return useMutation({ mutationFn: apiAuth.esqueciSenha })
+}
+
+/** O link do e-mail ainda vale? Sem repetir: 410 é resposta, não falha. */
+export function useConferirLink(token: string) {
+  return useQuery({
+    queryKey: ['publico', 'link-senha', token],
+    queryFn: () => apiAuth.conferirLink(token),
+    enabled: token.length > 0,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  })
+}
+
+/** Cria a senha nova; com Sessao, entra (como o login). */
+export function useRedefinirSenha() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: apiAuth.redefinirSenha,
+    onSuccess: (sessao) => {
+      if (!sessao) return
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'publico' })
+      qc.setQueryData(chaves.sessao, sessao)
     },
   })
 }
