@@ -1,0 +1,183 @@
+/*
+  Tokens do painel ODRCon: sinalização predial com o acabamento do shadcn (estilo Vega).
+  É a fonte de verdade das cores, cantos, sombras e movimento. Os valores moram em :root (use
+  var(--placa) em SVG e estilos inline) e o Tailwind os expõe como classes via @theme inline:
+  bg-chao, text-tinta-2, border-fio, bg-acordo-fundo, fill-luz, outline-marca, bg-trilho...
+  A paleta padrão do Tailwind foi removida de propósito: além destas, só existem os nomes
+  semânticos do shadcn (bg-card, text-muted-foreground, bg-primary...), que o shadcn.css aponta
+  para estes tokens.
+  Contraste conferido (WCAG AA) para todos os pares de texto usados abaixo.
+*/
+
+:root {
+  /* Chão e superfícies (concreto claro e frio) */
+  --chao: #eef0ee;           /* fundo da página */
+  --papel: #ffffff;          /* cartões, menus e diálogos (card e popover do shadcn) */
+  --superficie: #f8f9f8;     /* painéis, campos */
+  --superficie-2: #e6e9e7;   /* segunda camada: barras de ferramentas, hover */
+  --muted: #f1f3f2;          /* camada suave sobre o papel: cabeçalho de tabela, hover de linha */
+  --accent: #e9eeec;         /* destaque de item: menu (mouse e teclado) e hover sobre o papel */
+
+  /* Véus de nanquim: translúcidos, valem no chão e no papel (o `muted` sumiria no chão) */
+  --trilho: rgb(19 32 45 / 0.06);  /* trilho de abas e do segmentado, base do esqueleto */
+  --realce: rgb(19 32 45 / 0.05);  /* hover sobre o chão */
+
+  /* Fios */
+  --border: #d9dedc;         /* fio claro: borda de cartões, linhas de tabela, separadores */
+  --fio: #cdd3d1;            /* fios de 1px que separam regiões */
+  --fio-controle: #7b8682;   /* borda de campos e controles: 3,3:1 sobre o chão */
+
+  /* Texto */
+  --tinta: #13202d;          /* 14,4:1 sobre o chão */
+  --tinta-2: #45525f;        /* secundário: 7,0:1 */
+  --tinta-3: #66717c;        /* terciário, só texto grande ou em negrito: 4,3:1 */
+
+  /* Placa de acrílico (barra lateral, painel do login, corpo da fachada) */
+  --placa: #0b2e57;
+  --placa-2: #123b6b;        /* hover e item ativo sobre a placa */
+  --placa-fio: #24507f;      /* fios sobre a placa */
+  --gravado: #f1f5f9;        /* texto sobre a placa: 12,4:1 */
+  --gravado-2: #b8c6d6;      /* texto secundário sobre a placa: 7,8:1 */
+
+  /* Ação principal sobre fundo claro */
+  --marca: #0a4a8f;          /* 7,7:1 sobre o chão */
+  --marca-forte: #083c75;    /* hover/pressionado do botão principal */
+  --marca-fundo: #e1eaf4;    /* seleção suave (linha selecionada, item ativo claro) */
+
+  /* Luz de janela (unidade com morador) */
+  --luz: #f2b84b;
+  --luz-suave: #f8d58c;
+  --janela-apagada: #1b416e;
+
+  /* Estados: texto / fundo (todos >= 5:1) */
+  --acordo: #1e6b45;
+  --acordo-fundo: #e3f1e8;
+  --pendente: #8a5a00;
+  --pendente-fundo: #fbefd5;
+  --sem-acordo: #8e3b22;
+  --sem-acordo-fundo: #f6e3dc;
+  --critico: #a61b1b;
+  --critico-fundo: #fbe4e2;
+  --info: #1d5c99;
+  --info-fundo: #e3edf7;
+
+  /* Anel de foco: --marca sobre fundo claro; .sobre-placa troca para --luz */
+  --anel: var(--marca);
+
+  /* Cantos: a base do shadcn (8 px); a escala abaixo sai dela */
+  --radius: 0.5rem;
+}
+
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+
+  /* Archivo para tudo (variável, com eixo de largura) */
+  --font-sans: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+
+  /* Escala fixa em rem; corpo = text-base (15px) */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+}
+
+/*
+  Sempre em :root (static), mesmo que nenhuma classe use: o CSS das visualizações (viz.css) e os
+  estilos inline leem var(--shadow-lg), var(--ease-saida)...
+*/
+@theme static {
+  /* Elevação: sombras suaves tingidas do nanquim (nunca preto puro), com deslocamento e desfoque.
+     xs nos controles; xs ou sm nos cartões; md nos menus e popovers; lg nos diálogos e toasts. */
+  --shadow-xs: 0 1px 2px 0 rgb(19 32 45 / 0.06);
+  --shadow-sm: 0 1px 3px 0 rgb(19 32 45 / 0.08), 0 1px 2px -1px rgb(19 32 45 / 0.06);
+  --shadow-md: 0 4px 8px -2px rgb(19 32 45 / 0.1), 0 2px 4px -2px rgb(19 32 45 / 0.06);
+  --shadow-lg: 0 12px 24px -6px rgb(19 32 45 / 0.14), 0 4px 8px -4px rgb(19 32 45 / 0.08);
+
+  /* Movimento: saída exponencial, 150–250 ms; só para estado (abrir, fechar, acender) */
+  --ease-saida: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  /* Cantos: xs 2px; sm 4px e md 6px nos controles; lg 8px; xl 12px nos cartões; 4xl nas pílulas */
+  --radius-xs: 2px;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-4xl: calc(var(--radius) + 18px);
+
+  --color-chao: var(--chao);
+  --color-papel: var(--papel);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-trilho: var(--trilho);
+  --color-realce: var(--realce);
+  --color-fio: var(--fio);
+  --color-fio-controle: var(--fio-controle);
+
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+
+  --color-placa: var(--placa);
+  --color-placa-2: var(--placa-2);
+  --color-placa-fio: var(--placa-fio);
+  --color-gravado: var(--gravado);
+  --color-gravado-2: var(--gravado-2);
+
+  --color-marca: var(--marca);
+  --color-marca-forte: var(--marca-forte);
+  --color-marca-fundo: var(--marca-fundo);
+
+  --color-luz: var(--luz);
+  --color-luz-suave: var(--luz-suave);
+  --color-janela-apagada: var(--janela-apagada);
+
+  --color-acordo: var(--acordo);
+  --color-acordo-fundo: var(--acordo-fundo);
+  --color-pendente: var(--pendente);
+  --color-pendente-fundo: var(--pendente-fundo);
+  --color-sem-acordo: var(--sem-acordo);
+  --color-sem-acordo-fundo: var(--sem-acordo-fundo);
+  --color-critico: var(--critico);
+  --color-critico-fundo: var(--critico-fundo);
+  --color-info: var(--info);
+  --color-info-fundo: var(--info-fundo);
+
+  --color-anel: var(--anel);
+}
+
+/* Utilitários do mundo predial */
+
+/* Numeral de unidade e rótulo de placa: Archivo condensado, como placa de porta */
+@utility placa-numero {
+  font-stretch: 75%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* Região sobre a placa azul: foco âmbar, seleção âmbar */
+@utility sobre-placa {
+  --anel: var(--luz);
+  background-color: var(--placa);
+  color: var(--gravado);
+}
