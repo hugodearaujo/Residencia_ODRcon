@@ -271,6 +271,79 @@ class MediacaoServiceTest {
         verify(wa).texto(eq(ctx.para()), contains(Textos.COMO_RESOLVER));
     }
 
+    // ---------- caso direcionado ao síndico ----------
+
+    @Test
+    @DisplayName("síndico recebe convite próprio, com a unidade de quem trouxe a situação")
+    void conviteDoSindico() {
+        Morador sindico = morador(SINDICO_ID, "1501");
+        Requerimento r = req(SINDICO_ID, "aberto", null, null, null, null);
+        when(sessoes.destinoPara("79988361716")).thenReturn(TELEFONE);
+        when(odr.conversas(CASO)).thenReturn(List.of());
+        when(odr.residenciasDoUsuario(REQUERENTE_ID, CONDOMINIO)).thenReturn(List.of(requerente));
+
+        service.apresentar(r, sindico);
+
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<WhatsappClient.Botao>> botoes = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(wa).botoes(eq(TELEFONE), contains("O morador do *Apto 100* trouxe uma situação para você, como síndico"),
+                botoes.capture());
+        assertThat(botoes.getValue()).extracting(WhatsappClient.Botao::titulo).containsExactly("Ver e responder", "Agora não");
+        verify(wa, never()).botoes(any(), contains("dialogar com o seu vizinho"), any());
+    }
+
+    @Test
+    @DisplayName("síndico que aceita vai direto à situação, sem o termo de uso dos moradores")
+    void sindicoNaoRecebeTermoDeUso() {
+        Morador sindico = morador(SINDICO_ID, "1501");
+        Contexto ctx = contexto(sindico);
+        Requerimento r = req(SINDICO_ID, "aberto", null, null, null, null);
+        when(odr.conversas(CASO)).thenReturn(List.of());
+        when(odr.residenciasDoUsuario(REQUERENTE_ID, CONDOMINIO)).thenReturn(List.of(requerente));
+
+        service.requeridoAceita(ctx, r, sindico);
+
+        verify(wa, never()).botoes(any(), contains(Textos.TERMO), any());
+        verify(wa).texto(eq(ctx.para()), contains("trouxe a seguinte situação ao síndico"));
+        assertThat(ctx.sessao().etapa()).isEqualTo(com.hugodearaujo.whatsapp.bot.Etapa.ESCREVENDO_RESPOSTA);
+    }
+
+    @Test
+    @DisplayName("síndico que não responde: o morador é avisado e não recebe a oferta de levar ao síndico")
+    void sindicoRecusa() {
+        Morador sindico = morador(SINDICO_ID, "1501");
+        Contexto ctx = contexto(sindico);
+        Requerimento r = req(SINDICO_ID, "aberto", null, null, null, null);
+        when(odr.conversas(CASO)).thenReturn(List.of());
+        when(odr.residenciasDoUsuario(REQUERENTE_ID, CONDOMINIO)).thenReturn(List.of(requerente));
+        when(sessoes.destinoPara("79988361716")).thenReturn(TELEFONE);
+
+        service.requeridoRecusa(ctx, r, sindico);
+
+        verify(odr).encerrarSemAcordo(CASO, SINDICO_ID, false);
+        verify(wa).texto(eq(ctx.para()), contains(Textos.SINDICO_NAO_RESPONDE));
+        verify(wa).texto(eq(TELEFONE), contains(Textos.SINDICO_RECUSOU));
+        verify(wa, never()).texto(any(), contains("O vizinho preferiu"));
+        verify(wa, never()).botoes(any(), contains(Textos.OFERTA_SINDICO), any());
+    }
+
+    @Test
+    @DisplayName("morador satisfeito com o síndico: o síndico lê que o morador ficou satisfeito")
+    void satisfeitoComOSindico() {
+        Morador sindico = morador(SINDICO_ID, "1501");
+        Contexto ctx = contexto(requerente);
+        Requerimento r = req(SINDICO_ID, "aberto", null, null, null, null);
+        when(odr.conversas(CASO)).thenReturn(List.of(conversa(SINDICO_ID, "resposta", "usuario")));
+        when(odr.residenciasDoUsuario(REQUERENTE_ID, CONDOMINIO)).thenReturn(List.of(requerente));
+        when(odr.residenciasDoUsuario(SINDICO_ID, CONDOMINIO)).thenReturn(List.of(sindico));
+        when(sessoes.destinoPara("79988361716")).thenReturn(TELEFONE);
+
+        service.satisfeito(ctx, r, requerente);
+
+        verify(wa).texto(eq(TELEFONE), contains("o morador do *Apto 100* ficou satisfeito com sua resposta"));
+        verify(wa, never()).texto(any(), contains("seu vizinho ficou satisfeito"));
+    }
+
     // ---------- avaliação da resposta e propostas ----------
 
     @Test

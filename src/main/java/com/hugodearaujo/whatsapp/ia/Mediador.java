@@ -31,9 +31,9 @@ public interface Mediador {
      * Reescreve a resposta de quem recebeu a reclamação. O portal usa o mesmo prompt da reclamação
      * aqui, e o modelo acaba transformando a resposta em outro pedido ("posso pensar em abaixar o
      * volume" virava "solicito que reduza o volume"); por isso tem prompt próprio, com a reclamação
-     * como contexto.
+     * como contexto. {@code doSindico}: quem responde é o síndico (caso direcionado a ele), não um vizinho.
      */
-    String reescreverResposta(String reclamacao, String resposta);
+    String reescreverResposta(String reclamacao, String resposta, boolean doSindico);
 
     /** generate-proposal: meio-termo entre o que o requerente quer e o que o requerido propôs. */
     String proporSolucao(String descricao, List<String> historico, List<Documento> documentos);

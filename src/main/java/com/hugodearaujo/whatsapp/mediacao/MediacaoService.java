@@ -148,6 +148,11 @@ public class MediacaoService {
             estadoMudou(ctx, r, requerido);
             return;
         }
+        if (casoComSindico(r)) {
+            // O termo de uso é dos moradores (fala em levar ao síndico): o síndico vai direto à situação.
+            requeridoAceitaTermo(ctx, r, requerido);
+            return;
+        }
         String id = r.id().toString();
         wa.botoes(ctx.para(), cabecalho(requerido, r) + Textos.TERMO, List.of(
                 new Botao("C|TERMO_OK|" + id, "Aceito"), new Botao("C|TERMO_NAO|" + id, "Não aceito")));
@@ -176,6 +181,11 @@ public class MediacaoService {
             return;
         }
         odr.encerrarSemAcordo(r.id(), requerido.userId(), false);
+        if (casoComSindico(r)) {
+            wa.texto(ctx.para(), cabecalho(requerido, r) + Textos.SINDICO_NAO_RESPONDE);
+            requerente(r).ifPresent(a -> enviar(a, r, Textos.SINDICO_RECUSOU));
+            return;
+        }
         wa.texto(ctx.para(), cabecalho(requerido, r) + Textos.SAIDA);
         requerente(r).ifPresent(a -> {
             enviar(a, r, "O vizinho preferiu não dialogar desta vez.\n\n" + Textos.SEM_ACORDO);
@@ -206,7 +216,8 @@ public class MediacaoService {
         odr.requerenteSatisfeito(r.id(), requerente.userId());
         propostasPendentes.remove(r.id());
         wa.texto(ctx.para(), cabecalho(requerente, r) + Textos.SUCESSO_REQUERENTE);
-        requerido(r).ifPresent(b -> enviar(b, r, Textos.SUCESSO_REQUERIDO));
+        requerido(r).ifPresent(b -> enviar(b, r, casoComSindico(r)
+                ? Textos.SUCESSO_SINDICO.formatted(unidadeDoRequerente(r)) : Textos.SUCESSO_REQUERIDO));
         gerarTermoEmSegundoPlano(r.id());
     }
 
@@ -245,7 +256,8 @@ public class MediacaoService {
             }
             odr.encerrarSemAcordo(r.id(), requerente.userId(), false);
             wa.texto(ctx.para(), cabecalho(requerente, r) + Textos.SEM_ACORDO);
-            requerido(r).ifPresent(b -> enviar(b, r, Textos.SEM_ACORDO));
+            requerido(r).ifPresent(b -> enviar(b, r, casoComSindico(r)
+                    ? Textos.SINDICO_SEM_ACORDO.formatted(unidadeDoRequerente(r)) : Textos.SEM_ACORDO));
             oferecerSindico(r, requerente);
             return;
         }
@@ -255,7 +267,7 @@ public class MediacaoService {
             return;
         }
         odr.salvarProposta(r.id(), requerente.userId(), proposta);
-        wa.texto(ctx.para(), cabecalho(requerente, r) + Textos.AGUARDANDO);
+        wa.texto(ctx.para(), cabecalho(requerente, r) + (casoComSindico(r) ? Textos.AGUARDANDO_SINDICO : Textos.AGUARDANDO));
         Requerimento atualizado = odr.requerimento(r.id()).orElseThrow();
         requerido(atualizado).ifPresent(b -> apresentar(atualizado, b));
     }
@@ -266,19 +278,24 @@ public class MediacaoService {
             estadoMudou(ctx, r, requerido);
             return;
         }
+        boolean sindico = casoComSindico(r);
         if (aceita) {
             odr.concordarComProposta(r.id(), requerido.userId());
-            wa.texto(ctx.para(), cabecalho(requerido, r) + Textos.PROPOSTA_SUCESSO_REQUERIDO);
-            requerente(r).ifPresent(a -> enviar(a, r, Textos.PROPOSTA_SUCESSO_REQUERENTE));
+            wa.texto(ctx.para(), cabecalho(requerido, r)
+                    + (sindico ? Textos.PROPOSTA_SUCESSO_SINDICO : Textos.PROPOSTA_SUCESSO_REQUERIDO));
+            requerente(r).ifPresent(a -> enviar(a, r,
+                    sindico ? Textos.PROPOSTA_SUCESSO_REQUERENTE_SINDICO : Textos.PROPOSTA_SUCESSO_REQUERENTE));
             gerarTermoEmSegundoPlano(r.id());
         } else {
             if (r.resumoConversa() != null) {
                 propostasRecusadas.put(r.id(), r.resumoConversa());
             }
             odr.encerrarSemAcordo(r.id(), requerido.userId(), true);
-            wa.texto(ctx.para(), cabecalho(requerido, r) + Textos.SEM_ACORDO);
+            wa.texto(ctx.para(), cabecalho(requerido, r)
+                    + (sindico ? Textos.SINDICO_SEM_ACORDO.formatted(unidadeDoRequerente(r)) : Textos.SEM_ACORDO));
             requerente(r).ifPresent(a -> {
-                enviar(a, r, "Seu vizinho não aceitou a proposta da SophIA.\n\n" + Textos.SEM_ACORDO);
+                enviar(a, r, (sindico ? Textos.SINDICO_NAO_ACEITOU_PROPOSTA : "Seu vizinho não aceitou a proposta da SophIA.")
+                        + "\n\n" + Textos.SEM_ACORDO);
                 oferecerSindico(r, a);
             });
         }
@@ -431,8 +448,13 @@ public class MediacaoService {
         String cab = cabecalho(dest, r);
         String id = r.id().toString();
         if (e == EstadoCaso.AGUARDANDO_REQUERIDO_ACEITAR && ehRequerido(dest, r)) {
-            wa.botoes(para, cab + Textos.CONVITE, List.of(
-                    new Botao("C|ACEITA|" + id, "Sim, aceito"), new Botao("C|RECUSA|" + id, "Não")));
+            if (casoComSindico(r)) {
+                wa.botoes(para, cab + Textos.CONVITE_SINDICO.formatted(unidadeDoRequerente(r)), List.of(
+                        new Botao("C|ACEITA|" + id, "Ver e responder"), new Botao("C|RECUSA|" + id, "Agora não")));
+            } else {
+                wa.botoes(para, cab + Textos.CONVITE, List.of(
+                        new Botao("C|ACEITA|" + id, "Sim, aceito"), new Botao("C|RECUSA|" + id, "Não")));
+            }
         } else if (e == EstadoCaso.AGUARDANDO_REQUERENTE_AVALIAR && ehRequerente(dest, r)) {
             String proposta = propostasPendentes.get(r.id());
             if (proposta != null) {
@@ -446,7 +468,9 @@ public class MediacaoService {
                         new Botao("C|SATISF|" + id, "Sim"), new Botao("C|INSATISF|" + id, "Não")));
             }
         } else if (e == EstadoCaso.AGUARDANDO_REQUERIDO_PROPOSTA && ehRequerido(dest, r)) {
-            wa.botoes(para, cab + Textos.PROPOSTA_INTRO_REQUERIDO + "\n\n" + citacao(r.resumoConversa()) + "\n\n"
+            String intro = casoComSindico(r) ? Textos.PROPOSTA_INTRO_SINDICO.formatted(unidadeDoRequerente(r))
+                    : Textos.PROPOSTA_INTRO_REQUERIDO;
+            wa.botoes(para, cab + intro + "\n\n" + citacao(r.resumoConversa()) + "\n\n"
                     + Textos.PROPOSTA_PERGUNTA_REQUERIDO, List.of(
                     new Botao("C|PROPB_OK|" + id, "Aceito"), new Botao("C|PROPB_NAO|" + id, "Não aceito")));
         } else {
@@ -476,7 +500,7 @@ public class MediacaoService {
         String situacao = vezDe(m, r, e) ? "⏳ aguardando você" : switch (e) {
             case ENCERRADO_COM_ACORDO -> "✅ encerrado com acordo";
             case ENCERRADO_SEM_ACORDO -> "encerrado sem acordo";
-            default -> "aguardando o vizinho";
+            default -> "aguardando " + outraParte(r, m);
         };
         return new Opcao("C|VER|" + r.id(), "Com " + (casoComSindico(r) && abriu ? "o síndico" : outro) + quando,
                 (abriu ? "Você abriu" : "Você recebeu") + " · " + situacao);
@@ -488,16 +512,32 @@ public class MediacaoService {
 
     private String situacao(Requerimento r, Morador m, EstadoCaso e) {
         StringBuilder sb = new StringBuilder();
-        sb.append(ehRequerente(m, r) ? "*Sua mensagem:*\n" : "*Mensagem do vizinho:*\n")
+        String outro = outraParte(r, m);
+        sb.append(ehRequerente(m, r) ? "*Sua mensagem:*\n"
+                        : casoComSindico(r) ? "*Mensagem do morador:*\n" : "*Mensagem do vizinho:*\n")
                 .append(citacao(r.descricao() == null ? "" : r.descricao())).append("\n\n*Situação:* ");
         sb.append(switch (e) {
-            case AGUARDANDO_REQUERIDO_ACEITAR -> "aguardando o vizinho aceitar o diálogo.";
-            case AGUARDANDO_REQUERENTE_AVALIAR -> "aguardando o vizinho avaliar a resposta.";
-            case AGUARDANDO_REQUERIDO_PROPOSTA -> "aguardando o vizinho responder à proposta da SophIA.";
+            case AGUARDANDO_REQUERIDO_ACEITAR -> casoComSindico(r) ? "aguardando o síndico responder."
+                    : "aguardando " + outro + " aceitar o diálogo.";
+            case AGUARDANDO_REQUERENTE_AVALIAR -> "aguardando " + outro + " avaliar a resposta.";
+            case AGUARDANDO_REQUERIDO_PROPOSTA -> "aguardando " + outro + " responder à proposta da SophIA.";
             case ENCERRADO_COM_ACORDO -> "encerrado com acordo ✅";
             case ENCERRADO_SEM_ACORDO -> "encerrado sem acordo.";
         });
         return sb.toString();
+    }
+
+    /** Quem está do outro lado, para quem lê: "o vizinho", ou, num caso com o síndico, "o síndico" / "o morador". */
+    private String outraParte(Requerimento r, Morador quemLe) {
+        if (!casoComSindico(r)) {
+            return "o vizinho";
+        }
+        return ehRequerente(quemLe, r) ? "o síndico" : "o morador";
+    }
+
+    /** "Apto 1006": a unidade de quem abriu o caso, para os textos ao síndico. */
+    private String unidadeDoRequerente(Requerimento r) {
+        return requerente(r).map(Morador::rotulo).orElse("seu condomínio");
     }
 
     private void estadoMudou(Contexto ctx, Requerimento r, Morador m) {

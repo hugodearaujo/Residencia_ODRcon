@@ -88,7 +88,9 @@ public class RespostaHandler implements MessageHandler {
         String moderado;
         try {
             Requerimento r = odr.requerimento(s.casoId()).orElseThrow();
-            var moderacao = mediacao.moderar(texto, () -> ia.reescreverResposta(r.descricao(), texto));
+            // Sem unidade requerida, o caso foi direcionado ao síndico: é ele quem está respondendo.
+            var moderacao = mediacao.moderar(texto,
+                    () -> ia.reescreverResposta(r.descricao(), texto, r.unidadeRequerida() == null));
             if (moderacao.critico()) {
                 java.util.UUID caso = s.casoId();
                 s.limpar();

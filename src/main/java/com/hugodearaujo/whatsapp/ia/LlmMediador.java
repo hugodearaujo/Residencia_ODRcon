@@ -76,6 +76,7 @@ public class LlmMediador implements Mediador {
             5. Nunca transforme a resposta em uma reclamação ou em um pedido dirigido ao vizinho ou à administração.
             6. Remova palavrões, insultos e linguagem agressiva, sem mudar o sentido.
             7. Cite normas do condomínio apenas se o próprio morador se referir a elas.
+            8. Quando quem responde é o síndico (vem indicado junto com a resposta), siga as mesmas regras escrevendo como o síndico, falando com o morador que trouxe a situação: "Entendo o incômodo com a lâmpada queimada no corredor e já pedi ao zelador que faça a troca amanhã cedo. Fico à disposição se precisar de algo mais."
 
             Exemplos do formato esperado:
 
@@ -155,9 +156,10 @@ public class LlmMediador implements Mediador {
     }
 
     @Override
-    public String reescreverResposta(String reclamacao, String resposta) {
-        return limpar(chat(PROMPT_RESPOSTA, "Reclamação recebida pelo morador:\n\"" + reclamacao + "\"\n\n"
-                + "Resposta do morador, para reescrever:\n\"" + resposta + "\"", 0.3, 800));
+    public String reescreverResposta(String reclamacao, String resposta, boolean doSindico) {
+        String quem = doSindico ? "síndico" : "morador";
+        return limpar(chat(PROMPT_RESPOSTA, "Reclamação recebida pelo " + quem + ":\n\"" + reclamacao + "\"\n\n"
+                + "Resposta do " + quem + ", para reescrever:\n\"" + resposta + "\"", 0.3, 800));
     }
 
     @Override
