@@ -46,6 +46,7 @@ public class WhatsappClient {
     }
 
     public boolean texto(String para, String corpo) {
+        corpo = paraWhatsapp(corpo);
         boolean ok = true;
         for (String parte : partes(corpo, 4000)) {
             ok &= post(mensagem(para, "text", Map.of("body", parte)), "texto para " + para);
@@ -55,6 +56,7 @@ public class WhatsappClient {
 
     /** Texto com até 3 botões embaixo. O toque volta no webhook como interactive/button_reply com o id do botão. */
     public boolean botoes(String para, String corpo, List<Botao> botoes) {
+        corpo = paraWhatsapp(corpo);
         if (corpo.length() > 1024) {
             texto(para, corpo);
             corpo = "Escolha uma opção:";
@@ -71,6 +73,7 @@ public class WhatsappClient {
 
     /** Texto com um botão que abre uma lista de opções. A escolha volta como interactive/list_reply com o id da opção. */
     public boolean lista(String para, String corpo, String textoBotao, List<Secao> secoes) {
+        corpo = paraWhatsapp(corpo);
         List<Map<String, Object>> sections = secoes.stream().map(s -> {
             Map<String, Object> section = new LinkedHashMap<>();
             if (s.titulo() != null) {
@@ -138,6 +141,20 @@ public class WhatsappClient {
             log.error("Falha ao chamar a Graph API [{}]", descricao, e);
         }
         return false;
+    }
+
+    /**
+     * A IA às vezes escreve em Markdown (proposta, termo). No WhatsApp o negrito é com *um* asterisco
+     * e não existem títulos com # nem sublinhado com ===; sem isso os símbolos aparecem crus na conversa.
+     * Só na hora de enviar: o texto gravado no banco (que o portal mostra) fica como a IA escreveu.
+     */
+    static String paraWhatsapp(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        return texto.replaceAll("\\*\\*(.+?)\\*\\*", "*$1*")
+                .replaceAll("(?m)^#{1,6}\\s+(.+?)\\s*$", "*$1*")
+                .replaceAll("(?m)^={3,}[ \\t]*\\R?", "");
     }
 
     private static String corta(String texto, int max) {

@@ -56,6 +56,27 @@ class WhatsappClientTest {
     }
 
     @Test
+    @DisplayName("Markdown da IA vira formatação do WhatsApp: negrito com um asterisco, sem # nem ===")
+    void markdownViraWhatsapp() {
+        assertThat(WhatsappClient.paraWhatsapp("**Proposta de meio termo:**\n1) Vistoria em 5 dias."))
+                .isEqualTo("*Proposta de meio termo:*\n1) Vistoria em 5 dias.");
+        assertThat(WhatsappClient.paraWhatsapp("TERMO DE ACORDO\n===============\n\n### Cláusula 1\ntexto"))
+                .isEqualTo("TERMO DE ACORDO\n\n*Cláusula 1*\ntexto");
+        assertThat(WhatsappClient.paraWhatsapp("Olá, *Ana*! Rodapé:\n---\nfim")).isEqualTo("Olá, *Ana*! Rodapé:\n---\nfim");
+    }
+
+    @Test
+    @DisplayName("texto com Markdown chega ao WhatsApp já convertido")
+    void textoComMarkdown() {
+        server.expect(requestTo(URL))
+                .andExpect(jsonPath("$.text.body").value("*Proposta:* dividir o custo"))
+                .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        client.texto("5511999999999", "**Proposta:** dividir o custo");
+        server.verify();
+    }
+
+    @Test
     @DisplayName("texto longo é dividido em partes, preferindo quebras de parágrafo")
     void textoLongoEhDividido() {
         String primeira = "a".repeat(3000);
