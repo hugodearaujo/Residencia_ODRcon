@@ -126,6 +126,26 @@ class MessageRouterTest {
     }
 
     @Test
+    @DisplayName("erro ao escolher o handler também vira pedido de desculpas, em vez de silêncio")
+    void erroAoEscolherHandler() {
+        when(odr.moradoresPorTelefone(TELEFONE)).thenReturn(List.of(morador));
+        MessageHandler quebrado = new MessageHandler() {
+            @Override
+            public boolean aceita(Contexto ctx) {
+                throw new IllegalStateException("boom no aceita");
+            }
+
+            @Override
+            public void tratar(Contexto ctx) {
+            }
+        };
+
+        router(quebrado).rotear(msg("wamid.1"));
+
+        verify(client).texto(eq(TELEFONE), contains("Desculpe, tive um problema aqui"));
+    }
+
+    @Test
     @DisplayName("sem handler que aceite, a mensagem não é marcada como lida")
     void semHandler() {
         when(odr.moradoresPorTelefone(TELEFONE)).thenReturn(List.of(morador));

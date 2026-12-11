@@ -108,11 +108,22 @@ class LlmMediadorTest {
     void reescreverResposta() {
         llm.resposta = "  \"Entendo o incômodo com o barulho e vou evitar depois das 22h.\"  ";
 
-        String texto = mediador.reescreverResposta("barulho à noite", "vou parar");
+        String texto = mediador.reescreverResposta("barulho à noite", "vou parar", false);
 
         assertThat(texto).isEqualTo("Entendo o incômodo com o barulho e vou evitar depois das 22h.");
         assertThat(llm.usuario).contains("barulho à noite").contains("vou parar");
         assertThat(llm.sistema).contains("2 frases, entre 180 e 280 caracteres");
+    }
+
+    @Test
+    @DisplayName("resposta do síndico é marcada como do síndico para o modelo")
+    void reescreverRespostaDoSindico() {
+        llm.resposta = "ok";
+
+        mediador.reescreverResposta("lâmpada queimada", "pedi ao zelador", true);
+
+        assertThat(llm.usuario).contains("Reclamação recebida pelo síndico").contains("Resposta do síndico");
+        assertThat(llm.sistema).contains("Quando quem responde é o síndico");
     }
 
     @Test

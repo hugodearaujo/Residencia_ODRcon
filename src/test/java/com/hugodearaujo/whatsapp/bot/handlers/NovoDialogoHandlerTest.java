@@ -1,6 +1,7 @@
 package com.hugodearaujo.whatsapp.bot.handlers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.AdditionalMatchers.and;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -74,19 +75,13 @@ class NovoDialogoHandlerTest {
     }
 
     @Test
-    @DisplayName("MENU|NOVO apresenta a introdução e o termo de aceite")
+    @DisplayName("MENU|NOVO abre o diálogo pelo menu (introdução e termo de aceite)")
     void menuNovo() {
         Contexto ctx = ctx("MENU|NOVO", null, Etapa.LIVRE);
-        ctx.sessao().etapa(Etapa.CONFIRMANDO_RECLAMACAO);
 
         handler.tratar(ctx);
 
-        assertThat(ctx.sessao().etapa()).isEqualTo(Etapa.LIVRE);
-        verify(wa).texto(ctx.para(), Textos.INTRO);
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<Botao>> botoes = ArgumentCaptor.forClass(List.class);
-        verify(wa).botoes(eq(ctx.para()), eq(Textos.TERMO), botoes.capture());
-        assertThat(botoes.getValue()).extracting(Botao::id).containsExactly("A|PROSSEGUIR", "A|SAIR");
+        verify(menu).abrirDialogo(ctx);
     }
 
     @Test
@@ -178,8 +173,10 @@ class NovoDialogoHandlerTest {
 
         handler.tratar(ctx);
 
-        verify(wa).texto(eq(ctx.para()), contains("própria unidade"));
-        verify(wa).lista(eq(ctx.para()), eq(Textos.SELECIONE_UNIDADE), eq("Ver unidades"), any());
+        // aviso e pedido numa mensagem só
+        verify(wa).lista(eq(ctx.para()), and(contains("própria unidade"), contains(Textos.SELECIONE_UNIDADE)),
+                eq("Ver unidades"), any());
+        verify(wa, never()).texto(any(), any());
     }
 
     @Test
@@ -190,8 +187,25 @@ class NovoDialogoHandlerTest {
 
         handler.tratar(ctx);
 
-        verify(wa).texto(eq(ctx.para()), contains("Não encontrei a unidade"));
-        verify(wa).lista(eq(ctx.para()), eq(Textos.SELECIONE_UNIDADE), eq("Ver unidades"), any());
+        verify(wa).lista(eq(ctx.para()), and(contains("Não encontrei a unidade \"999\""),
+                contains(Textos.SELECIONE_UNIDADE)), eq("Ver unidades"), any());
+        verify(wa, never()).texto(any(), any());
+    }
+
+    @Test
+    @DisplayName("com mais de 10 unidades, pede o número numa mensagem só, com o aviso antes")
+    void condominioGrandePedeONumero() {
+        Contexto ctx = ctx("", "9999", Etapa.ESCOLHENDO_UNIDADE);
+        List<Unidade> muitas = java.util.stream.IntStream.rangeClosed(100, 112)
+                .mapToObj(n -> unidade(String.valueOf(n))).toList();
+        when(odr.unidades(CONDOMINIO)).thenReturn(muitas);
+
+        handler.tratar(ctx);
+
+        verify(wa).texto(ctx.para(), "Não encontrei a unidade \"9999\" no seu condomínio.\n\n"
+                + "Digite o número da unidade do vizinho com quem você deseja dialogar (ex.: 101).");
+        verify(wa, never()).lista(any(), any(), any(), any());
+        assertThat(ctx.sessao().etapa()).isEqualTo(Etapa.ESCOLHENDO_UNIDADE);
     }
 
     @Test

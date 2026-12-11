@@ -81,6 +81,41 @@ class ComandoHandlerTest {
         verify(menu).inicial(comUma);
     }
 
+    @Test
+    @DisplayName("aceita o nome dos botões do menu digitado: meus diálogos e abrir diálogo")
+    void aceitaBotoesDigitados() {
+        assertThat(handler.aceita(ctx("Meus diálogos"))).isTrue();
+        assertThat(handler.aceita(ctx("meus  dialogos"))).isTrue();
+        assertThat(handler.aceita(ctx("Abrir diálogo"))).isTrue();
+        assertThat(handler.aceita(ctx("novo diálogo"))).isTrue();
+        assertThat(handler.aceita(ctx("abrir diálogo com o vizinho do 101"))).isFalse();
+    }
+
+    @Test
+    @DisplayName("meus diálogos digitado mostra a lista; abrir diálogo digitado abre o diálogo")
+    void tratarBotoesDigitados() {
+        Contexto meus = ctx("Meus diálogos");
+        handler.tratar(meus);
+        verify(menu).meusDialogos(meus);
+
+        Contexto novo = ctx("abrir diálogo");
+        novo.sessao().etapa(Etapa.CONFIRMANDO_RECLAMACAO);
+        handler.tratar(novo);
+        verify(menu).abrirDialogo(novo);
+        assertThat(novo.sessao().etapa()).isEqualTo(Etapa.LIVRE);
+    }
+
+    @Test
+    @DisplayName("com várias unidades e nenhuma escolhida, meus diálogos pede a unidade antes")
+    void botoesDigitadosSemUnidadeEscolhida() {
+        Contexto ctx = ctx("meus diálogos", null, morador("100"), morador("101"));
+
+        handler.tratar(ctx);
+
+        verify(menu).inicial(ctx);
+        verify(menu, never()).meusDialogos(ctx);
+    }
+
     private static Contexto ctx(String texto) {
         return ctx(texto, null, morador("100"));
     }

@@ -10,6 +10,7 @@ import com.hugodearaujo.whatsapp.client.WhatsappClient.Botao;
 import com.hugodearaujo.whatsapp.client.WhatsappClient.Opcao;
 import com.hugodearaujo.whatsapp.client.WhatsappClient.Secao;
 import com.hugodearaujo.whatsapp.mediacao.MediacaoService;
+import com.hugodearaujo.whatsapp.mediacao.Textos;
 import com.hugodearaujo.whatsapp.odr.Morador;
 import com.hugodearaujo.whatsapp.odr.OdrRepository;
 import com.hugodearaujo.whatsapp.odr.Requerimento;
@@ -49,6 +50,14 @@ public class Menu {
             botoes.add(new Botao("MENU|TROCAR", "Trocar unidade"));
         }
         wa.botoes(ctx.para(), texto.toString(), botoes);
+    }
+
+    /** "Abrir diálogo" (botão ou digitado): apresentação [1] e o termo de aceite no lugar do "Podemos prosseguir?". */
+    public void abrirDialogo(Contexto ctx) {
+        ctx.sessao().limpar();
+        wa.texto(ctx.para(), Textos.INTRO);
+        wa.botoes(ctx.para(), Textos.TERMO, List.of(
+                new Botao("A|PROSSEGUIR", "Aceito"), new Botao("A|SAIR", "Não aceito")));
     }
 
     public void escolherUnidade(Contexto ctx) {

@@ -61,13 +61,7 @@ public class NovoDialogoHandler implements MessageHandler {
         Sessao s = ctx.sessao();
         String op = ctx.opcao();
         switch (op) {
-            case "MENU|NOVO" -> {
-                s.limpar();
-                wa.texto(ctx.para(), Textos.INTRO);
-                // Termo de aceite no lugar do "Podemos prosseguir?" do portal
-                wa.botoes(ctx.para(), Textos.TERMO, List.of(
-                        new Botao("A|PROSSEGUIR", "Aceito"), new Botao("A|SAIR", "Não aceito")));
-            }
+            case "MENU|NOVO" -> menu.abrirDialogo(ctx);
             case "A|SAIR" -> {
                 s.limpar();
                 wa.texto(ctx.para(), Textos.SAIDA);
@@ -124,6 +118,14 @@ public class NovoDialogoHandler implements MessageHandler {
 
     /** Tela [3]. */
     private void listarUnidades(Contexto ctx) {
+        listarUnidades(ctx, null);
+    }
+
+    /**
+     * Tela [3]: até 10 unidades, uma lista para tocar; mais que isso, o pedido para digitar o número.
+     * {@code aviso} (unidade não encontrada, a própria unidade) vai na mesma mensagem, antes do pedido.
+     */
+    private void listarUnidades(Contexto ctx, String aviso) {
         Morador eu = ctx.ativo();
         List<Unidade> outras = odr.unidades(eu.condominioId()).stream()
                 .filter(u -> !u.nome().equals(eu.unidade())).toList();
@@ -133,11 +135,12 @@ public class NovoDialogoHandler implements MessageHandler {
         }
         ctx.sessao().limpar();
         ctx.sessao().etapa(Etapa.ESCOLHENDO_UNIDADE);
+        String antes = aviso == null ? "" : aviso + "\n\n";
         if (outras.size() <= 10) {
             List<Opcao> opcoes = outras.stream().map(u -> new Opcao("A|UNID|" + u.nome(), u.rotulo(), null)).toList();
-            wa.lista(ctx.para(), Textos.SELECIONE_UNIDADE, "Ver unidades", List.of(new Secao(null, opcoes)));
+            wa.lista(ctx.para(), antes + Textos.SELECIONE_UNIDADE, "Ver unidades", List.of(new Secao(null, opcoes)));
         } else {
-            wa.texto(ctx.para(), Textos.SELECIONE_UNIDADE + "\n\nDigite o número da unidade (ex.: "
+            wa.texto(ctx.para(), antes + "Digite o número da unidade do vizinho com quem você deseja dialogar (ex.: "
                     + outras.getFirst().nome() + ").");
         }
     }
@@ -150,13 +153,11 @@ public class NovoDialogoHandler implements MessageHandler {
                 .max(Comparator.comparingInt(u -> u.nome().length()))
                 .orElse(null);
         if (escolhida == null) {
-            wa.texto(ctx.para(), "Não encontrei a unidade \"" + entrada.strip() + "\".");
-            listarUnidades(ctx);
+            listarUnidades(ctx, "Não encontrei a unidade \"" + entrada.strip() + "\" no seu condomínio.");
             return;
         }
         if (escolhida.nome().equals(eu.unidade())) {
-            wa.texto(ctx.para(), "Essa é a sua própria unidade. 🙂 Escolha a unidade do vizinho.");
-            listarUnidades(ctx);
+            listarUnidades(ctx, "Essa é a sua própria unidade. 🙂");
             return;
         }
         ctx.sessao().paraSindico(false);

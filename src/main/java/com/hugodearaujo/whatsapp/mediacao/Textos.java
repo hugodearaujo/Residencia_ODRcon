@@ -91,6 +91,31 @@ public final class Textos {
     public static final String SEM_ACORDO = "Infelizmente não conseguimos solucionar esse problema, mas sempre que "
             + "quiser manter um diálogo respeitoso com seus vizinhos estarei a sua disposição.";
 
+    // Não existem no portal: quando o síndico é a outra parte, os textos acima (que falam do "vizinho")
+    // dão lugar a estes. %s = unidade de quem trouxe a situação ("Apto 1006").
+    public static final String CONVITE_SINDICO = "Olá, meu nome é SophIA e sou uma Inteligência Artificial criada para "
+            + "facilitar um diálogo respeitoso e focado em soluções no âmbito do seu condomínio. O morador do *%s* "
+            + "trouxe uma situação para você, como síndico. Quer ver a mensagem e responder por aqui?";
+    public static final String SINDICO_NAO_RESPONDE = "Tudo bem. Vou avisar o morador que você preferiu não responder "
+            + "por aqui.";
+    public static final String SINDICO_RECUSOU = "O síndico preferiu não responder por aqui desta vez. Se precisar, "
+            + "procure a administração do condomínio.";
+    public static final String SUCESSO_SINDICO = "Olá, o morador do *%s* ficou satisfeito com sua resposta. Que bom que "
+            + "conseguimos chegar a um consenso através de um diálogo inteligente e muito respeitoso. Agradeço sua "
+            + "confiança em nosso trabalho. Uma boa semana!";
+    public static final String AGUARDANDO_SINDICO = "Ótimo! Vou apresentar nossa proposta ao síndico e já volto com a "
+            + "resposta.";
+    public static final String PROPOSTA_INTRO_SINDICO = "Olá! Como não chegamos a um consenso, a SophIA (nossa "
+            + "Inteligência Artificial) propôs solucionarmos a situação trazida pelo morador do *%s* da seguinte forma:";
+    public static final String PROPOSTA_SUCESSO_SINDICO = "Que bom! Vou comunicar ao morador que conseguimos chegar a "
+            + "um consenso através de um diálogo inteligente e muito respeitoso. Agradeço sua confiança em nosso "
+            + "trabalho. Uma boa semana!";
+    public static final String PROPOSTA_SUCESSO_REQUERENTE_SINDICO = "Olá, o síndico concordou com os termos "
+            + "propostos. Que bom que conseguimos chegar a um consenso através de um diálogo inteligente e muito "
+            + "respeitoso. Agradeço sua confiança em nosso trabalho. Uma boa semana!";
+    public static final String SINDICO_NAO_ACEITOU_PROPOSTA = "O síndico não aceitou a proposta da SophIA.";
+    public static final String SINDICO_SEM_ACORDO = "Este diálogo com o morador do *%s* foi encerrado sem acordo.";
+
     // Não existem no portal: levar ao síndico um diálogo que terminou sem acordo
     public static final String OFERTA_SINDICO = "Se quiser, posso levar essa situação ao síndico do condomínio. Eu "
             + "preparo um resumo do que foi conversado e ele recebe diretamente por aqui. Quer que eu faça isso?";

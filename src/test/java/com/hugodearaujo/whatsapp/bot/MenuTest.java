@@ -65,6 +65,22 @@ class MenuTest {
     }
 
     @Test
+    @DisplayName("abrir diálogo limpa o rascunho e manda a introdução e o termo de aceite")
+    void abrirDialogo() {
+        Contexto ctx = ctx(morador);
+        ctx.sessao().etapa(Etapa.CONFIRMANDO_RECLAMACAO);
+
+        menu.abrirDialogo(ctx);
+
+        assertThat(ctx.sessao().etapa()).isEqualTo(Etapa.LIVRE);
+        verify(wa).texto(ctx.para(), com.hugodearaujo.whatsapp.mediacao.Textos.INTRO);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Botao>> botoes = ArgumentCaptor.forClass(List.class);
+        verify(wa).botoes(eq(ctx.para()), eq(com.hugodearaujo.whatsapp.mediacao.Textos.TERMO), botoes.capture());
+        assertThat(botoes.getValue()).extracting(Botao::id).containsExactly("A|PROSSEGUIR", "A|SAIR");
+    }
+
+    @Test
     @DisplayName("menu inicial usa singular/plural certo para pendentes")
     void inicialTextoDePendentes() {
         Contexto ctx = ctx(morador);
