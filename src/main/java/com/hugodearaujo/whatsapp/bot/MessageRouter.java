@@ -63,7 +63,11 @@ public class MessageRouter {
         filas.compute(Telefones.canonico(mensagem.from()), (numero, anterior) ->
                 (anterior == null ? CompletableFuture.<Void>completedFuture(null) : anterior)
                         .thenRunAsync(() -> processar(mensagem), executor)
-                        .exceptionally(e -> null));
+                        // A fila do número continua andando, mas o erro não some: vai para o log.
+                        .exceptionally(e -> {
+                            log.error("Falha inesperada na mensagem {} de {}", mensagem.id(), mensagem.from(), e);
+                            return null;
+                        }));
     }
 
     private void processar(IncomingMessage mensagem) {
@@ -80,17 +84,21 @@ public class MessageRouter {
             return;
         }
 
-        Sessao sessao = sessoes.de(mensagem.from());
-        sessao.waId(mensagem.from());
-        Contexto ctx = new Contexto(mensagem, sessao, moradores);
-        MessageHandler handler = handlers.stream().filter(h -> h.aceita(ctx)).findFirst().orElseThrow();
-        log.info("Mensagem {} de {} (tipo={}, etapa={}) -> {}", mensagem.id(), mensagem.from(), mensagem.tipo(),
-                sessao.etapa(), handler.getClass().getSimpleName());
-        client.marcarLidaEDigitando(mensagem.id());
+        // Daqui em diante o número é do cadastro: qualquer erro (inclusive na escolha do handler)
+        // vira log e uma resposta, nunca silêncio.
+        String nomeHandler = "nenhum handler";
         try {
+            Sessao sessao = sessoes.de(mensagem.from());
+            sessao.waId(mensagem.from());
+            Contexto ctx = new Contexto(mensagem, sessao, moradores);
+            MessageHandler handler = handlers.stream().filter(h -> h.aceita(ctx)).findFirst().orElseThrow();
+            nomeHandler = handler.getClass().getSimpleName();
+            log.info("Mensagem {} de {} (tipo={}, etapa={}) -> {}", mensagem.id(), mensagem.from(), mensagem.tipo(),
+                    sessao.etapa(), nomeHandler);
+            client.marcarLidaEDigitando(mensagem.id());
             handler.tratar(ctx);
-        } catch (Exception e) {
-            log.error("{} falhou na mensagem {}", handler.getClass().getSimpleName(), mensagem.id(), e);
+        } catch (Exception | LinkageError e) {
+            log.error("{} falhou na mensagem {}", nomeHandler, mensagem.id(), e);
             client.texto(mensagem.from(), "Desculpe, tive um problema aqui. 😕 Pode tentar de novo em instantes? "
                     + "Se quiser recomeçar, mande *menu*.");
         }
