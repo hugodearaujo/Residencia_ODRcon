@@ -1,0 +1,12 @@
+.git
+.claude
+.impeccable
+.env
+api/target
+web/node_modules
+web/dist
+docs
+db
+tools
+*.md
+.DS_Store

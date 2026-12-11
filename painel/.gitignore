@@ -1,0 +1,21 @@
+# Segredos (o .env real nunca vai para o git; use .env.example)
+.env
+
+# Builds
+api/target/
+api/target-*/
+web/node_modules/
+web/dist/
+*.log
+
+# impeccable: binário que o launcher baixa sozinho, ajustes locais e capturas de revisão
+.claude/settings.local.json
+.claude/skills/impeccable/scripts/bin/
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/config.local.json
+
+# Sistema e editores
+.DS_Store
+.idea/
+.vscode/

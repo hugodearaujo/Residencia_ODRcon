@@ -1,0 +1,1685 @@
+/*
+  Visualizações do painel: fachada, rua de prédios, gráficos e dica.
+  Só cores dos tokens (src/styles/tokens.css e as semânticas do shadcn em shadcn.css). Os
+  passos de marca dos gráficos derivam dos tokens com oklch(from …) e foram conferidos com o
+  validador do skill dataviz sobre --superficie, --chao e o papel branco dos cartões:
+    série (abertos · acordo · sem acordo): CVD ΔE ≥ 9,9 em todos os pares, visão normal ≥ 15;
+    estados (pendente · info · acordo · sem acordo): idem; --vz-pendente fica abaixo de 3:1
+      (2,5:1 no papel) e por isso toda barra leva rótulo e valor visíveis;
+    etapas dos diálogos: um tom só (a série), cada etapa num trilho claro do mesmo tom.
+  Acabamento dos gráficos do shadcn: grade em fio claro (--border), eixos e rótulos em
+  --muted-foreground de 12 e 13 px, legenda com quadradinhos arredondados e a dica com a cara
+  do ChartTooltip (cartão pequeno em papel, fio, sombra, rounded-lg). Os gráficos não desenham
+  cartão: as páginas os põem num Card (só o Indicador é um cartão).
+  Fachada: luz 7,6:1 sobre a placa; moldura da janela apagada 3,6:1; anel branco e ficha
+  "com você" (placa clara) 12,4:1 sobre a placa e 9,5:1 sobre a janela apagada.
+  Tudo em @layer components: utilitários do Tailwind ainda vencem quando alguém os passar.
+*/
+
+/* Mesma ordem de camadas do Tailwind. Este arquivo pode carregar antes do index.css (o login
+   importa a ArteLogin cedo) e, sem esta linha, "components" ficaria antes de "base" e o
+   reset de botão do Tailwind apagaria as janelas. */
+@layer properties, theme, base, components, utilities;
+
+@layer components {
+  :root {
+    --vz-serie-1: var(--marca);
+    --vz-acordo: var(--acordo);
+    --vz-sem-acordo: var(--sem-acordo);
+    --vz-pendente: var(--pendente);
+    --vz-info: var(--info);
+    --vz-critico: var(--critico);
+    --vz-luz-atenuada: color-mix(in oklab, var(--luz) 70%, var(--placa));
+
+    --vz-moldura-apagada: color-mix(in oklab, var(--gravado-2) 60%, var(--placa));
+    --vz-argamassa: color-mix(in oklab, var(--gravado-2) 60%, var(--placa-2));
+    --vz-hachura: color-mix(in oklab, var(--gravado-2) 40%, var(--placa));
+    /* Fios do gráfico: a grade some no papel (fio claro) e a base, um pouco mais firme, ancora as barras. */
+    --vz-grade: var(--border);
+    --vz-base: color-mix(in oklab, var(--fio-controle) 55%, var(--border));
+    /* Sombras e curva de saída vêm do tema, sempre como variáveis: --shadow-xs a --shadow-lg
+       (shadcn.css) e --ease-saida (tokens.css). */
+  }
+
+  @supports (color: oklch(from red l c h)) {
+    :root {
+      --vz-serie-1: oklch(from var(--marca) 0.48 0.12 h);
+      --vz-acordo: oklch(from var(--acordo) 0.58 0.12 h);
+      --vz-sem-acordo: oklch(from var(--sem-acordo) 0.48 0.12 h);
+      --vz-pendente: oklch(from var(--pendente) 0.72 0.12 h);
+      --vz-info: oklch(from var(--info) 0.56 0.12 h);
+      --vz-critico: oklch(from var(--critico) 0.52 0.17 h);
+      --vz-luz-atenuada: oklch(from var(--luz) 0.66 0.085 h);
+    }
+  }
+
+  /* ───────────── Comuns ───────────── */
+
+  .vz-oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .vz-numero-placa {
+    font-stretch: 75%;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+  }
+
+  /* Subtítulo de um grupo dentro da visualização ("Torres", "Casas", "Outras unidades"). */
+  .vz-secao-titulo {
+    margin: 0 0 8px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+
+  .vz-vazio-texto {
+    margin: 0;
+    padding: 24px 0;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+
+  /* Barras de rolagem das molduras que rolam de lado: o trilho some no papel do cartão. */
+  .vz-fachada-moldura,
+  .vz-lotes-moldura,
+  .vz-rua {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fio-controle) transparent;
+  }
+
+  /*
+    Fachada e rua mais largas que a moldura: o TSX põe o scroll-fade-x do shadcn só quando a
+    moldura rola de verdade, e a borda do lado em que há mais esfuma no papel do cartão (a barra
+    de rolagem do Mac só aparece rolando). O foco e o scrollIntoView param fora do esfumado
+    (scroll-padding). Sem animation-timeline (Firefox) o esfumado é fixo: data-rolada e data-fim
+    (postos ao rolar) apagam o lado que não tem mais nada.
+  */
+  .vz-rua:not([data-rolada]) {
+    --scroll-fade-s-size: 0px;
+  }
+
+  .vz-fachada-moldura[data-fim],
+  .vz-rua[data-fim] {
+    --scroll-fade-e-size: 0px;
+  }
+
+  /* Na fachada, só o fim esfuma. No começo, a coluna dos andares fica presa à esquerda (as
+     janelas passam por baixo dela) e, quando a fachada abre num bloco do meio, aparece a beirada
+     lisa do bloco anterior: os dois dizem que há mais, sem apagar os números dos andares. */
+  .vz-fachada-moldura {
+    --scroll-fade-s-size: 0px;
+    scroll-padding-inline: 40px;
+  }
+
+  /* O esfumado chega ao tamanho cheio em 32 px de rolagem (no shadcn, 96): mesmo uma moldura que
+     passa pouco da largura mostra que há mais. */
+  .vz-fachada-moldura,
+  .vz-rua {
+    --scroll-fade-reveal: 32px;
+  }
+
+  .vz-rua {
+    scroll-padding-inline: 40px;
+  }
+
+  /* A rua que rola recebe o foco do teclado (as setas rolam): com o anel, o esfumado sai, porque
+     a máscara cortaria o anel desenhado por fora. */
+  .vz-rua:focus-visible {
+    --scroll-fade-mask: none;
+    border-radius: var(--radius);
+  }
+
+  /* ───────────── Dica ─────────────
+     A cara do ChartTooltip do shadcn: cartão pequeno em papel, fio claro, rounded-lg e sombra;
+     título em cima, linhas com o traço da série, o rótulo apagado e o valor forte à direita
+     (o valor lidera). Serve aos gráficos, à fachada e à rua. */
+
+  .vz-dica {
+    position: fixed;
+    z-index: 70;
+    display: grid;
+    gap: 6px;
+    min-width: 8rem;
+    max-width: min(19rem, calc(100vw - 16px));
+    padding: 7px 10px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-lg);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    text-align: left;
+    pointer-events: auto;
+  }
+
+  .vz-dica p,
+  .vz-dica ul {
+    margin: 0;
+  }
+
+  .vz-dica-titulo {
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  /* Título da dica de uma unidade: o número da placa da porta. */
+  .vz-dica-titulo.vz-numero-placa {
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+  }
+
+  .vz-dica-sub {
+    color: var(--muted-foreground);
+  }
+
+  /* Subtítulo colado ao título (cidade do condomínio, total de uma barra). */
+  .vz-dica-titulo + .vz-dica-sub,
+  .vz-dica-cabeca + .vz-dica-sub {
+    margin-top: -4px;
+  }
+
+  /* Título com o traço da cor da marca do gráfico (etapa dos diálogos, barra de categoria). O traço
+     fica pendurado à esquerda: o que vem depois alinha com o texto do título. */
+  .vz-dica-cabeca {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .vz-dica-cabeca ~ * {
+    padding-left: 12px;
+  }
+
+  .vz-dica-lista {
+    display: grid;
+    gap: 2px;
+    padding: 0;
+    list-style: none;
+    color: var(--muted-foreground);
+  }
+
+  .vz-dica-lista li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .vz-dica-lista strong {
+    color: var(--foreground);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-dica-destaque {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  .vz-dica-tabela {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 4px 8px;
+  }
+
+  .vz-dica-tabela.vz-sem-chave {
+    grid-template-columns: 1fr auto;
+  }
+
+  /* O traço da série (como o indicador "line" do ChartTooltip): a cor fica na marca, nunca no texto. */
+  .vz-dica-chave {
+    flex: none;
+    width: 4px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--_cor, var(--muted-foreground));
+    forced-color-adjust: none;
+  }
+
+  .vz-dica-rotulo {
+    color: var(--muted-foreground);
+  }
+
+  .vz-dica-valor {
+    justify-self: end;
+    font-weight: 600;
+    color: var(--foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-dica-nota {
+    display: grid;
+    gap: 2px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    color: var(--muted-foreground);
+  }
+
+  /* "Demonstração" na dica da rua: a mesma pílula tracejada com o frasco da etiqueta do painel. */
+  .vz-dica-etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    justify-self: start;
+    margin-top: -2px;
+    padding: 0 8px;
+    border: 1px dashed var(--tinta-3);
+    border-radius: 9999px;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 500;
+  }
+
+  .vz-dica-etiqueta svg {
+    flex: none;
+  }
+
+  .vz-dica-atencao {
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Motivos de atenção com marcador (o preflight do Tailwind tira o da lista). */
+  .vz-dica-atencao ul {
+    margin: 2px 0 0;
+    padding: 0 0 0 16px;
+    list-style: disc;
+    color: var(--foreground);
+  }
+
+  .vz-dica-atencao li::marker {
+    color: var(--muted-foreground);
+  }
+
+  .vz-com-dica {
+    display: inline-flex;
+  }
+
+  /* ───────────── Fachada ───────────── */
+
+  .vz-fachada {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .vz-fachada-moldura {
+    container-type: inline-size;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  /*
+    Medidas da torre. O Fachada.tsx só informa as contagens (--fa-blocos, --fa-colunas,
+    --fa-andares); o resto sai daqui.
+    Largura: as janelas enchem a moldura (100cqi, container query) até o teto --fa-max; cada
+    coluna leva a janela e um vão de 0,2 × janela + 2 px. Abaixo de 24 px a moldura rola.
+    Altura: o passo do andar sai da altura reservada para a torre (--fa-altura), com a janela
+    sempre mais larga que alta, como a janela de um apartamento. De um andar ao outro há pelo
+    menos 24 px (WCAG 2.5.8), mesmo na versão compacta de uma torre alta.
+    Proporção: no computador a janela tem no máximo 2,2 × a altura do andar, para uma torre
+    larga (6 finais, 24 andares) continuar lendo como prédio e não como planilha; a torre fica
+    mais estreita e centralizada. No celular e no toque a janela volta a encher a moldura.
+  */
+  .vz-fachada-rua {
+    --fa-r: 28px; /* coluna do número do andar */
+    --fa-p: 10px; /* recuo à direita do bloco */
+    --fa-g: 18px; /* entre blocos */
+    --fa-m: 6px; /* margem da rua */
+    --fa-max: 64px;
+    --fa-altura: 600px;
+    --fa-f: calc(
+      var(--fa-blocos) * (var(--fa-r) + var(--fa-p)) + (var(--fa-blocos) - 1) * var(--fa-g) + 2 * var(--fa-m) +
+        var(--fa-colunas) * 2px
+    );
+    --fa-preenche: calc((100cqi - var(--fa-f)) / (var(--fa-colunas) * 1.2));
+    --fa-passo: calc(var(--fa-altura) / var(--fa-andares));
+    --vao-y: clamp(6px, calc(var(--fa-passo) * 0.3), 12px);
+    /* altura que cada andar comporta, calculada sem depender da largura; janela + vão ≥ 24 px */
+    --janela-a0: clamp(calc(24px - var(--vao-y)), calc(var(--fa-passo) - var(--vao-y)), 48px);
+    --janela-l: clamp(24px, min(var(--fa-preenche), calc(var(--janela-a0) * 2.2)), var(--fa-max));
+    --vao: calc(var(--janela-l) * 0.2 + 2px);
+    --janela-a: min(var(--janela-a0), calc(var(--janela-l) * 0.75));
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: var(--fa-g);
+    width: max-content;
+    min-width: 100%;
+    padding: 6px var(--fa-m) 0;
+    /* a linha da rua sob os blocos: uma borda, que o alto contraste mantém (um fundo sumiria) */
+    border-bottom: 2px solid var(--fio-controle);
+  }
+
+  /* Compacta (topo do detalhe do condomínio, formulário): fachada mais baixa. */
+  .vz-fachada[data-compacta] .vz-fachada-rua {
+    --fa-r: 22px;
+    --fa-p: 6px;
+    --fa-g: 10px;
+    --fa-max: 48px;
+    --fa-altura: 340px;
+  }
+
+  /* Moldura estreita (celular, coluna estreita) ou tela de toque: cada andar com pelo menos
+     32 px de altura, para o dedo; a torre pode passar da altura da tela. */
+  @container (max-width: 520px) {
+    .vz-fachada-rua {
+      --fa-r: 24px;
+      --fa-p: 6px;
+      --fa-m: 4px;
+      --vao-y: 8px;
+      --janela-l: clamp(24px, var(--fa-preenche), var(--fa-max));
+      --janela-a: max(32px, min(calc(var(--fa-passo) - var(--vao-y)), calc(var(--janela-l) * 0.75)));
+    }
+  }
+
+  /* Toque: janela com pelo menos 32 × 32 px e andar com 44 px de passo (o vão cresce em vez da
+     janela, que continua mais larga que alta quando cabe); o alvo de cada unidade cobre a
+     metade do vão em volta dela (.vz-alvo-unidade::before), 44 px de altura. Uma rua larga demais
+     para a tela rola de lado em vez de apertar as janelas. */
+  @media (pointer: coarse) {
+    .vz-fachada-rua {
+      --janela-l: clamp(32px, var(--fa-preenche), var(--fa-max));
+      --janela-a: max(32px, min(calc(var(--fa-passo) - 12px), calc(var(--janela-l) * 0.75)));
+      --vao-y: max(8px, calc(44px - var(--janela-a)));
+    }
+  }
+
+  /* Nada passa da fachada do bloco além da cornija: com o bloco quase todo rolado para fora, a
+     máscara presa ao número do andar não vaza, riscando o vão entre os blocos. */
+  .vz-bloco {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-right: var(--fa-p);
+    background: var(--placa);
+    color: var(--gravado-2);
+    forced-color-adjust: none;
+    clip-path: polygon(
+      -3px 0,
+      calc(100% + 3px) 0,
+      calc(100% + 3px) 4px,
+      100% 4px,
+      100% 100%,
+      0 100%,
+      0 4px,
+      -3px 4px
+    );
+  }
+
+  /* Cornija: a laje do topo passa um pouco da fachada, como nos prédios da rua. */
+  .vz-bloco::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -3px;
+    right: -3px;
+    height: 4px;
+    border-radius: 1px;
+    background: var(--placa-2);
+  }
+
+  /* Topo do bloco: a plaqueta com o nome e, embaixo, quantos casos estão com o síndico. Quando
+     algum bloco da rua tem casos, todos reservam a linha da ficha (vazia e invisível nos outros),
+     para os topos ficarem na mesma altura. */
+  .vz-bloco-topo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 14px;
+    padding: 12px 0 calc(var(--vao-y) + 4px) var(--fa-r);
+  }
+
+  /* "2 com você": uma ficha pequena, a mesma placa clara de canto dobrado das janelas, para o
+     bloco dizer de longe quantos casos o esperam (12,4:1). */
+  .vz-etiqueta-ficha {
+    --_canto: 7px;
+    padding: 1px 12px 1px 7px;
+    border-radius: 2px;
+    background:
+      linear-gradient(to top right, var(--gravado-2) 50%, transparent 50%) top right / var(--_canto) var(--_canto)
+        no-repeat,
+      var(--gravado);
+    color: var(--placa);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    clip-path: polygon(0 0, calc(100% - var(--_canto)) 0, 100% var(--_canto), 100% 100%, 0 100%);
+  }
+
+  /* Sem casos: só a altura da linha (nada de largura, para não alargar um bloco estreito). */
+  .vz-etiqueta-ficha[data-vazia] {
+    width: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+
+  .vz-placa-bloco {
+    position: relative;
+    padding: 2px 14px;
+    border: 1px solid var(--placa-fio);
+    border-radius: 2px;
+    background: var(--placa-2);
+    color: var(--gravado);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-stretch: 75%;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .vz-placa-bloco::before,
+  .vz-placa-bloco::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--gravado-2);
+    translate: 0 -50%;
+  }
+
+  .vz-placa-bloco::before {
+    left: 5px;
+  }
+
+  .vz-placa-bloco::after {
+    right: 5px;
+  }
+
+  .vz-bloco-grade {
+    display: flex;
+    flex-direction: column;
+    gap: var(--vao-y);
+  }
+
+  .vz-andar {
+    display: flex;
+    align-items: stretch;
+    gap: var(--vao);
+  }
+
+  .vz-andar-num {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: var(--fa-r);
+    background: var(--placa);
+    color: var(--gravado-2);
+    font-size: 0.75rem;
+    line-height: 1;
+    font-stretch: 75%;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Número do andar e final como plaquinhas: acendem na unidade selecionada. */
+  .vz-andar-num > [aria-hidden],
+  .vz-final > span {
+    padding: 2px 3px;
+    border-radius: 2px;
+    transition:
+      background-color 200ms var(--ease-saida),
+      color 200ms var(--ease-saida);
+  }
+
+  .vz-andar-num[data-selecionado] > [aria-hidden],
+  .vz-final[data-selecionado] > span {
+    background: var(--luz);
+    color: var(--placa);
+  }
+
+  /* Rolando no celular, as janelas passam por baixo do número do andar: a máscara cobre
+     também o vão até a primeira coluna (só enquanto rolada, para não cortar aros e foco). */
+  .vz-fachada-moldura[data-rolada] .vz-andar-num::after,
+  .vz-fachada-moldura[data-rolada] .vz-base-vao::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: var(--vao);
+    background: var(--placa);
+  }
+
+  .vz-celula {
+    position: relative;
+    flex: none;
+    width: var(--janela-l);
+    height: var(--janela-a);
+  }
+
+  .vz-sem-unidade {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 2px;
+    background-image: repeating-linear-gradient(135deg, var(--vz-hachura) 0 1px, transparent 1px 5px);
+  }
+
+  .vz-bloco-base {
+    display: flex;
+    gap: var(--vao);
+    margin: calc(var(--vao-y) * 0.7) calc(-1 * var(--fa-p)) 0 0;
+    padding: 5px var(--fa-p) 6px 0;
+    border-top: 1px solid var(--placa-fio);
+  }
+
+  .vz-base-vao {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    flex: none;
+    width: var(--fa-r);
+    background: var(--placa);
+  }
+
+  /* O final ("01") não quebra: com letra grande ele passa um pouco para o vão, em vez de virar "0/1". */
+  .vz-final {
+    flex: none;
+    width: var(--janela-l);
+    white-space: nowrap;
+    color: var(--gravado-2);
+    font-size: 0.6875rem;
+    line-height: 0.875rem;
+    text-align: center;
+    font-stretch: 75%;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Janela: estado no preenchimento, marcadores por forma (anel, ficha de canto dobrado). */
+
+  .vz-janela {
+    --_fundo: var(--janela-apagada);
+    --_anel: var(--gravado);
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background-color: var(--_fundo);
+    box-shadow: var(--_moldura, 0 0 transparent);
+    color: inherit;
+    font: inherit;
+    appearance: none;
+    transition:
+      background-color 200ms var(--ease-saida),
+      box-shadow 200ms var(--ease-saida),
+      filter 120ms var(--ease-saida);
+  }
+
+  .vz-janela[data-estado='acesa'] {
+    --_fundo: var(--luz);
+    --_anel: var(--placa);
+  }
+
+  .vz-janela[data-estado='apagada'] {
+    --_moldura: inset 0 0 0 1px var(--vz-moldura-apagada);
+  }
+
+  .vz-janela[data-estado='desativada'] {
+    --_fundo: var(--placa-2);
+    --_moldura: inset 0 0 0 1px var(--vz-argamassa);
+    background-image:
+      linear-gradient(to bottom, var(--vz-argamassa) 1px, transparent 1px),
+      conic-gradient(from 270deg at 1px 5px, var(--vz-argamassa) 90deg, transparent 0),
+      conic-gradient(from 270deg at 1px 5px, var(--vz-argamassa) 90deg, transparent 0);
+    background-size:
+      9px 5px,
+      9px 10px,
+      9px 10px;
+    background-position:
+      0 0,
+      0 0,
+      4.5px 5px;
+  }
+
+  /* Luz acende 200 ms depois que os dados chegam. */
+  .vz-fachada:not([data-acesa]) .vz-janela[data-estado='acesa'] {
+    --_fundo: var(--janela-apagada);
+  }
+
+  /* Com seleção, as outras luzes baixam e a selecionada fica acesa. */
+  .vz-fachada[data-com-selecao] .vz-alvo-unidade > .vz-janela[data-estado='acesa']:not([data-selecionada]),
+  .vz-fachada[data-com-selecao] .vz-outra:not([data-selecionada]) .vz-janela[data-estado='acesa'] {
+    --_fundo: var(--vz-luz-atenuada);
+  }
+
+  /*
+    "Com você" (na ODRCon, "aguardando o síndico"): a ficha do caso pregada na janela, uma placa
+    clara com o canto dobrado. É a marca mais forte da fachada, por luminância e por forma: o
+    branco gravado tem 12,4:1 sobre a placa e 9,5:1 sobre a janela apagada; contra a luz âmbar
+    vizinha (1,6:1 de luminância) quem separa é o tom neutro e o canto recortado. A placa cobre a
+    luz da unidade (a luz continua sendo "com morador" em todo o resto); a dica e o rótulo dizem
+    se ela tem morador. O contorno grosso é a própria placa azul em volta da janela.
+  */
+  .vz-janela[data-com-voce] {
+    --_fundo: var(--gravado);
+    --_anel: var(--placa);
+    --_aba: var(--gravado-2);
+    --_canto: clamp(5px, calc(var(--janela-a) * 0.48), 14px);
+    --_moldura: 0 0 transparent;
+    background-image: linear-gradient(to top right, var(--_aba) 50%, transparent 50%);
+    background-position: top right;
+    background-size: var(--_canto) var(--_canto);
+    background-repeat: no-repeat;
+  }
+
+  /* O canto recortado, na cor da placa, por cima da aba dobrada. */
+  .vz-janela[data-com-voce]::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--_canto);
+    height: var(--_canto);
+    background: var(--placa);
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+
+  /* A ficha acende depois das luzes: as janelas acendem em 200 ms e, logo em seguida, as fichas
+     (mais 200 ms, com a aba se abrindo). É o único movimento autoral, repetido só para o que
+     pede ação; sem ele (movimento reduzido), a ficha já nasce acesa. */
+  .vz-fachada:not([data-acesa]) .vz-janela[data-com-voce] {
+    --_fundo: var(--janela-apagada);
+    background-size: 0 0;
+  }
+
+  .vz-fachada[data-acesa] .vz-janela[data-com-voce] {
+    animation: vz-acender-ficha 200ms var(--ease-saida) 200ms backwards;
+  }
+
+  @keyframes vz-acender-ficha {
+    from {
+      background-color: var(--janela-apagada);
+      background-size: 0 0;
+    }
+  }
+
+  /* Com outra unidade escolhida, a ficha também baixa (sem deixar de ser branca). */
+  .vz-fachada[data-com-selecao] .vz-alvo-unidade > .vz-janela[data-com-voce]:not([data-selecionada]),
+  .vz-fachada[data-com-selecao] .vz-outra:not([data-selecionada]) .vz-janela[data-com-voce] {
+    --_fundo: var(--gravado-2);
+    --_aba: color-mix(in oklab, var(--gravado-2) 72%, var(--placa));
+  }
+
+  .vz-marca-dialogo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: clamp(7px, calc(var(--janela-a) * 0.5), 13px);
+    aspect-ratio: 1;
+    border: 2px solid var(--_anel);
+    border-radius: 50%;
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  /* Selecionada: cantoneiras gravadas em volta, por fora da janela (forma, não cor).
+     A máscara deixa só os quatro cantos da borda. */
+  .vz-janela[data-selecionada]::after,
+  .vz-casa[data-selecionada]::after {
+    --_canto: 7px;
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border: 2px solid var(--gravado);
+    border-radius: 3px;
+    pointer-events: none;
+    mask: conic-gradient(at var(--_canto) var(--_canto), #0000 75%, #000 0) 0 0 / calc(100% - var(--_canto))
+      calc(100% - var(--_canto));
+  }
+
+  /* Alvo da unidade: o botão em volta da janela (fachada escolhível) ou a própria célula da
+     grade (fachada só para olhar). Foco âmbar a 4 px, como todo foco sobre a placa. */
+  .vz-alvo-unidade {
+    position: relative;
+    border-radius: 2px;
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .vz-alvo-botao {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    appearance: none;
+  }
+
+  .vz-fachada[data-selecionavel] .vz-alvo-unidade,
+  .vz-fachada[data-selecionavel] .vz-casa,
+  .vz-fachada[data-selecionavel] .vz-outra {
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .vz-alvo-unidade:hover > .vz-janela {
+      filter: brightness(1.18);
+    }
+  }
+
+  .vz-alvo-unidade:focus-visible {
+    outline: 2px solid var(--luz);
+    outline-offset: 4px;
+  }
+
+  /* No toque, o alvo cobre a metade do vão em volta da janela: o andar inteiro (44 px) e a
+     coluna inteira respondem ao dedo, sem invadir o vizinho. */
+  @media (pointer: coarse) {
+    .vz-alvo-unidade::before {
+      content: '';
+      position: absolute;
+      inset: calc(var(--vao-y) / -2) calc(var(--vao) / -2);
+    }
+  }
+
+  /* ───────────── Lotes (condomínio de casas) ───────────── */
+
+  .vz-lotes-moldura {
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .vz-lotes {
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    margin-inline: auto;
+    padding: 10px;
+    border-radius: 3px;
+    background: var(--placa);
+    forced-color-adjust: none;
+  }
+
+  .vz-quadra {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 1px;
+    background: var(--placa-fio);
+  }
+
+  .vz-quadra-linha {
+    display: flex;
+    gap: 1px;
+  }
+
+  .vz-lote {
+    flex: none;
+    width: var(--lote-l);
+    height: var(--lote-a);
+    background: var(--placa);
+  }
+
+  .vz-lote-vazio {
+    background: var(--placa);
+  }
+
+  .vz-rua-interna {
+    position: relative;
+    height: 18px;
+  }
+
+  .vz-rua-interna::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: 50%;
+    height: 1px;
+    background-image: linear-gradient(to right, var(--placa-fio) 0 10px, transparent 10px);
+    background-size: 18px 1px;
+  }
+
+  .vz-casa {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--gravado-2);
+    font: inherit;
+    cursor: default;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .vz-casa-svg {
+    --_corpo: var(--janela-apagada);
+    --_contorno: var(--vz-moldura-apagada);
+    --_anel: var(--gravado);
+    display: block;
+    width: var(--casa-l, 28px);
+    height: auto;
+    overflow: visible;
+    transition: filter 120ms var(--ease-saida);
+  }
+
+  .vz-casa-corpo {
+    fill: var(--_corpo);
+    stroke: var(--_contorno);
+    stroke-width: 1;
+    transition:
+      fill 200ms var(--ease-saida),
+      stroke 200ms var(--ease-saida);
+  }
+
+  .vz-casa-svg[data-estado='acesa'] {
+    --_corpo: var(--luz);
+    --_contorno: var(--luz);
+    --_anel: var(--placa);
+  }
+
+  .vz-casa-svg[data-estado='desativada'] {
+    --_corpo: var(--placa-2);
+    --_contorno: var(--vz-argamassa);
+  }
+
+  .vz-fachada:not([data-acesa]) .vz-casa-svg[data-estado='acesa'] {
+    --_corpo: var(--janela-apagada);
+    --_contorno: var(--vz-moldura-apagada);
+  }
+
+  .vz-fachada[data-com-selecao] .vz-casa:not([data-selecionada]) .vz-casa-svg[data-estado='acesa'] {
+    --_corpo: var(--vz-luz-atenuada);
+    --_contorno: var(--vz-luz-atenuada);
+  }
+
+  /* "Com você" na casa: a mesma placa clara da ficha da janela, com a flâmula no mastro; acende
+     logo depois das luzes e baixa quando outra unidade é escolhida. */
+  .vz-casa-svg[data-com-voce] {
+    --_corpo: var(--gravado);
+    --_contorno: var(--gravado);
+    --_anel: var(--placa);
+  }
+
+  .vz-fachada:not([data-acesa]) .vz-casa-svg[data-com-voce] {
+    --_corpo: var(--janela-apagada);
+    --_contorno: var(--vz-moldura-apagada);
+  }
+
+  .vz-fachada[data-acesa] .vz-casa-svg[data-com-voce] .vz-casa-corpo {
+    animation: vz-acender-casa 200ms var(--ease-saida) 200ms backwards;
+  }
+
+  @keyframes vz-acender-casa {
+    from {
+      fill: var(--janela-apagada);
+      stroke: var(--vz-moldura-apagada);
+    }
+  }
+
+  .vz-fachada[data-com-selecao] .vz-casa:not([data-selecionada]) .vz-casa-svg[data-com-voce] {
+    --_corpo: var(--gravado-2);
+    --_contorno: var(--gravado-2);
+  }
+
+  .vz-casa-tijolo {
+    stroke: var(--vz-argamassa);
+    stroke-width: 1;
+    fill: none;
+  }
+
+  .vz-casa-anel {
+    fill: none;
+    stroke: var(--_anel);
+    stroke-width: 1.8;
+  }
+
+  .vz-casa-bandeira {
+    fill: var(--gravado);
+  }
+
+  .vz-casa-mastro {
+    fill: none;
+    stroke: var(--gravado);
+    stroke-width: 1.4;
+  }
+
+  .vz-casa-num {
+    min-width: 22px;
+    padding: 0 3px;
+    border-radius: 2px;
+    color: var(--gravado-2);
+    font-size: 0.75rem;
+    line-height: 0.9375rem;
+    text-align: center;
+    font-stretch: 75%;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition:
+      background-color 200ms var(--ease-saida),
+      color 200ms var(--ease-saida);
+  }
+
+  .vz-casa[data-selecionada] .vz-casa-num {
+    background: var(--luz);
+    color: var(--placa);
+  }
+
+  /* No lote, as cantoneiras ficam por dentro (o lote já encosta nos vizinhos). */
+  .vz-casa[data-selecionada]::after {
+    --_canto: 9px;
+    inset: 3px;
+  }
+
+  @media (hover: hover) {
+    .vz-casa:hover .vz-casa-svg {
+      filter: brightness(1.18);
+    }
+  }
+
+  .vz-casa:focus-visible,
+  .vz-alvo-lote:focus-visible {
+    outline: 2px solid var(--luz);
+    outline-offset: -3px;
+  }
+
+  .vz-alvo-lote {
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ───────────── Outras unidades ───────────── */
+
+  .vz-outras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Cada unidade fora da grade é uma pílula com a cara do botão outline do shadcn (papel, fio de
+     controle a 3:1, sombra-xs, rounded-md), com a janela de amostra à esquerda. */
+  .vz-outra {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    margin: 0;
+    padding: 4px 12px 4px 5px;
+    border: 1px solid var(--input);
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: var(--shadow-xs);
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    cursor: default;
+    appearance: none;
+    transition:
+      background-color 150ms var(--ease-saida),
+      border-color 150ms var(--ease-saida);
+  }
+
+  @media (hover: hover) {
+    .vz-outra:hover {
+      background: var(--muted);
+    }
+  }
+
+  .vz-outra[data-selecionada] {
+    border-color: var(--marca);
+    background: var(--marca-fundo);
+  }
+
+  @media (pointer: coarse) {
+    .vz-outra {
+      min-height: 44px;
+    }
+  }
+
+  /* Amostra: uma janela sobre um pedaço de placa (legenda, chips). */
+  .vz-amostra {
+    --janela-l: 16px;
+    --janela-a: 12px;
+    --vao: 6px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 24px;
+    border-radius: 4px;
+    background: var(--placa);
+    forced-color-adjust: none;
+  }
+
+  .vz-amostra > .vz-janela,
+  .vz-amostra > .vz-sem-unidade {
+    width: var(--janela-l);
+    height: var(--janela-a);
+  }
+
+  .vz-amostra > .vz-casa-svg {
+    --casa-l: 17px;
+  }
+
+  /* ───────────── Legendas ───────────── */
+
+  /* Legenda da fachada e da rua: amostra desenhada, rótulo apagado e a contagem forte. */
+  .vz-legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--muted-foreground);
+  }
+
+  .vz-legenda li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .vz-legenda-n {
+    color: var(--foreground);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-fachada[data-compacta] {
+    gap: 14px;
+  }
+
+  .vz-fachada[data-compacta] .vz-legenda {
+    gap: 6px 14px;
+    font-size: 0.75rem;
+  }
+
+  /* ───────────── Rua de prédios ───────────── */
+
+  .vz-rua-bloco {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .vz-rua {
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .vz-rua-lista {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    padding: 4px 6px 6px;
+    list-style: none;
+  }
+
+  /* A linha de chão da rua: uma borda, que o alto contraste mantém (um fundo sumiria). */
+  .vz-rua-lista::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--rua-chao) + 4px);
+    height: 0;
+    border-top: 2px solid var(--fio-controle);
+  }
+
+  .vz-predio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 0 7px 4px;
+    border: 0;
+    border-radius: calc(var(--radius) - 2px);
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    text-align: center;
+    cursor: default;
+    appearance: none;
+  }
+
+  .vz-predio[data-clicavel] {
+    cursor: pointer;
+  }
+
+  .vz-predio svg {
+    display: block;
+    overflow: visible;
+    forced-color-adjust: none;
+  }
+
+  .vz-predio-corpo {
+    fill: var(--placa);
+    transition: filter 120ms var(--ease-saida);
+  }
+
+  .vz-predio-cornija {
+    fill: var(--placa-2);
+  }
+
+  .vz-predio-janela {
+    fill: var(--janela-apagada);
+    transition: fill 200ms var(--ease-saida);
+  }
+
+  .vz-rua-bloco[data-acesa] .vz-predio-janela[data-acesa] {
+    fill: var(--luz);
+  }
+
+  .vz-predio-porta {
+    fill: var(--janela-apagada);
+    stroke: var(--vz-moldura-apagada);
+    stroke-width: 1;
+  }
+
+  .vz-predio-mastro {
+    stroke: var(--tinta-2);
+    stroke-width: 1.5;
+  }
+
+  .vz-predio-bandeira {
+    fill: var(--pendente);
+  }
+
+  @media (hover: hover) {
+    .vz-predio:hover .vz-predio-corpo {
+      filter: brightness(1.35);
+    }
+    .vz-predio:hover .vz-predio-nome {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  /* Nome curto em até duas linhas equilibradas, sem cortar palavra: a largura vem do
+     RuaDePredios (a da rua ou a menor em que o nome cabe em duas linhas). As duas linhas
+     ficam reservadas para a adesão de todos os prédios cair na mesma altura. */
+  .vz-predio-nome {
+    display: block;
+    width: var(--predio-texto);
+    min-height: calc(2 * 1.0625rem);
+    margin-top: 12px;
+    font-size: 0.8125rem;
+    line-height: 1.0625rem;
+    text-wrap: balance;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+
+  /* A última palavra do nome e o frasco da demonstração não se separam. */
+  .vz-nome-fim {
+    white-space: nowrap;
+  }
+
+  /* Etiqueta "demonstração" em versão de ícone (a legenda da rua explica o frasco): a pílula
+     tracejada da etiqueta do painel (fio tinta-3, frasco de 12 px em muted-foreground), colada à
+     última palavra do nome. A largura entra na conta do RuaDePredios (MARCA_DEMO). */
+  .vz-marca-demo {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 4px;
+    padding: 1px 4px;
+    border: 1px dashed var(--tinta-3);
+    border-radius: 9999px;
+    color: var(--muted-foreground);
+    line-height: 0;
+    vertical-align: -3px;
+  }
+
+  .vz-amostra-clara > .vz-marca-demo {
+    margin-left: 0;
+    vertical-align: baseline;
+  }
+
+  .vz-predio-adesao {
+    margin-top: 2px;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .vz-amostra-clara {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 24px;
+  }
+
+  .vz-amostra-clara svg {
+    display: block;
+    overflow: visible;
+  }
+
+  /* ───────────── Gráficos ───────────── */
+
+  .vz-grafico {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .vz-grafico-area {
+    position: relative;
+    min-width: 0;
+  }
+
+  .vz-grafico svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    forced-color-adjust: none;
+  }
+
+  .vz-grafico svg:focus-visible {
+    outline: 2px solid var(--anel);
+    outline-offset: 4px;
+    border-radius: var(--radius);
+  }
+
+  /* Legenda como a do ChartLegend: quadradinho arredondado na cor da série e o nome em texto
+     (a cor fica na marca, nunca no texto). */
+  .vz-grafico-legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--foreground);
+  }
+
+  .vz-grafico-legenda li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .vz-grafico-amostra {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--_cor);
+    forced-color-adjust: none;
+  }
+
+  .vz-grafico-nota {
+    margin: 12px 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--muted-foreground);
+    text-wrap: pretty;
+  }
+
+  .vz-grafico-vazio {
+    margin: 0;
+    padding: 20px 0;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+
+  /* Texto dos gráficos em rem: segue o tamanho de letra do navegador (o TSX mede com pxDeRem).
+     Eixos em muted-foreground de 12 px (7:1 no papel); o mês em curso em negrito, na tinta. */
+  .vz-eixo {
+    fill: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-eixo-forte {
+    fill: var(--foreground);
+    font-weight: 600;
+  }
+
+  /* Segunda linha do eixo (ano, "em curso"): o mesmo corpo de 12 px, nunca tinta-3. */
+  .vz-eixo-ano {
+    fill: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Grade: fio claro e contínuo, que some atrás das marcas (como a CartesianGrid do shadcn). */
+  .vz-grade {
+    stroke: var(--vz-grade);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  .vz-base {
+    stroke: var(--vz-base);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  /* Faixa do mês ou da linha com a dica aberta: o cursor do ChartTooltip (fill-muted). */
+  .vz-faixa {
+    fill: var(--muted);
+  }
+
+  /* Trilho do medidor: um passo claro do tom da barra, do tamanho da base comum (a escala). */
+  .vz-trilho {
+    fill: color-mix(in oklab, var(--_cor, var(--vz-serie-1)) 16%, var(--card));
+  }
+
+  .vz-alvo {
+    fill: transparent;
+    cursor: default;
+  }
+
+  /* Rótulo da categoria apagado; o valor, forte, é o que se lê primeiro. */
+  .vz-rotulo-barra {
+    fill: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+
+  .vz-valor-barra {
+    fill: var(--foreground);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-valor-secundario {
+    fill: var(--muted-foreground);
+    font-weight: 400;
+  }
+
+  /* ───────────── Indicador ─────────────
+     A variante cartão é o Card do shadcn, com utilitários no Indicador.tsx; estas classes são
+     as partes comuns (histórico, frase da variação) e as variantes bloco e linha. */
+
+  .vz-indicador {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .vz-ind-rotulo {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--muted-foreground);
+  }
+
+  .vz-ind-corpo {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    margin: 0;
+  }
+
+  .vz-ind-valor {
+    margin: 0;
+    color: var(--foreground);
+    font-size: 1.625rem;
+    line-height: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .vz-ind-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    color: var(--_cor, var(--muted-foreground));
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vz-ind-delta svg {
+    flex: none;
+  }
+
+  .vz-ind-delta[data-sentido='bom'] {
+    --_cor: var(--acordo);
+  }
+
+  .vz-ind-delta[data-sentido='ruim'] {
+    --_cor: var(--sem-acordo);
+  }
+
+  /* "melhora" / "piora": o juízo escrito, além da cor. */
+  .vz-ind-julgamento {
+    font-weight: 600;
+  }
+
+  .vz-ind-detalhe {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--muted-foreground);
+  }
+
+  /* Histórico em barrinhas: os meses passados em cinza de controle, o último na marca. */
+  .vz-ind-historico {
+    display: block;
+    flex: none;
+    overflow: visible;
+    forced-color-adjust: none;
+  }
+
+  .vz-ind-corpo .vz-ind-historico {
+    margin-bottom: 6px;
+  }
+
+  .vz-ind-historico-barra {
+    fill: var(--fio-controle);
+  }
+
+  .vz-ind-historico-barra[data-ultimo] {
+    fill: var(--marca);
+  }
+
+  .vz-ind-historico-base {
+    stroke: var(--vz-grade);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  .vz-indicador[data-variante='linha'] {
+    gap: 0;
+  }
+
+  .vz-ind-linha {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .vz-ind-linha .vz-ind-rotulo {
+    flex: none;
+    max-width: 70%;
+    color: var(--foreground);
+  }
+
+  .vz-ind-fio {
+    flex: 1 1 16px;
+    min-width: 16px;
+    border-bottom: 1px dotted var(--fio-controle);
+    translate: 0 -4px;
+  }
+
+  .vz-ind-linha .vz-ind-valor {
+    flex: none;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+  }
+
+  .vz-indicador[data-variante='linha'] .vz-ind-delta {
+    align-self: flex-end;
+  }
+
+  /* ───────────── Arte do login ───────────── */
+
+  .vz-arte-moldura {
+    width: 100%;
+    height: 100%;
+  }
+
+  .vz-arte {
+    display: block;
+    width: 100%;
+    height: 100%;
+    forced-color-adjust: none;
+  }
+
+  .vz-arte-predio {
+    fill: var(--placa-2);
+  }
+
+  .vz-arte-fio {
+    stroke: var(--placa-fio);
+    stroke-width: 1;
+    fill: none;
+  }
+
+  .vz-arte-janela {
+    fill: var(--janela-apagada);
+    transition: fill 200ms var(--ease-saida);
+  }
+
+  .vz-arte[data-acesa] .vz-arte-janela[data-luz] {
+    fill: var(--luz);
+  }
+
+  .vz-arte-placa {
+    fill: var(--placa);
+    stroke: var(--placa-fio);
+  }
+
+  .vz-arte-bandeira {
+    fill: var(--luz-suave);
+  }
+
+  .vz-arte-chao {
+    stroke: var(--placa-fio);
+    stroke-width: 2;
+  }
+
+  /* ───────────── Alto contraste ─────────────
+     As marcas de dado guardam as cores (forced-color-adjust: none nos desenhos); o texto, os
+     fios e os estados que só a cor mostrava passam às cores do sistema. */
+  @media (forced-colors: active) {
+    .vz-eixo,
+    .vz-eixo-forte,
+    .vz-eixo-ano,
+    .vz-rotulo-barra,
+    .vz-valor-barra,
+    .vz-valor-secundario {
+      fill: CanvasText;
+    }
+
+    .vz-grade {
+      stroke: GrayText;
+    }
+
+    .vz-base,
+    .vz-ind-historico-base,
+    .vz-predio-mastro {
+      stroke: CanvasText;
+    }
+
+    /* A faixa do mês ou da linha com a dica aberta vira um contorno: o texto por cima continua legível. */
+    .vz-faixa {
+      fill: none;
+      stroke: Highlight;
+      stroke-width: 2;
+    }
+
+    .vz-ind-historico-barra {
+      fill: GrayText;
+    }
+
+    .vz-ind-historico-barra[data-ultimo] {
+      fill: Highlight;
+    }
+
+    /* A unidade escolhida entre as "outras" não depende do fundo azul-claro. */
+    .vz-outra[data-selecionada] {
+      padding: 3px 11px 3px 4px;
+      border: 2px solid Highlight;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vz-janela,
+    .vz-casa-corpo,
+    .vz-casa-num,
+    .vz-predio-janela,
+    .vz-arte-janela,
+    .vz-outra {
+      transition: none;
+      transition-delay: 0s !important;
+    }
+
+    /* A ficha "com você" acende junto com as luzes, sem transição. */
+    .vz-fachada[data-acesa] .vz-janela[data-com-voce],
+    .vz-fachada[data-acesa] .vz-casa-svg[data-com-voce] .vz-casa-corpo {
+      animation: none;
+    }
+  }
+}

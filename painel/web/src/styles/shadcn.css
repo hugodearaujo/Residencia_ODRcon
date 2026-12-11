@@ -1,0 +1,84 @@
+/*
+  Ponte entre os componentes do shadcn/ui (estilo Vega) e os tokens do painel.
+  Os componentes do shadcn usam nomes semânticos (bg-card, text-muted-foreground, bg-primary,
+  border-input, ring-ring...); aqui cada um só aponta para um token do tokens.css, que é a fonte
+  de verdade (nenhuma cor nasce aqui). `--muted`, `--accent` e `--border` já são tokens com o mesmo
+  nome do shadcn: aparecem só no @theme inline.
+  Só tema claro: o variant `dark` só vale dentro de .dark, que o painel nunca usa (e nenhum
+  componente usa `dark:`); fica declarado para uma classe `dark:` esquecida não seguir o sistema.
+*/
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Superfícies: chão de concreto, cartões e menus em papel branco */
+  --background: var(--chao);
+  --foreground: var(--tinta);
+  --card: var(--papel);
+  --card-foreground: var(--tinta);
+  --popover: var(--papel);
+  --popover-foreground: var(--tinta);
+
+  /* Ação principal: o azul-marca (7,7:1 com texto branco) */
+  --primary: var(--marca);
+  --primary-foreground: var(--papel);
+  --secondary: var(--superficie-2);
+  --secondary-foreground: var(--tinta);
+
+  /* Camada suave (--muted e --accent vêm do tokens.css) */
+  --muted-foreground: var(--tinta-2);
+  --accent-foreground: var(--tinta);
+
+  --destructive: var(--critico);
+
+  /* Fios: --border (tokens.css) separa regiões (cartões, linhas); --input é o limite de um
+     controle e fica em 3:1, como pede o WCAG 1.4.11 */
+  --input: var(--fio-controle);
+  --ring: var(--marca);
+
+  /* Barra lateral na placa azul (o foco âmbar vem do `sobre-placa`) */
+  --sidebar: var(--placa);
+  --sidebar-foreground: var(--gravado-2);
+  --sidebar-primary: var(--gravado);
+  --sidebar-primary-foreground: var(--placa);
+  --sidebar-accent: var(--placa-2);
+  --sidebar-accent-foreground: var(--gravado);
+  --sidebar-border: var(--placa-fio);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+}
+
+@layer base {
+  /* Borda padrão de todo elemento: o fio claro dos cartões */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+}

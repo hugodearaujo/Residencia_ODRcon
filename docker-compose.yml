@@ -1,0 +1,8 @@
+services:
+  whatsapp-webhook:
+    build: .
+    container_name: whatsapp-webhook
+    ports:
+      - "8090:8080"   # Mac:8090 (rota do Cloudflare) -> Spring:8080 dentro do container
+    env_file: .env
+    restart: unless-stopped
